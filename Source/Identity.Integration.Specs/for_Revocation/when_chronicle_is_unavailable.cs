@@ -3,31 +3,31 @@
 
 namespace Cratis.Identity.Integration.for_Revocation;
 
-[Collection(ChronicleOutageCollection.Name)]
-public class when_chronicle_is_unavailable(IdentityHost host) : IAsyncLifetime
+public class when_chronicle_is_unavailable(IdentityHost host) : Specification, IClassFixture<IdentityHost>
 {
+    Browser _browser;
+    string _refreshToken;
     HttpStatusCode _revocation;
     HttpStatusCode _refresh;
     JsonElement _response;
 
-    public async ValueTask InitializeAsync()
+    async Task Establish()
     {
-        var browser = host.CreateBrowser();
+        _browser = host.CreateBrowser();
         var (verifier, challenge) = Browser.Pkce();
-        var (_, tokens) = await browser.RedeemCode(await browser.LoginForCode(challenge), verifier);
+        var (_, tokens) = await _browser.RedeemCode(await _browser.LoginForCode(challenge), verifier);
+        _refreshToken = tokens.GetProperty("refresh_token").GetString();
+
+        // This fixture belongs to this scenario alone; dispose it after the outage rather than reconnecting it for another login.
         await host.StopChronicle();
-        try
-        {
-            (_revocation, _) = await browser.Revoke(tokens.GetProperty("refresh_token").GetString());
-            (_refresh, _response) = await browser.Refresh(tokens.GetProperty("refresh_token").GetString());
-        }
-        finally
-        {
-            await host.RestartChronicle();
-        }
     }
 
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    async Task Because()
+    {
+        (_revocation, _) = await _browser.Revoke(_refreshToken);
+        (_refresh, _response) = await _browser.Refresh(_refreshToken);
+    }
+
     [Fact] void should_acknowledge_without_chronicle() => _revocation.ShouldEqual(HttpStatusCode.OK);
     [Fact] void should_deny_online_refresh() => _refresh.ShouldEqual(HttpStatusCode.BadRequest);
     [Fact] void should_return_invalid_grant() => _response.GetProperty("error").GetString().ShouldEqual("invalid_grant");
