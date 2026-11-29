@@ -15,7 +15,7 @@ public class pages_with_a_directory : Specification
 
     protected bool Serves(string name) => _pages.TryGetAsset(name, out _);
 
-    protected void Write(string name, string content) => File.WriteAllText(System.IO.Path.Combine(_directory, name), content);
+    protected void Write(string name, string content) => File.WriteAllText(Path.Combine(_directory, name), content);
 
     void Establish()
     {

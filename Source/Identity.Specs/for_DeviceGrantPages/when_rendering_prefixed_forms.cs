@@ -18,8 +18,8 @@ public class when_rendering_prefixed_forms : Specification
     {
         var csrf = new AntiforgeryTokenSet("request", "cookie", "antiforgery", "header");
         var resource = new ResourceCatalog(Configurations.TwoResourceServers().AsOptions()).FindByAudience(Configurations.DirectAudience);
-        var entry = (Cratis.Identity.Pages.PageResult)DeviceGrantPages.Entry(csrf, "issuer.example", path);
-        var review = (Cratis.Identity.Pages.PageResult)DeviceGrantPages.Review(new("client", new Grant(resource, ["direct:read"]), "code", "proof", [], csrf, "issuer.example", "client-id", "login", path));
+        var entry = (Pages.PageResult)DeviceGrantPages.Entry(csrf, "issuer.example", path);
+        var review = (Pages.PageResult)DeviceGrantPages.Review(new("client", new Grant(resource, ["direct:read"]), "code", "proof", [], csrf, "issuer.example", "client-id", "login", path));
         entry.ResponseContent.ShouldContain($"action=\"{path}\"");
         review.ResponseContent.ShouldContain($"action=\"{path}\"");
     }

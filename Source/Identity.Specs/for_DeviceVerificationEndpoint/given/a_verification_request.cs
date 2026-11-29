@@ -142,7 +142,7 @@ public class a_verification_request : Specification
 
     protected async Task CaptureProof()
     {
-        var review = (Cratis.Identity.Pages.PageResult)await Submit();
+        var review = (Pages.PageResult)await Submit();
         const string marker = "name=\"proof\" value=\"";
         var start = review.ResponseContent.IndexOf(marker, StringComparison.Ordinal) + marker.Length;
         _proof = System.Net.WebUtility.HtmlDecode(review.ResponseContent[start..review.ResponseContent.IndexOf('"', start)]);

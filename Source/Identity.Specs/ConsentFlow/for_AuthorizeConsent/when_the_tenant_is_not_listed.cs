@@ -7,5 +7,5 @@ public class when_the_tenant_is_not_listed : given.AuthorizeConsentDriver
 {
     Task Because() => Submit(Allow, tenant: "other");
 
-    [Fact] void should_render_the_page_again() => Result.ShouldBeOfExactType<Cratis.Identity.Pages.PageResult>();
+    [Fact] void should_render_the_page_again() => Result.ShouldBeOfExactType<Pages.PageResult>();
 }

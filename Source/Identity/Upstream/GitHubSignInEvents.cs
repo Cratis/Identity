@@ -89,6 +89,6 @@ internal class GitHubSignInEvents(IAccountSignIn accounts, ILogger<GitHubSignInE
         }
 
         // No valid OAuth challenge state: never reflect the provider's error or redirect to its return URL.
-        await Cratis.Identity.Pages.PageResult.Error("Sign-in could not be completed. Start the sign-in again.").ExecuteAsync(context);
+        await Pages.PageResult.Error("Sign-in could not be completed. Start the sign-in again.").ExecuteAsync(context);
     }
 }

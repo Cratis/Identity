@@ -58,7 +58,7 @@ internal class ResourceAuthorization(ITenantDirectory tenants, ConsentPages cons
         var decision = context.Request.Form[ConsentForm.Decision].ToString();
         if (!await consentPages.IsValidSubmission(context))
         {
-            return Cratis.Identity.Pages.PageResult.Error("The consent form expired or did not come from this browser session. Start the sign-in again.");
+            return Pages.PageResult.Error("The consent form expired or did not come from this browser session. Start the sign-in again.");
         }
 
         if (!string.Equals(decision, ConsentForm.Allow, StringComparison.Ordinal))

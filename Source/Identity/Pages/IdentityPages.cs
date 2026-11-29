@@ -141,7 +141,7 @@ internal sealed partial class IdentityPages(IOptions<PageOptions> options, IOpti
     {
         // fileName is always a constant from the allowlist or a PageScreens name, never request input.
         if (string.IsNullOrEmpty(Options.Path)) return null;
-        var info = new FileInfo(System.IO.Path.Combine(Options.Path, fileName));
+        var info = new FileInfo(Path.Combine(Options.Path, fileName));
         if (!info.Exists) return null;
         var cached = _files.GetValueOrDefault(info.FullName);
         if (cached is not null && cached.LastWrite == info.LastWriteTimeUtc && cached.Length == info.Length) return cached.Bytes;

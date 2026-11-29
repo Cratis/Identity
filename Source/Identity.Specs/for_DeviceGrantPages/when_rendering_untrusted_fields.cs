@@ -20,7 +20,7 @@ public class when_rendering_untrusted_fields : Specification
         var csrf = new AntiforgeryTokenSet(Untrusted, "cookie", Untrusted, "header");
         var resource = new ResourceServer(Untrusted, Untrusted, ["https://resource.example"], [new(Untrusted, Untrusted)]);
         var grant = new Grant(resource, [Untrusted]);
-        _html = ((Cratis.Identity.Pages.PageResult)DeviceGrantPages.Review(new(Untrusted, grant, Untrusted, Untrusted, [new SelectableTenant(Untrusted, Untrusted)], csrf, Untrusted, Untrusted, Untrusted, Untrusted))).ResponseContent;
+        _html = ((Pages.PageResult)DeviceGrantPages.Review(new(Untrusted, grant, Untrusted, Untrusted, [new SelectableTenant(Untrusted, Untrusted)], csrf, Untrusted, Untrusted, Untrusted, Untrusted))).ResponseContent;
     }
 
     [Theory]

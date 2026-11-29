@@ -7,5 +7,5 @@ public class when_asking_for_consent : given.AuthorizeConsentDriver
 {
     Task Because() => Submit(null);
 
-    [Fact] void should_render_the_consent_page() => ((Cratis.Identity.Pages.PageResult)Result).Screen.ShouldEqual("consent");
+    [Fact] void should_render_the_consent_page() => ((Pages.PageResult)Result).Screen.ShouldEqual("consent");
 }
