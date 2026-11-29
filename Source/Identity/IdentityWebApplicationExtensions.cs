@@ -54,6 +54,7 @@ public static class IdentityWebApplicationExtensions
     {
         var options = app.ServiceProvider.ResolveIdentityEndpoints(configure);
         var group = app.MapGroup(options.RoutePrefix.Value ?? string.Empty);
+        Cratis.Identity.Pages.PageServiceCollectionExtensions.MapIdentityPageAssets(group);
         if (app.ServiceProvider.GetRequiredService<IOptions<DeviceGrantOptions>>().Value.Enabled)
         {
             DeviceAuthorizationEndpoint.Map(group);
@@ -98,18 +99,22 @@ public static class IdentityWebApplicationExtensions
             var token = antiforgery.GetAndStoreTokens(context);
             context.Response.Headers.CacheControl = "no-store";
             context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
-            return Results.Content($"<!doctype html><html lang=\"en\"><title>Sign out</title><form method=\"post\" action=\"{WebUtility.HtmlEncode(path)}\"><input type=\"hidden\" name=\"{WebUtility.HtmlEncode(token.FormFieldName)}\" value=\"{WebUtility.HtmlEncode(token.RequestToken)}\"><button type=\"submit\">Sign out</button></form></html>", "text/html; charset=utf-8");
+            return new Cratis.Identity.Pages.PageResult(
+                Cratis.Identity.Pages.PageScreens.SignOut,
+                "Sign out - Cratis",
+                $"<h1>Sign out</h1><form method=\"post\" action=\"{WebUtility.HtmlEncode(path)}\"><input type=\"hidden\" name=\"{WebUtility.HtmlEncode(token.FormFieldName)}\" value=\"{WebUtility.HtmlEncode(token.RequestToken)}\"><button class=\"identity-button identity-button-primary\" type=\"submit\">Sign out</button></form>",
+                new Dictionary<string, string> { ["action"] = path });
         });
         app.MapPost(path, async (HttpContext context, IAntiforgery antiforgery) =>
         {
             if (!await antiforgery.IsRequestValidAsync(context))
             {
-                return Results.BadRequest("The sign-out form expired or did not come from this browser session.");
+                return Cratis.Identity.Pages.PageResult.Error("The sign-out form expired or did not come from this browser session.");
             }
 
             await context.SignOutAsync(IdentitySchemes.Session);
             context.Response.Headers.CacheControl = "no-store";
-            return Results.Text("Signed out.");
+            return Cratis.Identity.Pages.PageResult.SignedOut();
         }).DisableAntiforgery();
     }
 }

@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.Identity.Pages;
 using Microsoft.AspNetCore.Antiforgery;
 
 namespace Cratis.Identity.Authorization;
@@ -26,9 +27,14 @@ internal class ConsentPages(IAntiforgery antiforgery)
         // form-action must allow the redirect URI too: browsers apply it to the redirect that follows the post.
         var redirectOrigin = consent.RedirectUri.GetLeftPart(UriPartial.Authority);
         headers.ContentSecurityPolicy =
-            $"default-src 'none'; style-src 'unsafe-inline'; form-action 'self' {redirectOrigin}; frame-ancestors 'none'; base-uri 'none'";
+            $"default-src 'none'; form-action 'self' {redirectOrigin}; frame-ancestors 'none'; base-uri 'none'";
 
-        return Results.Content(ConsentPage.Render(consent, tokens.RequestToken!), "text/html; charset=utf-8");
+        var clientName = ConsentPage.ClientName(consent);
+        return new PageResult(
+            PageScreens.Consent,
+            $"Authorize {clientName} - Cratis",
+            ConsentPage.Render(consent, tokens.RequestToken!),
+            new Dictionary<string, string> { ["clientName"] = clientName, ["clientId"] = consent.ClientId, ["redirect"] = ConsentPage.DescribeRedirect(consent.RedirectUri) });
     }
 
     /// <summary>Renders identity-only consent without resource or tenant fields.</summary>
@@ -42,7 +48,11 @@ internal class ConsentPages(IAntiforgery antiforgery)
         var redirectOrigin = consent.RedirectUri.GetLeftPart(UriPartial.Authority);
         context.Response.Headers.ContentSecurityPolicy =
             $"default-src 'none'; form-action 'self' {redirectOrigin}; frame-ancestors 'none'; base-uri 'none'";
-        return Results.Content(IdentityConsentPage.Render(consent, tokens.RequestToken!), "text/html; charset=utf-8");
+        return new PageResult(
+            PageScreens.IdentityConsent,
+            "Authorize sign-in - Cratis",
+            IdentityConsentPage.Render(consent, tokens.RequestToken!),
+            new Dictionary<string, string> { ["clientName"] = consent.ClientName, ["redirect"] = consent.RedirectUri.Authority });
     }
 
     /// <summary>

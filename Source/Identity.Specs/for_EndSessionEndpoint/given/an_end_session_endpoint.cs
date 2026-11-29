@@ -61,7 +61,7 @@ public class an_end_session_endpoint : for_EndSessionHintValidator.given.a_hint_
     protected int SignOutCount() => authentication.ReceivedCalls().Count(_ => _.GetMethodInfo().Name == nameof(IAuthenticationService.SignOutAsync));
 
     protected static string Content(IResult result) =>
-        ((Microsoft.AspNetCore.Http.HttpResults.ContentHttpResult)result).ResponseContent ?? throw new InvalidOperationException("Expected response content.");
+        ((Cratis.Identity.Pages.PageResult)result).ResponseContent ?? throw new InvalidOperationException("Expected response content.");
 
     protected static int? Status(IResult result) => ((IStatusCodeHttpResult)result).StatusCode;
 

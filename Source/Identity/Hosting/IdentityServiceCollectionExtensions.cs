@@ -91,6 +91,7 @@ internal static class IdentityServiceCollectionExtensions
         }
 
         services.AddOptions<DeviceGrantOptions>().Bind(section.GetSection("Device"));
+        Cratis.Identity.Pages.PageServiceCollectionExtensions.AddIdentityPages(services, section);
         services.AddSingleton<IValidateOptions<IdentityOptions>, IdentityOptionsValidation>();
         services.AddSingleton(TimeProvider.System);
 

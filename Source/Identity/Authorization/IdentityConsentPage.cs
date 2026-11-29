@@ -15,15 +15,15 @@ internal static class IdentityConsentPage
     /// <returns>Encoded consent HTML.</returns>
     public static string Render(IdentityConsent consent, string antiforgeryToken)
     {
-        var html = new StringBuilder("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"referrer\" content=\"no-referrer\"><title>Authorize sign-in - Cratis</title></head><body><h1>Authorize ")
+        var html = new StringBuilder("<h1>Authorize ")
             .Append(E(consent.ClientName)).Append("?</h1><p>Only continue if you started this sign-in yourself.</p><p>Sign-in will return to ")
             .Append(E(consent.RedirectUri.Authority)).Append(".</p><ul>");
         foreach (var scope in consent.Grant.Scopes) html.Append("<li><code>").Append(E(scope)).Append("</code></li>");
         html.Append("</ul><form method=\"post\">");
         foreach (var parameter in consent.Parameters) Hidden(html, parameter.Key, parameter.Value);
         Hidden(html, ConsentForm.AntiforgeryField, antiforgeryToken);
-        html.Append("<button type=\"submit\" name=\"").Append(ConsentForm.Decision).Append("\" value=\"").Append(ConsentForm.Allow).Append("\">Allow</button>")
-            .Append("<button type=\"submit\" name=\"").Append(ConsentForm.Decision).Append("\" value=\"").Append(ConsentForm.Deny).Append("\">Deny</button></form></body></html>");
+        html.Append("<button class=\"identity-button identity-button-primary\" type=\"submit\" name=\"").Append(ConsentForm.Decision).Append("\" value=\"").Append(ConsentForm.Allow).Append("\">Allow</button>")
+            .Append("<button class=\"identity-button\" type=\"submit\" name=\"").Append(ConsentForm.Decision).Append("\" value=\"").Append(ConsentForm.Deny).Append("\">Deny</button></form>");
         return html.ToString();
     }
 

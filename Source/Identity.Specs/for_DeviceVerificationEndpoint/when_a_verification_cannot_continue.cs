@@ -32,7 +32,7 @@ public class when_a_verification_cannot_continue : given.a_verification_request
     public async Task should_return_the_same_safe_failure(string branch)
     {
         Failures()[branch]();
-        var result = (ContentHttpResult)await Submit();
+        var result = (Cratis.Identity.Pages.PageResult)await Submit();
         result.StatusCode.ShouldEqual(400);
         result.ResponseContent.ShouldContain("That code is invalid or has expired.");
         _applications.ReceivedCalls().Count(_ => _.GetMethodInfo().Name == "GetDisplayNameAsync").ShouldEqual(0);

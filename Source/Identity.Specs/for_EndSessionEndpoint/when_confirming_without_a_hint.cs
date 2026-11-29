@@ -17,5 +17,5 @@ public class when_confirming_without_a_hint : given.an_end_session_endpoint
     }
 
     [Fact] void should_end_the_confirmed_browser_session() => _signOuts.ShouldEqual(1);
-    [Fact] void should_complete_locally_without_a_redirect() => Content(_result).ShouldEqual("Signed out.");
+    [Fact] void should_complete_locally_without_a_redirect() => Content(_result).ShouldContain("You have been signed out.");
 }

@@ -3,6 +3,7 @@
 
 using System.Text.Encodings.Web;
 using Cratis.Identity.Authorization;
+using Cratis.Identity.Pages;
 using Cratis.Identity.Tenants;
 using Microsoft.AspNetCore.Antiforgery;
 
@@ -18,19 +19,34 @@ internal static class DeviceGrantPages
     /// <returns>The entry page.</returns>
     /// <param name="issuer">The trusted issuer host.</param>
     /// <param name="path">The prefixed verification path.</param>
-    internal static IResult Entry(AntiforgeryTokenSet csrf, string issuer, string path = "/device") => Page(
+    internal static IResult Entry(AntiforgeryTokenSet csrf, string issuer, string path = "/device") => Page(PageScreens.DeviceEntry, new Dictionary<string, string> { ["issuer"] = issuer }, EntryBody(csrf, issuer, path));
+
+    /// <summary>Builds the code entry body.</summary>
+    /// <param name="csrf">The session's antiforgery token.</param>
+    /// <param name="issuer">The trusted issuer host.</param>
+    /// <param name="path">The prefixed verification path.</param>
+    /// <returns>The encoded body.</returns>
+    internal static string EntryBody(AntiforgeryTokenSet csrf, string issuer, string path) =>
         Header(issuer) +
         "<h1>Connect a device</h1>" +
         "<p>Enter the code shown on the device you are connecting.</p>" +
         Warning +
         $"<form method=\"post\" action=\"{Encode(path)}\">" + Csrf(csrf) +
         "<input name=\"user_code\" maxlength=\"64\" autocomplete=\"off\" required>" +
-        "<button name=\"action\" value=\"review\">Review request</button></form>");
+        "<button class=\"identity-button identity-button-primary\" name=\"action\" value=\"review\">Review request</button></form>";
 
     /// <summary>Renders the exact client, audience and scopes being approved.</summary>
     /// <param name="review">The review fields, encoded at the HTML boundary.</param>
     /// <returns>The confirmation page.</returns>
     internal static IResult Review(ReviewFields review) => Page(
+        PageScreens.DeviceReview,
+        new Dictionary<string, string> { ["issuer"] = review.Issuer, ["clientName"] = review.Client, ["clientId"] = review.ClientId, ["login"] = review.Login },
+        ReviewBody(review));
+
+    /// <summary>Builds the approval body.</summary>
+    /// <param name="review">The review fields.</param>
+    /// <returns>The encoded body.</returns>
+    internal static string ReviewBody(ReviewFields review) =>
         Header(review.Issuer) +
         $"<h1>Approve device access</h1><p>Client: {Encode(review.Client)} <code>{Encode(review.ClientId)}</code></p>" +
         $"<p>Signed in as <strong>{Encode(review.Login)}</strong> (GitHub).</p>" +
@@ -41,20 +57,20 @@ internal static class DeviceGrantPages
         $"<input type=\"hidden\" name=\"user_code\" value=\"{Encode(review.Code)}\">" +
         $"<input type=\"hidden\" name=\"proof\" value=\"{Encode(review.Proof)}\">" +
         "<label>Tenant <select name=\"tenant\" required>" + TenantOptions(review.Tenants) + "</select></label>" +
-        "<button name=\"action\" value=\"approve\">Approve</button>" +
-        "<button name=\"action\" value=\"deny\">Deny</button></form>");
+        "<button class=\"identity-button identity-button-primary\" name=\"action\" value=\"approve\">Approve</button>" +
+        "<button class=\"identity-button\" name=\"action\" value=\"deny\">Deny</button></form>";
 
     /// <summary>Returns the same safe failure for unknown, expired or otherwise unusable codes.</summary>
     /// <returns>The failure page.</returns>
-    internal static IResult Unavailable() => Page("<h1>Unable to complete verification</h1><p>That code is invalid or has expired. Check the code on your device or start again.</p>", StatusCodes.Status400BadRequest);
+    internal static IResult Unavailable() => Page(PageScreens.DeviceUnavailable, "<h1>Unable to complete verification</h1><p>That code is invalid or has expired. Check the code on your device or start again.</p>", StatusCodes.Status400BadRequest);
 
     /// <summary>Returns an explicit throttle refusal without reflecting request values.</summary>
     /// <returns>The rate-limit page.</returns>
-    internal static IResult Throttled() => Page("<h1>Too many attempts</h1><p>Wait before trying again.</p>", StatusCodes.Status429TooManyRequests);
+    internal static IResult Throttled() => Page(PageScreens.DeviceThrottled, "<h1>Too many attempts</h1><p>Wait before trying again.</p>", StatusCodes.Status429TooManyRequests);
 
     /// <summary>Renders completion without carrying any credential in a redirect.</summary>
     /// <returns>The completion page.</returns>
-    internal static IResult Complete() => Page("<h1>Verification complete</h1><p>Return to your device to continue.</p>");
+    internal static IResult Complete() => Page(PageScreens.DeviceComplete, "<h1>Verification complete</h1><p>Return to your device to continue.</p>");
 
     static string Header(string issuer) => $"<p>Verify you are on <strong>{Encode(issuer)}</strong>.</p>";
 
@@ -67,7 +83,10 @@ internal static class DeviceGrantPages
 
     static string Encode(string value) => HtmlEncoder.Default.Encode(value);
 
-    static IResult Page(string body, int status = StatusCodes.Status200OK) => Results.Content($"<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Device verification</title></head><body>{body}</body></html>", "text/html", statusCode: status);
+    static PageResult Page(string screen, string body, int status = StatusCodes.Status200OK) => Page(screen, new Dictionary<string, string>(), body, status);
+
+    static PageResult Page(string screen, IReadOnlyDictionary<string, string> values, string body, int status = StatusCodes.Status200OK) =>
+        new(screen, "Device verification - Cratis", body, values, status);
 
     /// <summary>The unencoded fields of a device approval review.</summary>
     /// <param name="Client">The client display name.</param>

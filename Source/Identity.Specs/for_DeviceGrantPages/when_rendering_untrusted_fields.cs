@@ -6,7 +6,6 @@ using Cratis.Identity.Device;
 using Cratis.Identity.Resources;
 using Cratis.Identity.Tenants;
 using Microsoft.AspNetCore.Antiforgery;
-using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Cratis.Identity.for_DeviceGrantPages;
 
@@ -21,7 +20,7 @@ public class when_rendering_untrusted_fields : Specification
         var csrf = new AntiforgeryTokenSet(Untrusted, "cookie", Untrusted, "header");
         var resource = new ResourceServer(Untrusted, Untrusted, ["https://resource.example"], [new(Untrusted, Untrusted)]);
         var grant = new Grant(resource, [Untrusted]);
-        _html = ((ContentHttpResult)DeviceGrantPages.Review(new(Untrusted, grant, Untrusted, Untrusted, [new SelectableTenant(Untrusted, Untrusted)], csrf, Untrusted, Untrusted, Untrusted, Untrusted))).ResponseContent;
+        _html = ((Cratis.Identity.Pages.PageResult)DeviceGrantPages.Review(new(Untrusted, grant, Untrusted, Untrusted, [new SelectableTenant(Untrusted, Untrusted)], csrf, Untrusted, Untrusted, Untrusted, Untrusted))).ResponseContent;
     }
 
     [Theory]
