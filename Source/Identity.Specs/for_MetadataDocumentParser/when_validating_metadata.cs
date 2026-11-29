@@ -97,6 +97,9 @@ public class when_validating_metadata : Specification
     [Fact] void should_accept_the_draft_plural_authentication_spelling() => Parse("{" + Valid + ",\"token_endpoint_auth_methods_supported\":[\"none\"]}").Descriptor.ShouldNotBeNull();
     [Fact] void should_not_grant_refresh_when_it_is_not_listed() => Parse("{" + Valid + "}").Descriptor.Permissions.ShouldNotContain(Permissions.GrantTypes.RefreshToken);
     [Fact] void should_refuse_unsupported_authentication_with_a_bounded_reason() => Parse("{" + Valid + ",\"token_endpoint_auth_method\":\"private_key_jwt\"}").Refusal.ShouldEqual(MetadataRefusal.UnsupportedAuthMethod);
+    [Fact] void should_accept_the_document_claude_publishes() => Parse(ClaudeDocument).Descriptor.ShouldNotBeNull();
+    [Fact] void should_never_grant_the_jwt_bearer_grant_a_document_declares() => Parse(ClaudeDocument).Descriptor.Permissions.ShouldNotContain(Permissions.Prefixes.GrantType + "urn:ietf:params:oauth:grant-type:jwt-bearer");
+    [Fact] void should_grant_refresh_to_the_document_claude_publishes() => Parse(ClaudeDocument).Descriptor.Permissions.ShouldContain(Permissions.GrantTypes.RefreshToken);
     [Fact] void should_ignore_unrelated_extensions() => Parse("{" + Valid + ",\"extension\":true}").Descriptor.ShouldNotBeNull();
 
     [Fact]
@@ -121,6 +124,8 @@ public class when_validating_metadata : Specification
         var parser = new MetadataDocumentParser(new IdentityOptionsClients { AllowLocalhostLoopback = true });
         parser.Parse(ClientId, Encoding.UTF8.GetBytes("{\"client_id\":\"" + ClientId + "\",\"redirect_uris\":[\"http://localhost/callback\"]}")).Descriptor.ApplicationType.ShouldEqual(ApplicationTypes.Native);
     }
+
+    const string ClaudeDocument = "{\"client_id\":\"" + ClientId + "\",\"client_name\":\"Claude\",\"client_uri\":\"https://client.example\",\"redirect_uris\":[\"https://client.example/callback\"],\"grant_types\":[\"authorization_code\",\"refresh_token\",\"urn:ietf:params:oauth:grant-type:jwt-bearer\"],\"response_types\":[\"code\"],\"token_endpoint_auth_method\":\"none\"}";
 
     static MetadataDocumentResult Parse(string json) => new MetadataDocumentParser(new IdentityOptionsClients()).Parse(ClientId, Encoding.UTF8.GetBytes(json));
 }

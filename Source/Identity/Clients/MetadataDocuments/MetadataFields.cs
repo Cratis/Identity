@@ -9,6 +9,12 @@ namespace Cratis.Identity.Clients.MetadataDocuments;
 /// <summary>Validates the supported, non-confidential metadata field subset.</summary>
 internal static class MetadataFields
 {
+    /// <summary>
+    /// A grant type that Claude's published client document declares next to the code grant. Declaring it is tolerated so Claude can connect.
+    /// It is never granted: the client's permissions come only from the code and refresh grants, and the token endpoint refuses this grant.
+    /// </summary>
+    const string JwtBearerDeclaredByClaude = "urn:ietf:params:oauth:grant-type:jwt-bearer";
+
     /// <summary>Checks identity and security-sensitive declarations. Presentation URLs and scope are ignored.</summary>
     /// <param name="root">The document root.</param>
     /// <param name="clientId">The exact fetch identity.</param>
@@ -18,7 +24,7 @@ internal static class MetadataFields
         if (String(root, "client_id") != clientId) return MetadataRefusal.Metadata;
         if (!ValidAuthentication(root)) return MetadataRefusal.UnsupportedAuthMethod;
         if (root.EnumerateObject().Any(_ => Forbidden(_.Name))) return MetadataRefusal.Metadata;
-        if (!OptionalArray(root, "grant_types", [GrantTypes.AuthorizationCode, GrantTypes.RefreshToken]) ||
+        if (!OptionalArray(root, "grant_types", [GrantTypes.AuthorizationCode, GrantTypes.RefreshToken, JwtBearerDeclaredByClaude]) ||
             !OptionalArray(root, "response_types", [ResponseTypes.Code], exact: true))
         {
             return MetadataRefusal.Metadata;
