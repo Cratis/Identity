@@ -3,6 +3,7 @@
 
 namespace Cratis.Identity.Integration.for_Revocation;
 
+[Collection<ChronicleOutageCollection>]
 public class when_chronicle_is_unavailable(IdentityHost host) : Specification, IClassFixture<IdentityHost>
 {
     Browser _browser;

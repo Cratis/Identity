@@ -3,37 +3,34 @@
 
 namespace Cratis.Identity.Integration.for_Revocation;
 
-[Collection(ChronicleOutageCollection.Name)]
-public class when_a_revoked_token_is_introspected_again(IdentityHost host) : IAsyncLifetime
+[Collection<ChronicleOutageCollection>]
+public class when_a_revoked_token_is_introspected_again(IdentityHost host) : Specification, IClassFixture<IdentityHost>
 {
+    Browser _browser;
+    string _accessToken;
+    string _refreshToken;
     (HttpStatusCode Status, JsonElement Body) _before;
     (HttpStatusCode Status, JsonElement Body) _after;
     (HttpStatusCode Status, JsonElement Body) _whileUnavailable;
     HttpStatusCode _revocation;
 
-    public async ValueTask InitializeAsync()
+    async Task Establish()
     {
-        var browser = host.CreateBrowser();
+        _browser = host.CreateBrowser();
         var (verifier, challenge) = Browser.Pkce();
-        var (_, tokens) = await browser.RedeemCode(await browser.LoginForCode(challenge), verifier);
-        var accessToken = tokens.GetProperty("access_token").GetString();
-
-        _before = await browser.Introspect(accessToken);
-        (_revocation, _) = await browser.Revoke(tokens.GetProperty("refresh_token").GetString());
-        _after = await browser.Introspect(accessToken);
-
-        await host.StopChronicle();
-        try
-        {
-            _whileUnavailable = await browser.Introspect(accessToken);
-        }
-        finally
-        {
-            await host.RestartChronicle();
-        }
+        var (_, tokens) = await _browser.RedeemCode(await _browser.LoginForCode(challenge), verifier);
+        _accessToken = tokens.GetProperty("access_token").GetString();
+        _refreshToken = tokens.GetProperty("refresh_token").GetString();
+        _before = await _browser.Introspect(_accessToken);
     }
 
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    async Task Because()
+    {
+        (_revocation, _) = await _browser.Revoke(_refreshToken);
+        _after = await _browser.Introspect(_accessToken);
+        await host.StopChronicle();
+        _whileUnavailable = await _browser.Introspect(_accessToken);
+    }
 
     [Fact] void should_report_the_token_active_before_revocation() => _before.Body.GetProperty("active").GetBoolean().ShouldBeTrue();
     [Fact] void should_acknowledge_the_revocation() => _revocation.ShouldEqual(HttpStatusCode.OK);

@@ -5,7 +5,6 @@ using System.Globalization;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Tenancy;
 using Cratis.Chronicle;
-using Cratis.Chronicle.Events;
 using Cratis.Chronicle.Reactors;
 using Cratis.Chronicle.Registrations;
 using Cratis.Identity.Accounts;
@@ -195,35 +194,6 @@ public class IdentityHost : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>Stops the real kernel for a bounded outage scenario.</summary>
     /// <returns>The stopped kernel.</returns>
     public Task StopChronicle() => _chronicle.Stop();
-
-    /// <summary>Restarts the same kernel after an outage scenario without replacing its state.</summary>
-    /// <returns>A task that completes once the kernel is back and the host has finished its restriction recovery.</returns>
-    /// <exception cref="TimeoutException">The host did not finish restriction recovery in time.</exception>
-    public async Task RestartChronicle()
-    {
-        await _chronicle.Start();
-
-        // Specs sign in right after an outage; the native client must be reconnected before they do.
-        await using (var scope = Services.CreateAsyncScope())
-        {
-            var store = scope.ServiceProvider.GetRequiredService<IEventStore>();
-            var connectDeadline = DateTime.UtcNow.AddSeconds(90);
-            while (true)
-            {
-                try
-                {
-                    _ = await store.EventLog.GetFromSequenceNumber(EventSequenceNumber.First);
-                    break;
-                }
-                catch (Exception) when (DateTime.UtcNow < connectDeadline)
-                {
-                    await Task.Delay(TimeSpan.FromMilliseconds(500));
-                }
-            }
-        }
-
-        await WaitForRecovery(Services);
-    }
 
     /// <summary>Waits until a host has finished its restriction recovery; a new host refuses issuance until it has.</summary>
     /// <param name="services">The host's services.</param>

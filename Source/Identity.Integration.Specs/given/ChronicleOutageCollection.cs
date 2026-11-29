@@ -3,9 +3,6 @@
 
 namespace Cratis.Identity.Integration.given;
 
-/// <summary>Keeps deliberate Chronicle outages and their recovery state away from ordinary protocol specs.</summary>
-[CollectionDefinition(Name)]
-public class ChronicleOutageCollection : ICollectionFixture<IdentityHost>
-{
-    public const string Name = "Chronicle outage";
-}
+/// <summary>Runs dedicated outage hosts without overlapping startup with other integration collections.</summary>
+[CollectionDefinition(DisableParallelization = true)]
+public sealed class ChronicleOutageCollection;
