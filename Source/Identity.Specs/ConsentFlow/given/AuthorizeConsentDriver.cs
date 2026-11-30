@@ -28,6 +28,8 @@ public class AuthorizeConsentDriver : for_AccessTokenIdentity.given.an_account_a
 
     internal IResult Result;
     internal AuthorizationEndpoint Endpoint;
+    private protected IGrantPolicy? PolicyOverride { get; set; }
+    private protected string RequestedScopes { get; set; } = "direct:read";
 
     /// <summary>Submits the authorize request, optionally carrying a consent decision.</summary>
     /// <param name="decision">The submitted consent decision, or null for the initial request.</param>
@@ -42,8 +44,13 @@ public class AuthorizeConsentDriver : for_AccessTokenIdentity.given.an_account_a
         var authentication = Substitute.For<IAuthenticationService>();
         authentication.AuthenticateAsync(Arg.Any<HttpContext>(), Arg.Any<string>())
             .Returns(AuthenticateResult.Success(new(SessionPrincipal.For(_account, "github", AuthTime), "test")));
-        var policy = Substitute.For<IGrantPolicy>();
-        policy.Evaluate(Arg.Any<GrantRequest>()).Returns(new Grantable(_grant));
+        var policy = PolicyOverride;
+        if (policy is null)
+        {
+            policy = Substitute.For<IGrantPolicy>();
+            policy.Evaluate(Arg.Any<GrantRequest>()).Returns(new Grantable(_grant));
+        }
+
         var tenants = Substitute.For<ITenantDirectory>();
         tenants.SelectableTenants(Arg.Any<Account>(), Arg.Any<Resources.ResourceServer>(), Arg.Any<CancellationToken>()).Returns(new TenantsListed([new("cratis", "Cratis")]));
         var antiforgery = Substitute.For<IAntiforgery>();
@@ -56,7 +63,7 @@ public class AuthorizeConsentDriver : for_AccessTokenIdentity.given.an_account_a
 
         Endpoint = new(new SignedInAccounts(accounts, Options.Create(new UpstreamLoginOptions())), policy, tenants, new ConsentPages(antiforgery), applications, NullLogger<AuthorizationEndpoint>.Instance);
 
-        var request = new OpenIddictRequest { ClientId = ClientId, RedirectUri = "https://client.example/callback", Scope = "direct:read", Prompt = prompt };
+        var request = new OpenIddictRequest { ClientId = ClientId, RedirectUri = "https://client.example/callback", Scope = RequestedScopes, Prompt = prompt };
         await using var services = new ServiceCollection().AddSingleton(authentication).BuildServiceProvider();
         var http = new DefaultHttpContext { RequestServices = services };
         http.Features.Set(new OpenIddictServerAspNetCoreFeature { Transaction = new OpenIddictServerTransaction { Request = request, Logger = NullLogger.Instance, Options = new OpenIddictServerOptions() } });

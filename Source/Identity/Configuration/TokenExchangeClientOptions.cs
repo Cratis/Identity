@@ -1,6 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using OpenIddict.Abstractions;
+
 namespace Cratis.Identity.Configuration;
 
 /// <summary>
@@ -29,7 +31,16 @@ public class TokenExchangeClientOptions
     public IList<string> Resources { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the optional scope ceiling. When empty, every scope of each allowed resource is allowed.
+    /// Gets or sets the optional scope ceiling. When empty, any scope eligible for token exchange on an allowed resource is allowed.
     /// </summary>
     public IList<string> Scopes { get; set; } = [];
+
+    /// <summary>
+    /// Checks whether the client's exchange ceiling permits a scope other than <c language="text">offline_access</c>.
+    /// </summary>
+    /// <param name="scope">The requested scope.</param>
+    /// <returns><see langword="true"/> if the client can request the scope for exchange.</returns>
+    internal bool AllowsScope(string scope) =>
+        !string.Equals(scope, OpenIddictConstants.Scopes.OfflineAccess, StringComparison.Ordinal) &&
+        (Scopes.Count == 0 || Scopes.Contains(scope, StringComparer.Ordinal));
 }

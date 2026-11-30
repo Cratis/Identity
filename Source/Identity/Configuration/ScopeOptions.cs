@@ -17,4 +17,10 @@ public class ScopeOptions
     /// Gets or sets the description shown on the consent page.
     /// </summary>
     public string Description { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets whether the scope is issued only through flows where the user consents to it on the consent page.
+    /// Token exchange never issues such a scope.
+    /// </summary>
+    public bool RequiresInteractiveConsent { get; set; }
 }

@@ -164,9 +164,17 @@ internal static class TokenExchangeOptionsValidation
 
     static IEnumerable<string> ValidateClientScopes(ResourceServerOptions[] known, TokenExchangeClientOptions client)
     {
-        foreach (var scope in client.Scopes.Where(_ => !known.Any(r => r.Scopes.Any(s => string.Equals(s.Name, _, StringComparison.Ordinal)))))
+        foreach (var scope in client.Scopes)
         {
-            yield return $"Token-exchange client \"{client.ClientId}\" names scope \"{scope}\", which none of its resources own.";
+            var definition = known.SelectMany(_ => _.Scopes).FirstOrDefault(_ => string.Equals(_.Name, scope, StringComparison.Ordinal));
+            if (definition is null)
+            {
+                yield return $"Token-exchange client \"{client.ClientId}\" names scope \"{scope}\", which none of its resources own.";
+            }
+            else if (definition.RequiresInteractiveConsent)
+            {
+                yield return $"Token-exchange client \"{client.ClientId}\" names scope \"{scope}\", which requires interactive consent.";
+            }
         }
     }
 

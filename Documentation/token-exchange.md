@@ -24,7 +24,7 @@ grant_type=urn:ietf:params:oauth:grant-type:token-exchange
 | `subject_token` | Required, once. A signed JWT from a configured issuer. |
 | `subject_token_type` | Required. `urn:ietf:params:oauth:token-type:jwt` or `urn:ietf:params:oauth:token-type:access_token`. |
 | `resource` | Required, once. A resource indicator the client is allowed to use. |
-| `scope` | Required. Every scope must belong to the resource and be allowed for the client. `offline_access` is refused. |
+| `scope` | Required. Every scope must belong to the resource and be allowed for the client. `offline_access` and scopes marked `RequiresInteractiveConsent` are refused. |
 | `tenant` | Required, once. Must be a tenant the product lists for this person on this resource. |
 | `requested_token_type` | Optional. Only `urn:ietf:params:oauth:token-type:access_token`. |
 | `actor_token`, `audience` | Refused. There is no delegation. |
@@ -56,7 +56,7 @@ Nothing is enabled by default. The section is `Identity:TokenExchange`; a client
 | `Clients[].ClientId`, `ClientSecret` | — | The confidential client. The secret needs at least 32 characters. |
 | `Clients[].Issuers[]` | — | Issuers this client may present tokens from. |
 | `Clients[].Resources[]` | — | Resource audiences this client may request. |
-| `Clients[].Scopes[]` | — | Scope ceiling; empty means any scope the resource owns. |
+| `Clients[].Scopes[]` | — | Scope ceiling; empty means any exchange-eligible scope the resource owns. An explicit ceiling cannot include scopes marked `RequiresInteractiveConsent`. |
 
 The access token lifetime is `Tokens:AccessTokenLifetime`; use five minutes or less for exchange clients.
 
@@ -70,7 +70,7 @@ Every failure is an RFC error with a fixed description. Failures about the perso
 | `unauthorized_client` | The client is not enabled for this grant. |
 | `invalid_request` | A parameter is missing, repeated or unsupported. |
 | `invalid_target` | Unknown resource, or not allowed for this client. |
-| `invalid_scope` | A scope the resource does not own, or outside the client's ceiling. |
+| `invalid_scope` | A scope the resource does not own, outside the client's ceiling, or not eligible for token exchange. |
 | `invalid_grant` | Anything else about the subject token or person: unknown issuer, bad signature, expired or too old, replayed, not linked to an account, account inactive, not a member of the tenant. One identical description for all. |
 | `temporarily_unavailable` | The issuer keys, product tenants callback or replay store could not be reached, or the replay store is at capacity. Nothing is issued; retry. |
 

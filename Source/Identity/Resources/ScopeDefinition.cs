@@ -8,4 +8,5 @@ namespace Cratis.Identity.Resources;
 /// </summary>
 /// <param name="Name">The scope name.</param>
 /// <param name="Description">The description shown on the consent page.</param>
-internal record ScopeDefinition(string Name, string Description);
+/// <param name="RequiresInteractiveConsent">Whether the scope requires the user to grant consent on the consent page.</param>
+internal record ScopeDefinition(string Name, string Description, bool RequiresInteractiveConsent = false);
