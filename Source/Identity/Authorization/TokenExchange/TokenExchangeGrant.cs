@@ -83,7 +83,7 @@ internal class TokenExchangeGrant(
             return OAuthResults.Error(Errors.InvalidTarget, "The requested resource is not available to this client.");
         }
 
-        if (parameters.Scopes.Scopes.Any(_ => string.Equals(_.Value, Scopes.OfflineAccess, StringComparison.Ordinal) || !resource.Owns(_.Value) || (client.Scopes.Count > 0 && !client.Scopes.Contains(_.Value, StringComparer.Ordinal))))
+        if (parameters.Scopes.Scopes.Any(_ => !resource.AllowsTokenExchange(_.Value) || !client.AllowsScope(_.Value)))
         {
             return OAuthResults.Error(Errors.InvalidScope, "The requested scope is not available to this client for this resource.");
         }
