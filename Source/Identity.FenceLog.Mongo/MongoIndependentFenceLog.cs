@@ -13,7 +13,7 @@ namespace Cratis.Identity.Revocation.Operational;
 /// <param name="database">The independent database, never the operational database.</param>
 /// <param name="timeProvider">The clock.</param>
 /// <param name="verified">The host startup boundary proof; omitted only by native adapter specifications.</param>
-public sealed class MongoIndependentFenceLog(Func<IMongoDatabase> database, TimeProvider timeProvider, Func<bool>? verified = null) : IRecoveryLog
+public sealed partial class MongoIndependentFenceLog(Func<IMongoDatabase> database, TimeProvider timeProvider, Func<bool>? verified = null) : IRecoveryLog
 {
     readonly Lazy<IMongoCollection<BsonDocument>> _entryCollection = new(() => database().GetCollection<BsonDocument>("fence-reservations")
         .WithReadPreference(ReadPreference.Primary).WithReadConcern(ReadConcern.Majority).WithWriteConcern(WriteConcern.WMajority));
@@ -29,6 +29,8 @@ public sealed class MongoIndependentFenceLog(Func<IMongoDatabase> database, Time
 
     IMongoCollection<BsonDocument> _entries => verified?.Invoke() != false ? _entryCollection.Value : throw new RevocationPending();
     IMongoCollection<BsonDocument> _metadata => verified?.Invoke() != false ? _metadataCollection.Value : throw new RevocationPending();
+
+    DateTimeOffset UtcNow => timeProvider.GetUtcNow();
 
     /// <inheritdoc/>
     public async Task<long> Reserve(Guid fenceId, string grantId, CancellationToken cancellationToken)
@@ -223,7 +225,10 @@ public sealed class MongoIndependentFenceLog(Func<IMongoDatabase> database, Time
             metadata.GetValue("appliedThrough", 0L).AsInt64,
             metadata.GetValue("nonce", string.Empty).AsString,
             metadata["epoch"].AsInt64,
-            metadata.GetValue("clearedEpoch", 0L).AsInt64);
+            metadata.GetValue("clearedEpoch", 0L).AsInt64)
+        {
+            PendingRestore = RestoreBarrierMetadata.ReadPendingRestore(metadata)
+        };
     }
 
     /// <inheritdoc/>
@@ -246,31 +251,6 @@ public sealed class MongoIndependentFenceLog(Func<IMongoDatabase> database, Time
         var filter = Owned(owner).Add("instanceId", checkpoint.InstanceId).Add("appliedThrough", new BsonDocument("$not", new BsonDocument("$gt", checkpoint.AppliedThrough)));
         var result = await _metadata.UpdateOneAsync(filter, new BsonDocument("$set", new BsonDocument { { "appliedThrough", checkpoint.AppliedThrough }, { "nonce", checkpoint.Nonce } }), cancellationToken: cancellationToken);
         RequireMatched(result);
-    }
-
-    /// <inheritdoc/>
-    public async Task CompleteRestore(string owner, string restoreId, bool restrictionsReestablished, CancellationToken cancellationToken)
-    {
-        using var session = await database().Client.StartSessionAsync(cancellationToken: cancellationToken);
-        await session.WithTransactionAsync(
-            async (transaction, token) =>
-        {
-            var declaration = await _metadata.Find(transaction, new BsonDocument("_id", $"restore:{restoreId}")).FirstOrDefaultAsync(token) ?? throw new RevocationPending();
-            var result = await _metadata.UpdateOneAsync(
-                transaction,
-                Owned(owner).Add("epoch", declaration["epoch"]),
-                new BsonDocument("$set", new BsonDocument("clearedEpoch", restrictionsReestablished ? declaration["epoch"].AsInt64 : -1L)),
-                cancellationToken: token);
-            RequireMatched(result);
-            await _metadata.UpdateOneAsync(
-                transaction,
-                new BsonDocument("_id", $"restore:{restoreId}"),
-                new BsonDocument("$set", new BsonDocument("completed", true)),
-                cancellationToken: token);
-            return true;
-        },
-            Options(),
-            cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -303,51 +283,14 @@ public sealed class MongoIndependentFenceLog(Func<IMongoDatabase> database, Time
     public async Task<long> AllocatedThrough(CancellationToken cancellationToken) => (await Metadata(null, cancellationToken))["allocated"].AsInt64;
 
     /// <inheritdoc/>
-    public async Task<long> RecoveryEpoch(CancellationToken cancellationToken) => (await Metadata(null, cancellationToken))["epoch"].AsInt64;
+    public async Task<long> RecoveryEpoch(CancellationToken cancellationToken)
+    {
+        var metadata = await Metadata(null, cancellationToken);
+        return RestoreBarrierMetadata.ReadPendingRestore(metadata) is null ? metadata["epoch"].AsInt64 : throw new RevocationPending();
+    }
 
     /// <inheritdoc/>
     public Task<long> AdvanceEpoch(string restoreId, CancellationToken cancellationToken) => throw new RevocationPending();
-
-    /// <inheritdoc/>
-    public async Task<long> RegisterRestore(string restoreId, RestoreKind kind, string owner, CancellationToken cancellationToken)
-    {
-        RequireDeclaration(restoreId, kind);
-
-        using var session = await database().Client.StartSessionAsync(cancellationToken: cancellationToken);
-        return await session.WithTransactionAsync(
-            async (transaction, token) =>
-        {
-            var id = $"restore:{restoreId}";
-            var existing = await _metadata.Find(transaction, new BsonDocument("_id", id)).FirstOrDefaultAsync(token);
-            if (existing is not null)
-            {
-                RequireRetry(existing, kind, owner);
-
-                return existing["epoch"].AsInt64;
-            }
-
-            var metadata = await _metadata.FindOneAndUpdateAsync(
-                transaction,
-                Owned(owner),
-                new BsonDocument("$inc", new BsonDocument { { "epoch", 1L }, { "allocated", 1L } }),
-                new FindOneAndUpdateOptions<BsonDocument> { ReturnDocument = ReturnDocument.After },
-                token) ?? throw new RevocationPending();
-            var epoch = metadata["epoch"].AsInt64;
-            var intent = new RecoveryEpochIntent(restoreId, epoch, timeProvider.GetUtcNow(), Guid.NewGuid(), metadata["allocated"].AsInt64);
-            await _metadata.InsertOneAsync(transaction, new BsonDocument { { "_id", id }, { "owner", owner }, { "kind", (int)kind }, { "epoch", epoch } }, cancellationToken: token);
-            await _entries.InsertOneAsync(
-                transaction,
-                new BsonDocument
-                {
-                    { "_id", intent.FenceId.ToString("D") }, { "sequence", intent.FenceSequence }, { "state", (int)ReservationState.Epoch },
-                    { "payload", JsonSerializer.Serialize(intent) }
-                },
-                cancellationToken: token);
-            return epoch;
-        },
-            Options(),
-            cancellationToken);
-    }
 
     /// <summary>Reads and validates existing independent custody metadata.</summary>
     /// <param name="session">An optional consistent read transaction.</param>
@@ -372,32 +315,6 @@ public sealed class MongoIndependentFenceLog(Func<IMongoDatabase> database, Time
 
     static bool MatchesReservation(GrantFence fence, FenceReservation reservation) =>
         fence.Id == reservation.Id && fence.Sequence == reservation.Sequence && fence.GrantId == reservation.GrantId;
-
-    static void RequireDeclaration(string restoreId, RestoreKind kind)
-    {
-        if (string.IsNullOrWhiteSpace(restoreId))
-        {
-            throw new RevocationPending();
-        }
-
-        if (kind == RestoreKind.None || !Enum.IsDefined(kind))
-        {
-            throw new RevocationPending();
-        }
-    }
-
-    static void RequireRetry(BsonDocument declaration, RestoreKind kind, string owner)
-    {
-        if (declaration["kind"].AsInt32 != (int)kind || declaration["owner"].AsString != owner)
-        {
-            throw new FenceLogConflict();
-        }
-
-        if (declaration.GetValue("completed", false).AsBoolean)
-        {
-            throw new FenceLogConflict();
-        }
-    }
 
     static void RequireMatched(UpdateResult result)
     {
@@ -476,6 +393,12 @@ public sealed class MongoIndependentFenceLog(Func<IMongoDatabase> database, Time
         {
             throw new FenceLogConflict();
         }
+    }
+
+    async Task<T> InTransaction<T>(Func<IClientSessionHandle, CancellationToken, Task<T>> action, CancellationToken cancellationToken)
+    {
+        using var session = await database().Client.StartSessionAsync(cancellationToken: cancellationToken);
+        return await session.WithTransactionAsync(action, Options(), cancellationToken);
     }
 
     BsonDocument Owned(string owner) => new() { { "_id", "metadata" }, { "owner", owner }, { "leaseUntil", new BsonDocument("$gt", timeProvider.GetUtcNow().UtcDateTime) } };

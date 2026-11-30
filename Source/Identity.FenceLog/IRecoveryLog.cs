@@ -54,7 +54,15 @@ public interface IRecoveryLog : IIndependentFenceLog, IReservationLog
     /// <returns>Confirmation completion.</returns>
     Task ConfirmPublication(string owner, long publishedThrough, CancellationToken cancellationToken);
 
-    /// <summary>Registers one restore declaration and its durable recovery fence atomically.</summary>
+    /// <summary>Records a detected operational rollback and its barrier under the current recovery lease.</summary>
+    /// <param name="restoreId">A fresh recovery identity.</param>
+    /// <param name="owner">The current lease holder.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>The new epoch.</returns>
+    /// <exception cref="RevocationPending">The recovery log does not support registering a detected rollback.</exception>
+    Task<long> RegisterDetectedRollback(string restoreId, string owner, CancellationToken cancellationToken) => throw new RevocationPending();
+
+    /// <summary>Claims a matching prepared restore under the current recovery lease.</summary>
     /// <param name="restoreId">The unique operator declaration.</param>
     /// <param name="kind">The restored stores.</param>
     /// <param name="owner">The current lease holder and retry identity.</param>

@@ -29,8 +29,11 @@ internal sealed class RevocationOutboxWorker(IServiceScopeFactory scopes, ILogge
         }
         finally
         {
-            await recovery.PublishEpochs(cancellationToken);
-            await dispatch.Dispatch(cancellationToken);
+            if (await recovery.AllowsBackgroundDelivery(cancellationToken))
+            {
+                await recovery.PublishEpochs(cancellationToken);
+                await dispatch.Dispatch(cancellationToken);
+            }
         }
 
         await recovery.ConfirmPublication(cancellationToken);

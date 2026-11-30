@@ -16,6 +16,7 @@ public class when_chronicle_binding_is_pending_after_a_declared_restore : given.
         _contains = false;
         _options.RestoreKind = RestoreKind.Both;
         _options.RestoreId = "chronicle-restore-binding";
+        Prepare(new PendingRestore(_options.RestoreId, _options.RestoreKind));
         _options.RestrictionsReestablished = true;
         _facts.Bind(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(async _ =>
         {

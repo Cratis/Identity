@@ -11,6 +11,7 @@ public class when_declaring_a_chronicle_restore : given.a_recovery_pass
     {
         _options.RestoreKind = RestoreKind.Chronicle;
         _options.RestoreId = "chronicle-restore-test";
+        Prepare(new PendingRestore(_options.RestoreId, _options.RestoreKind));
         _options.RestrictionsReestablished = true;
     }
 

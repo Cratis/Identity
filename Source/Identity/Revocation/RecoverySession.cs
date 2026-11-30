@@ -26,7 +26,4 @@ internal sealed class RecoverySession
 
     /// <summary>Gets or sets the consumers being restored.</summary>
     internal RestoreKind Kind { get; set; }
-
-    /// <summary>Gets or sets a value indicating whether the independent epoch was allocated.</summary>
-    internal bool Registered { get; set; }
 }

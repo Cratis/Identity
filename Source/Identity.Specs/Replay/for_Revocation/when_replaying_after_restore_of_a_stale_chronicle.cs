@@ -19,6 +19,7 @@ public class when_replaying_after_restore_of_a_stale_chronicle : RevocationSpecs
         _log.Voided(Arg.Any<CancellationToken>()).Returns([_voided]);
         _authority.Cancel(_voided, Arg.Any<CancellationToken>()).Returns((FenceRecord?)null);
         _watermark = _allocated = 2;
+        Prepare(new PendingRestore(_options.RestoreId, _options.RestoreKind));
         var pending = new GrantState(_record.Fence.GrantId, 1, null, _record.Fence, _record.Intents.Select(entry => entry with { State = OutboxState.LogConfirmed }).ToArray());
         _fences.Undelivered(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([pending]);
         _fences.Read(pending.GrantId, Arg.Any<CancellationToken>()).Returns(pending);

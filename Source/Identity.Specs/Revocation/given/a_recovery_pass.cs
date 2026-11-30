@@ -59,16 +59,12 @@ public class a_recovery_pass : Specification
             return Task.CompletedTask;
         });
         _log.RegisterRestore(Arg.Any<string>(), Arg.Any<RestoreKind>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            _custody = _custody with { Epoch = _custody.Epoch + 1 };
-            _watermark = ++_allocated;
-            _epochs.Add(new(call.ArgAt<string>(0), _custody.Epoch, DateTimeOffset.UnixEpoch, Guid.NewGuid(), _allocated));
-            return _custody.Epoch;
-        });
+            _custody.PendingRestore is { } pending && pending.Id == call.ArgAt<string>(0) && pending.Kind == call.Arg<RestoreKind>()
+                ? _custody.Epoch : throw new RevocationPending());
         _log.EpochIntents(Arg.Any<CancellationToken>()).Returns(_ => _epochs);
         _log.CompleteRestore(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(call =>
         {
-            _custody = _custody with { ClearedEpoch = call.Arg<bool>() ? _custody.Epoch : -1 };
+            _custody = _custody with { ClearedEpoch = call.Arg<bool>() ? _custody.Epoch : -1, PendingRestore = null };
             return Task.CompletedTask;
         });
         _operational.Checkpoint(Arg.Any<CancellationToken>()).Returns(_ => _checkpoint);
@@ -92,8 +88,77 @@ public class a_recovery_pass : Specification
         _fences.Undelivered(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(_ => []);
         _restrictionFacts = Substitute.For<IRevocationFactWriter>();
         _dispatch = new(_fences, new ConfirmFenceLog(_fences, Substitute.For<IFenceLog>()), _restrictionFacts);
-        _recovery = new(_log, _operational, _authority, new ReconcileReservation(_log, _authority), _facts, _dispatch, _gate, _session, _options, TimeProvider.System);
+        _recovery = Replica(_gate, _session, _options);
+    }
+
+    private protected ReconcileRecovery Replica(RecoveryGate gate, RecoverySession session, FenceLogOptions options)
+    {
+        var log = new RecoveryLogAdapter(_log, PrepareDetectedRollback);
+        return new(log, _operational, _authority, new ReconcileReservation(log, _authority), _facts, _dispatch, gate, session, options, TimeProvider.System);
+    }
+
+    private protected void Prepare(PendingRestore restore)
+    {
+        _custody = _custody with { Epoch = _custody.Epoch + 1, PendingRestore = restore };
+        _watermark = ++_allocated;
+        _epochs.Add(new(restore.Id, _custody.Epoch, DateTimeOffset.UnixEpoch, Guid.NewGuid(), _allocated));
     }
 
     protected async Task Run() => _failure = await Catch.Exception(() => _recovery.Run(CancellationToken.None));
+
+    long PrepareDetectedRollback(string restoreId)
+    {
+        Prepare(new PendingRestore(restoreId, RestoreKind.Operational, Detected: true));
+        return _custody.Epoch;
+    }
+
+    /// <summary>Handles the default interface method without routing it through NSubstitute.</summary>
+    /// <param name="inner">The substitute for the remaining recovery log operations.</param>
+    /// <param name="prepareDetectedRollback">The fixture callback that records a detected rollback.</param>
+    sealed class RecoveryLogAdapter(IRecoveryLog inner, Func<string, long> prepareDetectedRollback) : IRecoveryLog
+    {
+        public Task<long> RegisterDetectedRollback(string restoreId, string owner, CancellationToken cancellationToken) =>
+            Task.FromResult(prepareDetectedRollback(restoreId));
+
+        public Task<long> AllocatedThrough(CancellationToken cancellationToken) => inner.AllocatedThrough(cancellationToken);
+
+        public Task<RecoveryCustody> Custody(CancellationToken cancellationToken) => inner.Custody(cancellationToken);
+
+        public Task<bool> Acquire(string owner, CancellationToken cancellationToken) => inner.Acquire(owner, cancellationToken);
+
+        public Task Checkpoint(string owner, RecoveryCheckpoint checkpoint, CancellationToken cancellationToken) => inner.Checkpoint(owner, checkpoint, cancellationToken);
+
+        public Task CompleteRestore(string owner, string restoreId, bool restrictionsReestablished, CancellationToken cancellationToken) =>
+            inner.CompleteRestore(owner, restoreId, restrictionsReestablished, cancellationToken);
+
+        public Task<IReadOnlyList<FenceReservation>> Voided(CancellationToken cancellationToken) => inner.Voided(cancellationToken);
+
+        public Task<IReadOnlyList<RecoveryEpochIntent>> EpochIntents(CancellationToken cancellationToken) => inner.EpochIntents(cancellationToken);
+
+        public Task ConfirmPublication(string owner, long publishedThrough, CancellationToken cancellationToken) =>
+            inner.ConfirmPublication(owner, publishedThrough, cancellationToken);
+
+        public Task<long> RegisterRestore(string restoreId, RestoreKind kind, string owner, CancellationToken cancellationToken) =>
+            inner.RegisterRestore(restoreId, kind, owner, cancellationToken);
+
+        public Task<long> Reserve(Guid fenceId, string grantId, CancellationToken cancellationToken) => inner.Reserve(fenceId, grantId, cancellationToken);
+
+        public Task<long> Append(FenceRecord record, CancellationToken cancellationToken) => inner.Append(record, cancellationToken);
+
+        public Task<long> Watermark(CancellationToken cancellationToken) => inner.Watermark(cancellationToken);
+
+        public Task<IReadOnlyList<FenceRecord>> Read(long after, CancellationToken cancellationToken) => inner.Read(after, cancellationToken);
+
+        public Task<FenceRecord?> Tombstone(string grantId, CancellationToken cancellationToken) => inner.Tombstone(grantId, cancellationToken);
+
+        public Task<long> RecoveryEpoch(CancellationToken cancellationToken) => inner.RecoveryEpoch(cancellationToken);
+
+        public Task<long> AdvanceEpoch(string restoreId, CancellationToken cancellationToken) => inner.AdvanceEpoch(restoreId, cancellationToken);
+
+        public Task<IReadOnlyList<FenceReservation>> Unresolved(CancellationToken cancellationToken) => inner.Unresolved(cancellationToken);
+
+        public Task<ReservationState> Fence(FenceReservation reservation, CancellationToken cancellationToken) => inner.Fence(reservation, cancellationToken);
+
+        public Task Resolve(FenceReservation reservation, FenceRecord? committed, CancellationToken cancellationToken) => inner.Resolve(reservation, committed, cancellationToken);
+    }
 }

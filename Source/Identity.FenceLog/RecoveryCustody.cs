@@ -9,4 +9,8 @@ namespace Cratis.Identity.Revocation;
 /// <param name="Nonce">The mirrored recovery-owner nonce.</param>
 /// <param name="Epoch">The independently enforced epoch.</param>
 /// <param name="ClearedEpoch">The epoch whose uncovered restrictions were independently reconciled.</param>
-public sealed record RecoveryCustody(string InstanceId, long AppliedThrough, string Nonce, long Epoch, long ClearedEpoch);
+public sealed record RecoveryCustody(string InstanceId, long AppliedThrough, string Nonce, long Epoch, long ClearedEpoch)
+{
+    /// <summary>Gets the restore that must complete before any replica admits requests.</summary>
+    public PendingRestore? PendingRestore { get; init; }
+}
