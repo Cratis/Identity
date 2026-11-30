@@ -16,7 +16,7 @@ namespace Cratis.Identity.Authorization;
 /// survives until a key is provisioned. JWKS keeps publishing the public keys that are still valid.
 /// </remarks>
 /// <param name="keys">The <see cref="SecretStoreKeys"/>.</param>
-internal class RefuseIssuanceWithoutUsableKey(SecretStoreKeys keys) : IOpenIddictServerHandler<ProcessSignInContext>
+internal class RefuseIssuanceWithoutUsableKey(SecretStoreKeys keys) : IOpenIddictServerHandler<ProcessSignInContext>, IOpenIddictServerHandler<GenerateTokenContext>
 {
     /// <summary>
     /// Gets the descriptor. It runs before any other sign-in handler.
@@ -28,10 +28,32 @@ internal class RefuseIssuanceWithoutUsableKey(SecretStoreKeys keys) : IOpenIddic
             .SetType(OpenIddictServerHandlerType.Custom)
             .Build();
 
+    /// <summary>Checks the final JWT descriptor after the ID-token-specific credential override.</summary>
+    public static OpenIddictServerHandlerDescriptor GenerationDescriptor { get; } =
+        OpenIddictServerHandlerDescriptor.CreateBuilder<GenerateTokenContext>()
+            .AddFilter<OpenIddictServerHandlerFilters.RequireJsonWebTokenFormat>()
+            .UseScopedHandler<RefuseIssuanceWithoutUsableKey>()
+            .SetOrder(OpenIddictServerHandlers.Protection.GenerateIdentityModelToken.Descriptor.Order - 1)
+            .SetType(OpenIddictServerHandlerType.Custom)
+            .Build();
+
     /// <inheritdoc/>
     public ValueTask HandleAsync(ProcessSignInContext context)
     {
-        if (!keys.CanIssue)
+        if (!keys.Allows(context.Options.SigningCredentials.FirstOrDefault(), context.Options.EncryptionCredentials.FirstOrDefault(), encrypt: true))
+        {
+            context.Reject(error: Errors.ServerError, description: "The server has no usable signing key.");
+        }
+
+        return ValueTask.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public ValueTask HandleAsync(GenerateTokenContext context)
+    {
+        var identityToken = context.TokenType == TokenTypeIdentifiers.IdentityToken;
+        var encrypt = !identityToken && (context.TokenType != TokenTypeIdentifiers.AccessToken || !context.Options.DisableAccessTokenEncryption);
+        if (!keys.Allows(context.SecurityTokenDescriptor.SigningCredentials, context.SecurityTokenDescriptor.EncryptingCredentials, encrypt, identityToken))
         {
             context.Reject(error: Errors.ServerError, description: "The server has no usable signing key.");
         }

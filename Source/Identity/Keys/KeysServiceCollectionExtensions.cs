@@ -1,10 +1,12 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.Identity.Authorization;
 using Cratis.Identity.Configuration;
 using Cratis.Identity.Development;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using OpenIddict.Server;
 
@@ -52,7 +54,8 @@ internal static class KeysServiceCollectionExtensions
                 sp.GetRequiredService<ILogger<SecretStoreKeys>>(),
                 deployed,
                 deployed ? null : sp.GetRequiredService<DevelopmentKeyStoreRoot>(),
-                observeOidc: observeOidc);
+                observeOidc: observeOidc,
+                protectionRing: deployed ? sp.GetRequiredService<StagedProtectionRing>() : null);
 
             // The first read validates the store, so an invalid one stops the host when the service is first resolved.
             _ = keys.Current;
@@ -72,6 +75,9 @@ internal static class KeysServiceCollectionExtensions
     internal static void AddSigningKeyOptions(this IServiceCollection services)
     {
         // Keep this after AddOpenIddict(): both configure and post-configure ordering are significant.
+        var generationGuard = RefuseIssuanceWithoutUsableKey.GenerationDescriptor;
+        services.TryAdd(generationGuard.ServiceDescriptor);
+        services.AddOptions<OpenIddictServerOptions>().Configure(options => options.Handlers.Add(generationGuard));
         services.AddSingleton<ConfigureServerKeys>();
         services.AddSingleton<IConfigureOptions<OpenIddictServerOptions>>(sp => sp.GetRequiredService<ConfigureServerKeys>());
         services.AddSingleton<IPostConfigureOptions<OpenIddictServerOptions>>(sp => sp.GetRequiredService<ConfigureServerKeys>());
