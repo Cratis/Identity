@@ -10,6 +10,9 @@ namespace Cratis.Identity.Clients;
 /// <param name="Id">The opaque stream identity, unrelated to the protocol client id.</param>
 internal sealed record ClientRegistration(Guid Id)
 {
+    /// <summary>Gets the last event applied to this registration, or null on rows built before the sequence was recorded.</summary>
+    public ulong? LastAppliedSequenceNumber { get; init; }
+
     /// <summary>Gets the protocol identifier, if registered.</summary>
     public ClientId? ClientId { get; init; }
 

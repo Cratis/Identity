@@ -4,9 +4,7 @@
 using System.Collections.Immutable;
 using Cratis.Chronicle;
 using Cratis.Chronicle.Events;
-using Cratis.Chronicle.Observation;
 using Cratis.Chronicle.ReadModels;
-using Cratis.Chronicle.Reducers;
 using Cratis.Identity.Contracts.Clients.Events;
 using Cratis.Identity.Protocol.Stores;
 using Cratis.Identity.Realm;
@@ -38,28 +36,27 @@ internal sealed partial class RegisteredClients(IServiceProvider services, Clien
         using var realm = IdentityRealmScope.Begin();
         await using var scope = services.CreateAsyncScope();
         var store = scope.ServiceProvider.GetRequiredService<IEventStore>();
-        var state = await store.Reducers.GetStateFor<ClientRegistrationReducer>();
-
-        // LastHandled is a maximum. A failed partition can leave an older row behind it and recover after the row read.
-        if ((await store.Reducers.GetFailedPartitionsFor<ClientRegistrationReducer>()).Any())
-        {
-            return;
-        }
-
         var readModels = scope.ServiceProvider.GetRequiredService<IReadModels>();
         var registrations = await readModels.GetInstances<ClientRegistration>();
-        if (!await CoversCommittedChanges(store, state))
+        var retired = await RetiredRegistrations(store);
+        var active = registrations.Where(registration => !registration.Retired && !retired.Contains(registration.Id)).ToArray();
+        if (!await CoversCommittedChanges(store, active, cancellationToken))
         {
+            _snapshot = null;
+            RenewalSkipped(logger);
             return;
         }
 
-        var retired = await RetiredRegistrations(store);
         var reserved = descriptors.All().Select(descriptor => descriptor.ClientId).ToHashSet(StringComparer.Ordinal);
-        var applications = Serve(registrations.Where(registration => !retired.Contains(registration.Id)), reserved, logger).ToImmutableArray();
+        var applications = Serve(active, reserved, logger).ToImmutableArray();
         cancellationToken.ThrowIfCancellationRequested();
         if (IsFresh(readStarted))
         {
             _snapshot = new(applications, readStarted);
+        }
+        else
+        {
+            RenewalSkipped(logger);
         }
     }
 
@@ -92,18 +89,28 @@ internal sealed partial class RegisteredClients(IServiceProvider services, Clien
         return served.AsReadOnly();
     }
 
-    static async Task<bool> CoversCommittedChanges(IEventStore store, ReducerState state)
+    static async Task<bool> CoversCommittedChanges(IEventStore store, IEnumerable<ClientRegistration> registrations, CancellationToken cancellationToken)
     {
-        var redirectType = store.EventTypes.GetEventTypeFor(typeof(ClientRedirectUrisChanged));
-        var rotationType = store.EventTypes.GetEventTypeFor(typeof(ClientSecretRotated));
+        EventType[] relevantTypes =
+        [
+            store.EventTypes.GetEventTypeFor(typeof(ClientRegistered)),
+            store.EventTypes.GetEventTypeFor(typeof(ClientRedirectUrisChanged)),
+            store.EventTypes.GetEventTypeFor(typeof(ClientSecretRotated)),
+            store.EventTypes.GetEventTypeFor(typeof(ClientRetired))
+        ];
 
-        // Use progress from before reading the rows and a tail from after. Newer progress cannot vouch for older rows.
-        var tail = await store.EventLog.GetTailSequenceNumber(filterEventTypes: [redirectType, rotationType]);
-        var lastHandled = state.LastHandledEventSequenceNumber;
-        return state.RunningState == ObserverRunningState.Active &&
-            (tail.IsUnavailable || (tail.IsActualValue && lastHandled.IsActualValue && lastHandled.Value >= tail.Value)) &&
-            !(await store.Reducers.GetFailedPartitionsFor<ClientRegistrationReducer>()).Any() &&
-            state == await store.Reducers.GetStateFor<ClientRegistrationReducer>();
+        // Check each row against its own committed tail after reading it; another partition's progress cannot vouch for it.
+        foreach (var registration in registrations)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var tail = await store.EventLog.GetTailSequenceNumber(registration.Id, filterEventTypes: relevantTypes);
+            if (!tail.IsActualValue || tail.Value != registration.LastAppliedSequenceNumber)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     static async Task<HashSet<Guid>> RetiredRegistrations(IEventStore store)
@@ -113,6 +120,9 @@ internal sealed partial class RegisteredClients(IServiceProvider services, Clien
         var retirements = await store.EventLog.GetFromSequenceNumber(EventSequenceNumber.First, filterEventTypes: [retirementType]);
         return retirements.Select(retirement => Guid.Parse(retirement.Context.EventSourceId.Value)).ToHashSet();
     }
+
+    [LoggerMessage(LogLevel.Warning, "The registered client snapshot was not renewed because its freshness could not be verified")]
+    static partial void RenewalSkipped(ILogger logger);
 
     [LoggerMessage(LogLevel.Error, "Registered client {Registration} is not served: it cannot be described as a protocol client")]
     static partial void NotServed(ILogger logger, Guid registration, Exception exception);

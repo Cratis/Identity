@@ -18,7 +18,7 @@ internal sealed class ClientRegistrationReducer : IReducerFor<ClientRegistration
     /// <param name="current">The previous state.</param>
     /// <param name="context">The source stream.</param>
     /// <returns>The next state.</returns>
-    public ClientRegistration On(ClientRegistered @event, ClientRegistration? current, EventContext context) => Start(current, context) with
+    public ClientRegistration On(ClientRegistered @event, ClientRegistration? current, EventContext context) => Advance(current, context) with
     {
         ClientId = new(@event.ClientId),
         Configuration = new()
@@ -43,7 +43,7 @@ internal sealed class ClientRegistrationReducer : IReducerFor<ClientRegistration
     /// <returns>The next state.</returns>
     public ClientRegistration On(ClientRedirectUrisChanged @event, ClientRegistration? current, EventContext context)
     {
-        var state = Start(current, context);
+        var state = Advance(current, context);
         return state with { Configuration = state.Configuration with { RedirectUris = @event.RedirectUris.ToArray() } };
     }
 
@@ -54,7 +54,7 @@ internal sealed class ClientRegistrationReducer : IReducerFor<ClientRegistration
     /// <returns>The next state.</returns>
     public ClientRegistration On(ClientSecretRotated @event, ClientRegistration? current, EventContext context)
     {
-        var state = Start(current, context);
+        var state = Advance(current, context);
         if (state.Retired)
         {
             return state;
@@ -82,7 +82,7 @@ internal sealed class ClientRegistrationReducer : IReducerFor<ClientRegistration
     /// <param name="current">The previous state.</param>
     /// <param name="context">The source stream.</param>
     /// <returns>The next state.</returns>
-    public ClientRegistration On(ClientRetired @event, ClientRegistration? current, EventContext context) => Start(current, context) with
+    public ClientRegistration On(ClientRetired @event, ClientRegistration? current, EventContext context) => Advance(current, context) with
     {
         Retired = true,
         RetiredAt = @event.RetiredAt,
@@ -92,5 +92,8 @@ internal sealed class ClientRegistrationReducer : IReducerFor<ClientRegistration
         PreviousSecretRevisions = []
     };
 
-    static ClientRegistration Start(ClientRegistration? current, EventContext context) => current ?? new(Guid.Parse(context.EventSourceId));
+    static ClientRegistration Advance(ClientRegistration? current, EventContext context) => (current ?? new(Guid.Parse(context.EventSourceId))) with
+    {
+        LastAppliedSequenceNumber = context.SequenceNumber.IsActualValue ? context.SequenceNumber.Value : null
+    };
 }
