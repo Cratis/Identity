@@ -39,6 +39,13 @@ internal sealed partial class RegisteredClients(IServiceProvider services, Clien
         await using var scope = services.CreateAsyncScope();
         var store = scope.ServiceProvider.GetRequiredService<IEventStore>();
         var state = await store.Reducers.GetStateFor<ClientRegistrationReducer>();
+
+        // LastHandled is a maximum. A failed partition can leave an older row behind it and recover after the row read.
+        if ((await store.Reducers.GetFailedPartitionsFor<ClientRegistrationReducer>()).Any())
+        {
+            return;
+        }
+
         var readModels = scope.ServiceProvider.GetRequiredService<IReadModels>();
         var registrations = await readModels.GetInstances<ClientRegistration>();
         if (!await CoversCommittedChanges(store, state))
@@ -95,7 +102,8 @@ internal sealed partial class RegisteredClients(IServiceProvider services, Clien
         var lastHandled = state.LastHandledEventSequenceNumber;
         return state.RunningState == ObserverRunningState.Active &&
             (tail.IsUnavailable || (tail.IsActualValue && lastHandled.IsActualValue && lastHandled.Value >= tail.Value)) &&
-            !(await store.Reducers.GetFailedPartitionsFor<ClientRegistrationReducer>()).Any();
+            !(await store.Reducers.GetFailedPartitionsFor<ClientRegistrationReducer>()).Any() &&
+            state == await store.Reducers.GetStateFor<ClientRegistrationReducer>();
     }
 
     static async Task<HashSet<Guid>> RetiredRegistrations(IEventStore store)

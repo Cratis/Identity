@@ -11,6 +11,7 @@ using Cratis.Identity.Contracts.Clients.Events;
 using Cratis.Identity.Protocol.Stores;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute.Extensions;
 
 namespace Cratis.Identity.Clients.Serving.for_RegisteredClients;
 
@@ -118,6 +119,53 @@ public class when_a_runtime_snapshot_can_no_longer_be_verified : Clients.given.c
             : _active with { Configuration = _configuration with { RedirectUris = ["https://client.example/new-callback"] } };
         _readModels.GetInstances<ClientRegistration>().Returns([updated, _other]);
         _progress = new(ObserverRunningState.Active, true, 10UL, 9UL, 9UL);
+        await _first.Refresh(token);
+        var restored = await Find(_firstStore, _active);
+        restored.ShouldNotBeNull();
+        restored.Registration.ShouldEqual(updated);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    async Task should_not_renew_if_reducer_verification_changes_during_the_row_read(bool partitionRecovers)
+    {
+        var token = TestContext.Current.CancellationToken;
+        await _first.Refresh(token);
+        (await Find(_firstStore, _active)).ShouldNotBeNull();
+
+        // Another partition already advanced LastHandled past this rotation, but the row is still stale.
+        _pendingChange = _rotationType;
+        _progress = new(ObserverRunningState.Active, true, 11UL, 10UL, 10UL);
+        IEnumerable<FailedPartition> failed = partitionRecovers
+            ? [new(Guid.NewGuid(), nameof(ClientRegistrationReducer), _active.Id.ToString(), [])]
+            : [];
+        _eventStore.Reducers.GetFailedPartitionsFor<ClientRegistrationReducer>().Returns(_ => failed);
+        _readModels.GetInstances<ClientRegistration>().Returns(_ =>
+        {
+            if (partitionRecovers)
+            {
+                // The row read returns its old value even though recovery is now observable.
+                failed = [];
+            }
+            else
+            {
+                _progress = _progress with { RunningState = ObserverRunningState.Replaying };
+            }
+
+            return [_active, _other];
+        });
+
+        _time.Advance(RegisteredClientsRefresher.SnapshotLifetime - _millisecond);
+        await _first.Refresh(token);
+        _time.Advance(_millisecond);
+        (await Find(_firstStore, _active)).ShouldBeNull();
+        (await _firstStore.FindByClientIdAsync(_configuredId, token)).ShouldNotBeNull();
+
+        failed = [];
+        _progress = new(ObserverRunningState.Active, true, 11UL, 10UL, 10UL);
+        var updated = _active with { SecretHash = _digester.Digest(Plaintext) };
+        _readModels.Configure().GetInstances<ClientRegistration>().Returns([updated, _other]);
         await _first.Refresh(token);
         var restored = await Find(_firstStore, _active);
         restored.ShouldNotBeNull();
