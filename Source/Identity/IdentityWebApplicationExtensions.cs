@@ -10,7 +10,6 @@ using Cratis.Identity.Hosting;
 using Cratis.Identity.Realm;
 using Cratis.Identity.Sessions;
 using Microsoft.AspNetCore.Antiforgery;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 
 namespace Microsoft.AspNetCore.Builder;
@@ -68,7 +67,7 @@ public static class IdentityWebApplicationExtensions
         if (options.EndSessionEnabled)
         {
             group.MapMethods("/connect/endsession", [HttpMethods.Get, HttpMethods.Post], (HttpContext context, EndSessionEndpoint endpoint) => endpoint.Handle(context))
-                .DisableAntiforgery();
+                .WithMetadata(BrowserSignOut.EndpointMetadata).DisableAntiforgery();
         }
 
         MapOidc(app, group, options);
@@ -104,7 +103,7 @@ public static class IdentityWebApplicationExtensions
                 "Sign out - Cratis",
                 $"<h1>Sign out</h1><form method=\"post\" action=\"{WebUtility.HtmlEncode(path)}\"><input type=\"hidden\" name=\"{WebUtility.HtmlEncode(token.FormFieldName)}\" value=\"{WebUtility.HtmlEncode(token.RequestToken)}\"><button class=\"identity-button identity-button-primary\" type=\"submit\">Sign out</button></form>",
                 new Dictionary<string, string> { ["action"] = path });
-        });
+        }).WithMetadata(BrowserSignOut.EndpointMetadata);
         app.MapPost(path, async (HttpContext context, IAntiforgery antiforgery) =>
         {
             if (!await antiforgery.IsRequestValidAsync(context))
@@ -112,9 +111,7 @@ public static class IdentityWebApplicationExtensions
                 return Cratis.Identity.Pages.PageResult.Error("The sign-out form expired or did not come from this browser session.");
             }
 
-            await context.SignOutAsync(IdentitySchemes.Session);
-            context.Response.Headers.CacheControl = "no-store";
-            return Cratis.Identity.Pages.PageResult.SignedOut();
-        }).DisableAntiforgery();
+            return await BrowserSignOut.Complete(context, Cratis.Identity.Pages.PageResult.SignedOut());
+        }).WithMetadata(BrowserSignOut.EndpointMetadata).DisableAntiforgery();
     }
 }

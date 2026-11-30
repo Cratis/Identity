@@ -19,4 +19,11 @@ internal interface IBrowserSessionStore
     /// <param name="cancellationToken">Cancellation.</param>
     /// <returns>The <see cref="BrowserSession"/>, or null when none is recorded.</returns>
     Task<BrowserSession?> Find(string sessionId, CancellationToken cancellationToken);
+
+    /// <summary>Durably revokes the matching session, or confirms it is already revoked or absent.</summary>
+    /// <param name="sessionId">The identifier carried by the session cookie.</param>
+    /// <param name="subject">The account carried by the same cookie.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>The completion task. Uncertain outcomes fail rather than acknowledge sign-out.</returns>
+    Task Revoke(string sessionId, string subject, CancellationToken cancellationToken);
 }

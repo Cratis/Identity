@@ -5,7 +5,6 @@ using Cratis.Identity.Accounts;
 using Cratis.Identity.Accounts.Operational;
 using Cratis.Identity.Authorization;
 using Cratis.Identity.Configuration;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 
 namespace Cratis.Identity.Upstream;
@@ -46,15 +45,7 @@ internal static class UpstreamServiceCollectionExtensions
                 options.Cookie.SameSite = SameSiteMode.Lax;
                 options.Cookie.SecurePolicy = environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
                 options.SlidingExpiration = false;
-                options.Events.OnValidatePrincipal = async context =>
-                {
-                    var validator = context.HttpContext.RequestServices.GetRequiredService<BrowserSessionValidator>();
-                    if (context.Principal is null || !await validator.IsValid(context.Principal, context.HttpContext.RequestAborted))
-                    {
-                        context.RejectPrincipal();
-                        await context.HttpContext.SignOutAsync(IdentitySchemes.Session);
-                    }
-                };
+                options.Events.OnValidatePrincipal = BrowserSessionValidator.ValidateCookie;
                 options.Events.OnRedirectToLogin = context =>
                 {
                     context.Response.StatusCode = StatusCodes.Status401Unauthorized;
