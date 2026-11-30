@@ -14,11 +14,13 @@ namespace Cratis.Identity.Authorization;
 /// </summary>
 internal static class ConsentPage
 {
-    const string Style =
-        "body{font-family:system-ui,sans-serif;max-width:36rem;margin:3rem auto;padding:0 1rem;color:#1b1b1f;line-height:1.5}" +
-        "h1{font-size:1.4rem}dt{font-weight:600;margin-top:.75rem}dd{margin:0}fieldset{border:1px solid #ccc;border-radius:.5rem;margin:1rem 0}" +
-        ".warn{background:#fff4e5;border-radius:.5rem;padding:.75rem}.error{color:#b00020;font-weight:600}" +
-        "button{font-size:1rem;padding:.5rem 1.25rem;margin-right:.5rem;border-radius:.4rem;border:1px solid #444}.allow{background:#1b1b1f;color:#fff}";
+    /// <summary>
+    /// Gets the client name to show, sanitized when it came from a metadata document.
+    /// </summary>
+    /// <param name="consent">The <see cref="Consent"/>.</param>
+    /// <returns>The plain-text name.</returns>
+    public static string ClientName(Consent consent) =>
+        consent.ClientIdentityHost is null ? consent.ClientName : MetadataClientName.Sanitize(consent.ClientName, consent.ClientIdentityHost);
 
     /// <summary>
     /// Renders the consent page.
@@ -28,17 +30,15 @@ internal static class ConsentPage
     /// <returns>The HTML.</returns>
     public static string Render(Consent consent, string antiforgeryToken)
     {
-        var clientName = consent.ClientIdentityHost is null ? consent.ClientName : MetadataClientName.Sanitize(consent.ClientName, consent.ClientIdentityHost);
+        var clientName = ClientName(consent);
         var html = new StringBuilder()
-            .Append("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\">")
             .Append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><meta name=\"referrer\" content=\"no-referrer\">")
-            .Append("<title>Authorize ").Append(E(clientName)).Append(" - Cratis</title><style>").Append(Style).Append("</style></head><body>")
             .Append("<h1>Authorize ").Append(E(clientName)).Append("?</h1>");
 
         AppendClientIdentity(html, consent, clientName);
         var gitHub = consent.Account.LinkFor(GitHubConnection.Issuer);
         html.Append("<p>Signed in as <strong>").Append(E(gitHub?.Login.Value ?? consent.Account.Name.Value)).Append(gitHub is null ? "</strong>.</p>" : "</strong> (GitHub).</p>")
-            .Append("<p class=\"warn\">Only continue if you started this sign-in yourself. The client identifies itself as <code>")
+            .Append("<p class=\"identity-warning\">Only continue if you started this sign-in yourself. The client identifies itself as <code>")
             .Append(E(consent.ClientId)).Append("</code>; Identity cannot prove which program is asking.</p>")
             .Append("<dl><dt>Access will be sent to</dt><dd>").Append(E(DescribeRedirect(consent.RedirectUri))).Append("</dd>")
             .Append("<dt>Access to</dt><dd>").Append(E(consent.Grant.Resource.DisplayName))
@@ -65,9 +65,9 @@ internal static class ConsentPage
         Hidden(html, ConsentForm.AntiforgeryField, antiforgeryToken);
         AppendTenants(html, consent);
 
-        html.Append("<button class=\"allow\" type=\"submit\" name=\"").Append(ConsentForm.Decision).Append("\" value=\"").Append(ConsentForm.Allow).Append("\">Allow</button>")
+        html.Append("<button class=\"identity-button identity-button-primary\" type=\"submit\" name=\"").Append(ConsentForm.Decision).Append("\" value=\"").Append(ConsentForm.Allow).Append("\">Allow</button>")
             .Append("<button type=\"submit\" name=\"").Append(ConsentForm.Decision).Append("\" value=\"").Append(ConsentForm.Deny).Append("\" formnovalidate>Deny</button>")
-            .Append("</form></body></html>");
+            .Append("</form>");
 
         return html.ToString();
     }
@@ -89,7 +89,7 @@ internal static class ConsentPage
             .Append("<p>Name provided by the client (not verified): ").Append(E(clientName)).Append("</p>");
         if (consent.RedirectUri.IsLoopback)
         {
-            html.Append("<p class=\"warn\">Any local program can use this loopback client identity. The hostname and name do not identify the program on this computer.</p>");
+            html.Append("<p class=\"identity-warning\">Any local program can use this loopback client identity. The hostname and name do not identify the program on this computer.</p>");
         }
     }
 
@@ -98,7 +98,7 @@ internal static class ConsentPage
         html.Append("<fieldset><legend>Tenant</legend>");
         if (consent.Error is not null)
         {
-            html.Append("<p class=\"error\">").Append(E(consent.Error)).Append("</p>");
+            html.Append("<p class=\"identity-error\">").Append(E(consent.Error)).Append("</p>");
         }
 
         var tenants = consent.Tenants.ToArray();

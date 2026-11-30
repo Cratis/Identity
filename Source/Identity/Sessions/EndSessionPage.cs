@@ -25,8 +25,13 @@ internal static class EndSessionPage
             Hidden("id_token_hint", request.Hint) + Hidden("client_id", request.ClientId) +
             Hidden("post_logout_redirect_uri", request.RedirectUri) + Hidden("state", request.State);
         var message = invalidRedirect ? "The post-logout redirect URI is not registered. You can still sign out of this browser session." : "Sign out of this browser session?";
-        var html = $"<!doctype html><html lang=\"en\"><title>Sign out</title><p>{message}</p><form method=\"post\" action=\"{WebUtility.HtmlEncode(action)}\">{fields}<button type=\"submit\">Sign out</button></form></html>";
-        return Results.Content(html, "text/html; charset=utf-8", statusCode: invalidRedirect ? StatusCodes.Status400BadRequest : StatusCodes.Status200OK);
+        var html = $"<h1>Sign out</h1><p>{message}</p><form method=\"post\" action=\"{WebUtility.HtmlEncode(action)}\">{fields}<button class=\"identity-button identity-button-primary\" type=\"submit\">Sign out</button></form>";
+        return new Pages.PageResult(
+            Pages.PageScreens.EndSession,
+            "Sign out - Cratis",
+            html,
+            new Dictionary<string, string> { ["message"] = message, ["action"] = action },
+            invalidRedirect ? StatusCodes.Status400BadRequest : StatusCodes.Status200OK);
     }
 
     static string Hidden(string name, string? value) => value is null ? string.Empty : $"<input type=\"hidden\" name=\"{WebUtility.HtmlEncode(name)}\" value=\"{WebUtility.HtmlEncode(value)}\">";

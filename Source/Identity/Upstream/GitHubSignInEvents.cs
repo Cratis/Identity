@@ -89,8 +89,6 @@ internal class GitHubSignInEvents(IAccountSignIn accounts, ILogger<GitHubSignInE
         }
 
         // No valid OAuth challenge state: never reflect the provider's error or redirect to its return URL.
-        context.Response.StatusCode = StatusCodes.Status400BadRequest;
-        context.Response.ContentType = "text/plain; charset=utf-8";
-        await context.Response.WriteAsync("Sign-in could not be completed. Start the sign-in again.");
+        await Pages.PageResult.Error("Sign-in could not be completed. Start the sign-in again.").ExecuteAsync(context);
     }
 }

@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.Identity.Pages;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using OpenIddict.Abstractions;
@@ -16,7 +17,7 @@ public class when_reviewing_a_device_request : given.a_verification_request
     {
         _method = HttpMethods.Get;
         _code = code;
-        var result = (ContentHttpResult)await Submit();
+        var result = (PageResult)await Submit();
         result.ResponseContent.ShouldContain("Enter the code shown on the device you are connecting.");
         result.ResponseContent.ShouldContain("action=\"/id/device\"");
         _antiforgery.ReceivedCalls().Count(_ => _.GetMethodInfo().Name == "IsRequestValidAsync").ShouldEqual(0);
@@ -29,7 +30,7 @@ public class when_reviewing_a_device_request : given.a_verification_request
     {
         _method = method;
         _action = action;
-        var result = (ContentHttpResult)await Submit();
+        var result = (PageResult)await Submit();
         if (method == "POST")
         {
             result.ResponseContent.ShouldContain("Approve device access");
@@ -72,7 +73,7 @@ public class when_reviewing_a_device_request : given.a_verification_request
             return;
         }
 
-        ((ContentHttpResult)result).StatusCode.ShouldEqual(400);
+        ((PageResult)result).StatusCode.ShouldEqual(400);
     }
 
     [Theory]
@@ -92,7 +93,7 @@ public class when_reviewing_a_device_request : given.a_verification_request
             ["expired-device"] = () => _tokens.GetExpirationDateAsync(Arg.Any<object>(), Arg.Any<CancellationToken>()).Returns(DateTimeOffset.UtcNow.AddMinutes(-1))
         };
         failures[branch]();
-        ((ContentHttpResult)await Submit()).StatusCode.ShouldEqual(400);
+        ((PageResult)await Submit()).StatusCode.ShouldEqual(400);
     }
 
     [Theory]
@@ -102,6 +103,6 @@ public class when_reviewing_a_device_request : given.a_verification_request
     {
         _method = HttpMethods.Get;
         _done = done;
-        ((ContentHttpResult)await Submit()).ResponseContent.ShouldContain("Verification complete");
+        ((PageResult)await Submit()).ResponseContent.ShouldContain("Verification complete");
     }
 }

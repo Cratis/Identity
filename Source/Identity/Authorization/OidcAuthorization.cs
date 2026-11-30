@@ -30,7 +30,7 @@ internal class OidcAuthorization(IdentityOptions options, ConsentPages consentPa
 
     async Task<IResult> Approve(HttpContext context, SignedInAccount signedIn, IdentityOnlyGrant grant)
     {
-        if (!await consentPages.IsValidSubmission(context)) return Results.BadRequest("The consent form expired or did not come from this browser session. Start the sign-in again.");
+        if (!await consentPages.IsValidSubmission(context)) return Pages.PageResult.Error("The consent form expired or did not come from this browser session. Start the sign-in again.");
         if (context.Request.Form[ConsentForm.Decision] != ConsentForm.Allow) return OAuthResults.Error(Errors.AccessDenied, "The user denied the request.");
         var request = context.GetOpenIddictServerRequest()!;
         return OAuthResults.Issue(OidcIdentity.Create(signedIn, request.ClientId!, grant, request.Nonce!));

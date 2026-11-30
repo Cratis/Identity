@@ -3,6 +3,7 @@
 
 using Cratis.Identity.Configuration;
 using Cratis.Identity.Hosting;
+using Cratis.Identity.Pages;
 using Cratis.Identity.Upstream;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Hosting;
@@ -36,6 +37,7 @@ public class when_exporting_types : Specification
             typeof(MongoDBOptions),
             typeof(OidcClientOptions),
             typeof(OidcOptions),
+            typeof(PageOptions),
             typeof(ResourceServerOptions),
             typeof(ScopeOptions),
             typeof(SecretStoreOptions),

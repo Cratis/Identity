@@ -201,6 +201,7 @@ descriptor|Microsoft.Extensions.Options.IConfigureOptions`1[[Microsoft.Extension
 descriptor|Microsoft.Extensions.Options.IConfigureOptions`1[[Microsoft.Extensions.Options.StartupValidatorOptions, Microsoft.Extensions.Options, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60]]|Transient|factory
 descriptor|Microsoft.Extensions.Options.IConfigureOptions`1[[Microsoft.Extensions.Options.StartupValidatorOptions, Microsoft.Extensions.Options, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60]]|Transient|factory
 descriptor|Microsoft.Extensions.Options.IConfigureOptions`1[[Microsoft.Extensions.Options.StartupValidatorOptions, Microsoft.Extensions.Options, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60]]|Transient|factory
+descriptor|Microsoft.Extensions.Options.IConfigureOptions`1[[Microsoft.Extensions.Options.StartupValidatorOptions, Microsoft.Extensions.Options, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60]]|Transient|factory
 descriptor|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Core.OpenIddictCoreOptions, OpenIddict.Core, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
 descriptor|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.AspNetCore.OpenIddictServerAspNetCoreOptions, OpenIddict.Server.AspNetCore, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
 descriptor|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.AspNetCore.OpenIddictServerAspNetCoreOptions, OpenIddict.Server.AspNetCore, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
@@ -762,6 +763,10 @@ descriptor|System.Text.Encodings.Web.HtmlEncoder|Singleton|factory
 descriptor|System.Text.Encodings.Web.JavaScriptEncoder|Singleton|factory
 descriptor|System.Text.Encodings.Web.UrlEncoder|Singleton|factory
 descriptor|System.TimeProvider|Singleton|instance
+descriptor|Cratis.Identity.Pages.IdentityPages|Singleton|Cratis.Identity.Pages.IdentityPages
+descriptor|Microsoft.Extensions.Options.IConfigureOptions`1[[Cratis.Identity.Pages.PageOptions, Cratis.Identity, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]|Singleton|instance
+descriptor|Microsoft.Extensions.Options.IOptionsChangeTokenSource`1[[Cratis.Identity.Pages.PageOptions, Cratis.Identity, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]|Singleton|instance
+descriptor|Microsoft.Extensions.Options.IValidateOptions`1[[Cratis.Identity.Pages.PageOptions, Cratis.Identity, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]|Singleton|Cratis.Identity.Pages.PageOptionsValidation
 repeated|Cratis.Identity.Authorization.RefuseIssuanceDuringRecovery|Scoped|Cratis.Identity.Authorization.RefuseIssuanceDuringRecovery
 repeated|Cratis.Identity.Authorization.RefuseIssuanceDuringRecovery|Scoped|Cratis.Identity.Authorization.RefuseIssuanceDuringRecovery
 repeated|Cratis.Identity.Authorization.RefuseIssuanceDuringRecovery|Scoped|Cratis.Identity.Authorization.RefuseIssuanceDuringRecovery
@@ -800,6 +805,7 @@ repeated|Microsoft.Extensions.Options.IConfigureOptions`1[[Microsoft.Extensions.
 repeated|Microsoft.Extensions.Options.IConfigureOptions`1[[Microsoft.Extensions.Http.HttpClientFactoryOptions, Microsoft.Extensions.Http, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60]]|Singleton|instance
 repeated|Microsoft.Extensions.Options.IConfigureOptions`1[[Microsoft.Extensions.Http.HttpClientFactoryOptions, Microsoft.Extensions.Http, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60]]|Singleton|instance
 repeated|Microsoft.Extensions.Options.IConfigureOptions`1[[Microsoft.Extensions.Http.HttpClientFactoryOptions, Microsoft.Extensions.Http, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60]]|Singleton|instance
+repeated|Microsoft.Extensions.Options.IConfigureOptions`1[[Microsoft.Extensions.Options.StartupValidatorOptions, Microsoft.Extensions.Options, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60]]|Transient|factory
 repeated|Microsoft.Extensions.Options.IConfigureOptions`1[[Microsoft.Extensions.Options.StartupValidatorOptions, Microsoft.Extensions.Options, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60]]|Transient|factory
 repeated|Microsoft.Extensions.Options.IConfigureOptions`1[[Microsoft.Extensions.Options.StartupValidatorOptions, Microsoft.Extensions.Options, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60]]|Transient|factory
 repeated|Microsoft.Extensions.Options.IConfigureOptions`1[[Microsoft.Extensions.Options.StartupValidatorOptions, Microsoft.Extensions.Options, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60]]|Transient|factory

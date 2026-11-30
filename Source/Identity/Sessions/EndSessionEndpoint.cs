@@ -26,13 +26,13 @@ internal class EndSessionEndpoint(EndSessionHintValidator hints, IOpenIddictAppl
         var request = await EndSessionRequest.Read(context.Request);
         if (request is null)
         {
-            return Results.BadRequest("The sign-out form expired or did not come from this browser session.");
+            return Pages.PageResult.Error("The sign-out form expired or did not come from this browser session.");
         }
 
         var hint = request.Hint is null ? null : await hints.Validate(request.Hint, context.RequestAborted);
         if (!AcceptsHint(request, hint) || !await IsKnownClient(request.ClientId, context.RequestAborted))
         {
-            return Results.BadRequest("The end-session hint or client is invalid.");
+            return Pages.PageResult.Error("The end-session hint or client is invalid.");
         }
 
         if (!await AcceptsRedirect(request.RedirectUri, hint, context.RequestAborted))
@@ -53,7 +53,7 @@ internal class EndSessionEndpoint(EndSessionHintValidator hints, IOpenIddictAppl
         await context.SignOutAsync(IdentitySchemes.Session);
         if (request.RedirectUri is null)
         {
-            return Results.Text("Signed out.");
+            return Pages.PageResult.SignedOut();
         }
 
         var redirect = request.State is null ? request.RedirectUri : QueryHelpers.AddQueryString(request.RedirectUri, "state", request.State);
