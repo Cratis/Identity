@@ -12,7 +12,7 @@ The **same image serves staging and production**. Run both with `ASPNETCORE_ENVI
 
 ## Image and process
 
-The working image name is `ghcr.io/cratis/id`, isolated to the image workflow so it can be renamed. The image workflow builds and smokes pull requests without signing in to a registry or pushing. Releases come from the `Publish` workflow: a merged pull request carrying one of `major`, `minor` or `patch` cuts a release, and `no-release` publishes nothing. Every release enters the publishing job. Only that job requests `packages: write` and uses `GITHUB_TOKEN`. It publishes the release version, the commit SHA and, for non-prerelease versions, `latest`. Deployment should select an immutable digest; publishing an image does not deploy it.
+The image is published to Docker Hub as `cratis/identity` (`docker.io/cratis/identity`), public, with no pull secret. The image workflow builds and smokes pull requests without signing in to a registry or pushing. Releases come from the `Publish` workflow: a merged pull request carrying one of `major`, `minor` or `patch` cuts a release, and `no-release` publishes nothing. Every release enters the publishing job. Only that job signs in to Docker Hub, with the `DOCKER_USERNAME` and `DOCKER_PASSWORD` secrets. It publishes the release version, the commit SHA and, for non-prerelease versions, `latest`. Deployment should select an immutable digest; publishing an image does not deploy it.
 
 Build the hosted image from the repository root:
 
