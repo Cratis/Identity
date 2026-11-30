@@ -1,6 +1,6 @@
 ---
 title: Pair devices that have no browser
-description: Configure a first-party device client so a phone shortcut, script or appliance pairs with a person through the device flow, holds its own revocable credential and can send only the scopes you allow.
+description: Pair a phone shortcut, script or appliance with a person through the device flow, using a first-party device client with its own revocable credential.
 ---
 
 A shortcut on a phone, a script in a terminal or a small appliance cannot run an authorization-code sign-in. It can pair
