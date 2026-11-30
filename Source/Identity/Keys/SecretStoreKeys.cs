@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Xml.Linq;
 using Cratis.Identity.Configuration;
 using Cratis.Identity.Development;
 using Cratis.Identity.Hosting;
@@ -122,7 +123,7 @@ internal sealed class SecretStoreKeys(SecretStoreOptions options, TimeProvider t
             KeySnapshot next;
             try
             {
-                next = Build();
+                next = Build(_current.Ring);
             }
             catch (InvalidKeyMaterial exception)
             {
@@ -211,6 +212,21 @@ internal sealed class SecretStoreKeys(SecretStoreOptions options, TimeProvider t
         }
     }
 
+    static void ValidateRetainedDescriptors(IEnumerable<DataProtectionKey> previous, IEnumerable<DataProtectionKey> candidate)
+    {
+        var retained = previous.ToLookup(DataProtectionId);
+        foreach (var key in candidate)
+        {
+            var descriptor = key.Element.Element("descriptor");
+            if (retained[DataProtectionId(key)].Any(old => !XNode.DeepEquals(old.Element.Element("descriptor"), descriptor)))
+            {
+                throw new InvalidKeyMaterial($"data-protection.{key.Name}.xml", "changing a Data Protection descriptor requires a new key ID");
+            }
+        }
+    }
+
+    static Guid DataProtectionId(DataProtectionKey key) => Guid.Parse(key.Element.Attribute("id")!.Value);
+
     bool IsUsable(KeySnapshot snapshot, DateTimeOffset now) => !_keysUnusable && snapshot.CanIssueAt(now);
 
     KeySnapshot InitialSnapshot()
@@ -228,9 +244,14 @@ internal sealed class SecretStoreKeys(SecretStoreOptions options, TimeProvider t
         else logger.OidcSigningUnavailable();
     }
 
-    KeySnapshot Build()
+    KeySnapshot Build(KeyRing? previous = null)
     {
         var ring = KeyRingLoader.Load(developmentRoot is null ? SecretStoreDirectory.Read(options.Path) : developmentRoot.ReadKeyFiles());
+        if (previous is not null)
+        {
+            ValidateRetainedDescriptors(previous.DataProtection, ring.DataProtection);
+        }
+
         var now = timeProvider.GetUtcNow();
 
         var active = ring.DataProtection.Where(_ => _.ActivationDate <= now && now < _.ExpirationDate).ToList();
