@@ -9,6 +9,9 @@ public class DeviceGrantOptions
     /// <summary>Gets or sets whether device authorization is available.</summary>
     public bool Enabled { get; set; }
 
+    /// <summary>Gets or sets the first-party device clients, which pair through this flow and hold a refresh token. Empty by default.</summary>
+    public IList<DeviceClientOptions> Clients { get; set; } = [];
+
     /// <summary>Gets or sets the user-code length, at least eight characters.</summary>
     public int UserCodeLength { get; set; } = 8;
 

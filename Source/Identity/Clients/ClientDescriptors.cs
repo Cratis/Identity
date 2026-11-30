@@ -28,7 +28,7 @@ internal class ClientDescriptors(IResourceCatalog resources, IOptions<IdentityOp
     /// </summary>
     /// <returns>The <see cref="OpenIddictApplicationDescriptor"/> instances.</returns>
     public virtual IEnumerable<OpenIddictApplicationDescriptor> All() =>
-        [CratisCliDescriptor(), .. options.Value.IntrospectionClients.Select(IntrospectionClient), .. options.Value.TokenExchange.Clients.Select(ExchangeClient), .. OidcClientDescriptors.For(options.Value.OidcClients), .. (development?.Clients ?? []).Select(DevelopmentClient)];
+        [CratisCliDescriptor(), .. DeviceClients(), .. options.Value.IntrospectionClients.Select(IntrospectionClient), .. options.Value.TokenExchange.Clients.Select(ExchangeClient), .. OidcClientDescriptors.For(options.Value.OidcClients), .. (development?.Clients ?? []).Select(DevelopmentClient)];
 
     /// <summary>
     /// Creates the descriptor of the first-party Cratis CLI: a public native client (no secret) using the
@@ -65,6 +65,59 @@ internal class ClientDescriptors(IResourceCatalog resources, IOptions<IdentityOp
         DisplayName = client.ClientId,
         Permissions = { Permissions.Endpoints.Introspection }
     };
+
+    /// <summary>
+    /// Creates the descriptors of the configured device clients, when the device flow is enabled: public, with no redirect and no
+    /// authorization-code flow, only the device endpoint, the token endpoint and revocation, the device-code and refresh grants,
+    /// and only the scopes of the client's own list on the resources that own them.
+    /// </summary>
+    /// <returns>The <see cref="OpenIddictApplicationDescriptor"/> instances; none while the device flow is off.</returns>
+    /// <exception cref="InvalidOperationException">A descriptor violates the registration rules.</exception>
+    IEnumerable<OpenIddictApplicationDescriptor> DeviceClients() =>
+        options.Value.DeviceGrant.Enabled ? options.Value.DeviceGrant.Clients.Select(DeviceClient) : [];
+
+    OpenIddictApplicationDescriptor DeviceClient(DeviceClientOptions client)
+    {
+        var descriptor = new OpenIddictApplicationDescriptor
+        {
+            ClientId = client.ClientId,
+            ClientType = ClientTypes.Public,
+            ApplicationType = ApplicationTypes.Native,
+            ConsentType = ConsentTypes.Explicit,
+            DisplayName = client.EffectiveDisplayName,
+            Permissions =
+            {
+                Permissions.Endpoints.DeviceAuthorization,
+                Permissions.Endpoints.Token,
+                Permissions.Endpoints.Revocation,
+                Permissions.GrantTypes.DeviceCode,
+                Permissions.GrantTypes.RefreshToken
+            },
+            Requirements =
+            {
+                Requirements.Features.ProofKeyForCodeExchange
+            }
+        };
+
+        var owners = resources.All.Where(resource => resource.Scopes.Any(scope => client.Scopes.Contains(scope.Name, StringComparer.Ordinal))).ToArray();
+        foreach (var scope in client.Scopes)
+        {
+            descriptor.Permissions.Add(Permissions.Prefixes.Scope + scope);
+        }
+
+        foreach (var indicator in owners.SelectMany(_ => _.Indicators))
+        {
+            descriptor.Permissions.Add(Permissions.Prefixes.Resource + indicator);
+        }
+
+        var validation = ClientRegistrationRules.Validate(descriptor, [CodeChallengeMethods.Sha256]);
+        if (!validation.IsValid)
+        {
+            throw new InvalidOperationException(string.Join(' ', validation.Refusals));
+        }
+
+        return descriptor;
+    }
 
     /// <summary>
     /// Creates the descriptor of a pre-registered local client of the development profile: the same public native,

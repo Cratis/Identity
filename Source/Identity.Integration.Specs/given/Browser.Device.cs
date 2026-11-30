@@ -8,10 +8,11 @@ public partial class Browser
     /// <summary>Starts a real public-client device request.</summary>
     /// <param name="scope">The requested scopes.</param>
     /// <param name="resource">The requested resource.</param>
+    /// <param name="client">The client identifier.</param>
     /// <returns>The protocol response.</returns>
-    public Task<(HttpStatusCode Status, JsonElement Body)> StartDevice(string scope = "direct:mcp:read offline_access", string resource = IdentityHost.DirectMcp) => PostForm("/connect/device",
+    public Task<(HttpStatusCode Status, JsonElement Body)> StartDevice(string scope = "direct:mcp:read offline_access", string resource = IdentityHost.DirectMcp, string client = ClientId) => PostForm("/connect/device",
     [
-        new("client_id", ClientId),
+        new("client_id", client),
         new("scope", scope),
         new("resource", resource)
     ]);
