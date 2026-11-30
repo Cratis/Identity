@@ -7,7 +7,7 @@ namespace Cratis.Identity.Clients.Serving;
 /// <summary>The clients registered while Cratis Identity runs, as the protocol endpoints serve them.</summary>
 internal interface IRegisteredClients
 {
-    /// <summary>Gets the active registered clients as of the last refresh.</summary>
+    /// <summary>Gets the active registered clients from the last refresh while that snapshot is fresh.</summary>
     IReadOnlyList<ClientApplication> Applications { get; }
 
     /// <summary>Reads the registrations again and replaces what is served.</summary>

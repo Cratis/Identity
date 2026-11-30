@@ -1,7 +1,13 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+using System.Collections.Immutable;
+using Cratis.Chronicle;
+using Cratis.Chronicle.Events;
 using Cratis.Chronicle.ReadModels;
+using Cratis.Identity.Contracts.Clients.Events;
 using Cratis.Identity.Protocol.Stores;
+using Cratis.Identity.Realm;
 
 namespace Cratis.Identity.Clients.Serving;
 
@@ -12,21 +18,33 @@ namespace Cratis.Identity.Clients.Serving;
 /// <param name="services">Resolves what reads the client registrations when a refresh runs, so the protocol endpoints can be composed without a Chronicle connection.</param>
 /// <param name="descriptors">The clients the configuration declares, which a registered client may not reuse the id of.</param>
 /// <param name="logger">The logger.</param>
-internal sealed partial class RegisteredClients(IServiceProvider services, ClientDescriptors descriptors, ILogger<RegisteredClients> logger) : IRegisteredClients
+/// <param name="time">The clock used to bound snapshot freshness.</param>
+internal sealed partial class RegisteredClients(IServiceProvider services, ClientDescriptors descriptors, ILogger<RegisteredClients> logger, TimeProvider? time = null) : IRegisteredClients
 {
-    volatile IReadOnlyList<ClientApplication> _applications = [];
+    readonly TimeProvider _time = time ?? TimeProvider.System;
+    volatile Snapshot? _snapshot;
 
     /// <inheritdoc/>
-    public IReadOnlyList<ClientApplication> Applications => _applications;
+    public IReadOnlyList<ClientApplication> Applications =>
+        _snapshot is { } snapshot && IsFresh(snapshot.ReadStarted) ? snapshot.Applications : [];
 
     /// <inheritdoc/>
     public async Task Refresh(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        var readStarted = _time.GetTimestamp();
+        using var realm = IdentityRealmScope.Begin();
         await using var scope = services.CreateAsyncScope();
         var readModels = scope.ServiceProvider.GetRequiredService<IReadModels>();
         var registrations = await readModels.GetInstances<ClientRegistration>();
-        _applications = Serve(registrations, descriptors.All().Select(descriptor => descriptor.ClientId).ToHashSet(StringComparer.Ordinal), logger);
+        var retired = await RetiredRegistrations(scope.ServiceProvider.GetRequiredService<IEventStore>());
+        var reserved = descriptors.All().Select(descriptor => descriptor.ClientId).ToHashSet(StringComparer.Ordinal);
+        var applications = Serve(registrations.Where(registration => !retired.Contains(registration.Id)), reserved, logger).ToImmutableArray();
+        cancellationToken.ThrowIfCancellationRequested();
+        if (IsFresh(readStarted))
+        {
+            _snapshot = new(applications, readStarted);
+        }
     }
 
     /// <summary>Chooses which registrations are served.</summary>
@@ -58,9 +76,21 @@ internal sealed partial class RegisteredClients(IServiceProvider services, Clien
         return served.AsReadOnly();
     }
 
+    static async Task<HashSet<Guid>> RetiredRegistrations(IEventStore store)
+    {
+        // Materialized registrations may lag. Exclude retirements from the event log before renewing the snapshot.
+        var retirementType = store.EventTypes.GetEventTypeFor(typeof(ClientRetired));
+        var retirements = await store.EventLog.GetFromSequenceNumber(EventSequenceNumber.First, filterEventTypes: [retirementType]);
+        return retirements.Select(retirement => Guid.Parse(retirement.Context.EventSourceId.Value)).ToHashSet();
+    }
+
     [LoggerMessage(LogLevel.Error, "Registered client {Registration} is not served: it cannot be described as a protocol client")]
     static partial void NotServed(ILogger logger, Guid registration, Exception exception);
 
     [LoggerMessage(LogLevel.Error, "Registered client {Registration} is not served: its client id is declared by the configuration")]
     static partial void ClientIdReserved(ILogger logger, Guid registration);
+
+    bool IsFresh(long readStarted) => _time.GetElapsedTime(readStarted) < RegisteredClientsRefresher.SnapshotLifetime;
+
+    sealed record Snapshot(ImmutableArray<ClientApplication> Applications, long ReadStarted);
 }
