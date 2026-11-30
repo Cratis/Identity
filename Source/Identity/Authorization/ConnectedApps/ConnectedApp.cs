@@ -1,10 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-using System.Security.Claims;
 using Cratis.Arc.Queries.ModelBound;
 using Cratis.Identity.Accounts;
-using Cratis.Identity.Contracts.Accounts;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Cratis.Identity.Authorization.ConnectedApps;
@@ -25,10 +23,13 @@ internal record ConnectedApp(string AuthorizationId, string ClientId, string Dis
     [Authorize]
     public static async Task<IEnumerable<ConnectedApp>> ForCurrentAccount(IHttpContextAccessor http, ConnectedAppReader reader)
     {
-        var principal = http.HttpContext?.User;
-        AccountOperationRefused.Require(principal?.Identity?.IsAuthenticated == true, "authentication_required");
-        var subject = principal?.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!AccountSubject.TryParse(subject, out var account)) return [];
-        return await reader.Read(account!.Value, http.HttpContext!.RequestAborted);
+        var principal = await SessionPrincipal.Authenticate(http.HttpContext);
+        AccountOperationRefused.Require(principal is not null, "authentication_required");
+        if (SessionPrincipal.Subject(principal!) is not { } account)
+        {
+            return [];
+        }
+
+        return await reader.Read(account.Value, http.HttpContext!.RequestAborted);
     }
 }

@@ -29,9 +29,9 @@ internal static class ClientRequestDecisions
         ClientRegistrationId registrationId,
         DateTimeOffset at)
     {
-        if (!IsSecurityOwner(request.RequestedBy, securityOwners))
+        if (RefuseNonOwner(request.RequestedBy, securityOwners) is { } denial)
         {
-            return ClientRequestOutcome.Refuse("requester_not_security_owner");
+            return denial;
         }
 
         var clientId = new ClientId(request.ClientId);
@@ -80,21 +80,21 @@ internal static class ClientRequestDecisions
     /// <summary>Decides a request to retire a client.</summary>
     /// <param name="request">The request.</param>
     /// <param name="securityOwners">The subjects Cratis Identity treats as security owners.</param>
-    /// <param name="registration">The registration the request names, or <see langword="null"/> when there is none.</param>
+    /// <param name="retired">Whether the previously verified runtime registration is retired.</param>
     /// <param name="at">The server time.</param>
     /// <returns>The facts to append, or the reason for refusing.</returns>
     public static ClientRequestOutcome ForRetirement(
         ClientRetirementRequested request,
         IReadOnlyCollection<string> securityOwners,
-        ClientRegistration? registration,
+        bool retired,
         DateTimeOffset at)
     {
-        if (!IsSecurityOwner(request.RequestedBy, securityOwners))
+        if (RefuseNonOwner(request.RequestedBy, securityOwners) is { } denial)
         {
-            return ClientRequestOutcome.Refuse("requester_not_security_owner");
+            return denial;
         }
 
-        if (ClientRegistration.RequireActive(registration) is not null)
+        if (retired)
         {
             return ClientRequestOutcome.Refuse("client_not_active");
         }
@@ -102,6 +102,12 @@ internal static class ClientRequestDecisions
         return ClientRequestOutcome.Accept([new(request.RegistrationId.Value.ToString(), new ClientRetired("owner_retired", at))]);
     }
 
-    static bool IsSecurityOwner(string? subject, IReadOnlyCollection<string> securityOwners) =>
-        !string.IsNullOrWhiteSpace(subject) && securityOwners.Contains(subject, StringComparer.Ordinal);
+    /// <summary>Requires the product to identify an authorized security owner.</summary>
+    /// <param name="subject">The requester identified by the product.</param>
+    /// <param name="securityOwners">The configured security owners.</param>
+    /// <returns>A refusal for any other subject, or null for a security owner.</returns>
+    internal static ClientRequestOutcome? RefuseNonOwner(string? subject, IReadOnlyCollection<string> securityOwners) =>
+        !string.IsNullOrWhiteSpace(subject) && securityOwners.Contains(subject, StringComparer.Ordinal)
+            ? null
+            : ClientRequestOutcome.Refuse("requester_not_security_owner");
 }

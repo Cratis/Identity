@@ -54,6 +54,10 @@
     { "name": "ClientSecretId", "wireName": "ClientSecretId", "type": "Cratis.Identity.Contracts.Clients.ClientSecretId", "pii": false, "nullable": false, "underlyingType": "Guid", "fields": [] },
     { "name": "PreviousValidUntil", "wireName": "PreviousValidUntil", "type": "System.DateTimeOffset", "pii": false, "nullable": false, "underlyingType": null, "fields": [] }
   ] },
+  { "assembly": "Cratis.Identity", "namespace": "Cratis.Identity.Clients.Requests.Events", "name": "ProductClientRequestProcessed", "typeId": "ProductClientRequestProcessed", "generation": 1, "visibility": "Internal", "fixture": "fixtures/ProductClientRequestProcessed/1.json", "fields": [
+    { "name": "ContentIdentity", "wireName": "ContentIdentity", "type": "System.String", "pii": false, "nullable": false, "underlyingType": null, "fields": [] },
+    { "name": "Outcome", "wireName": "Outcome", "type": "System.String", "pii": false, "nullable": false, "underlyingType": null, "fields": [] }
+  ] },
   { "assembly": "Cratis.Identity.Contracts", "namespace": "Cratis.Identity.Contracts.Clients.Events", "name": "ClientRetired", "typeId": "ClientRetired", "generation": 1, "visibility": "Internal", "fixture": "fixtures/ClientRetired/1.json", "fields": [
     { "name": "ReasonId", "wireName": "ReasonId", "type": "System.String", "pii": false, "nullable": false, "underlyingType": null, "fields": [] },
     { "name": "RetiredAt", "wireName": "RetiredAt", "type": "System.DateTimeOffset", "pii": false, "nullable": false, "underlyingType": null, "fields": [] }

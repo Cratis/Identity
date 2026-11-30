@@ -1,7 +1,6 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-using System.Security.Claims;
 using Cratis.Arc.Queries.ModelBound;
 using Cratis.Chronicle.ReadModels;
 using Cratis.Identity.Accounts.Linking;
@@ -29,24 +28,20 @@ internal record LinkedAccountKeys(LinkId LinkId, ConnectionId ConnectionId, Upst
     [Authorize]
     public static async Task<IEnumerable<LinkedAccountKeys>> ForCurrentAccount(IHttpContextAccessor context, IReadModels readModels, AccountReader accounts)
     {
-        var principal = context.HttpContext?.User;
-        if (principal?.Identity?.IsAuthenticated != true)
-        {
-            throw new AccountOperationRefused("authenticated_account_required");
-        }
+        var principal = await SessionPrincipal.Authenticate(context.HttpContext) ?? throw new AccountOperationRefused("authenticated_account_required");
 
-        if (!AccountSubject.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var account))
+        if (SessionPrincipal.Subject(principal) is not { } account)
         {
             return [];
         }
 
-        var owner = await accounts.FindActive(account!) ?? throw new AccountOperationRefused("account_not_active");
+        var owner = await accounts.FindActive(account) ?? throw new AccountOperationRefused("account_not_active");
 
         var links = owner.LinkedUpstreamKeys.Select(link => new LinkedAccountKeys(link.LinkId, link.ConnectionId, link.IdpIssuer, link.Login, link.LinkedAt));
 
         // The S2 linking fold remains an explicit pending-proposal source only. Confirmed key
         // identity, profile and lifecycle all come from the canonical Account projection.
-        var pending = await readModels.GetInstanceById<AccountLinkState>(new ReadModelKey(account!.Value));
+        var pending = await readModels.GetInstanceById<AccountLinkState>(new ReadModelKey(account.Value));
         var proposals = (pending?.Proposals.Values ?? []).Where(proposal => !proposal.Terminal)
             .Select(proposal => new LinkedAccountKeys(new(proposal.Id.Value), proposal.Connection, proposal.Issuer, null, null, proposal.State));
         return links.Concat(proposals).ToArray();

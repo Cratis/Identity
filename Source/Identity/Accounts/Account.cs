@@ -1,12 +1,10 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-using System.Security.Claims;
 using System.Text.Json.Serialization;
 using Cratis.Arc.Queries.ModelBound;
 using Cratis.Identity.Contracts.Accounts;
 using Microsoft.AspNetCore.Authorization;
-using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Cratis.Identity.Accounts;
 
@@ -49,18 +47,14 @@ internal record Account(AccountSubject Id, PersonalName Name, Email? Email, Acco
     [Authorize]
     public static async Task<Account?> Mine(IHttpContextAccessor context, IAccountReader accounts)
     {
-        var user = context.HttpContext?.User;
-        if (user?.Identity?.IsAuthenticated != true)
-        {
-            throw new AccountOperationRefused("authenticated_account_required");
-        }
+        var user = await SessionPrincipal.Authenticate(context.HttpContext) ?? throw new AccountOperationRefused("authenticated_account_required");
 
-        if (!AccountSubject.TryParse(user.FindFirstValue(Claims.Subject) ?? user.FindFirstValue(ClaimTypes.NameIdentifier), out var subject))
+        if (SessionPrincipal.Subject(user) is not { } subject)
         {
             return null;
         }
 
-        return await accounts.FindActive(subject!);
+        return await accounts.FindActive(subject);
     }
 
     static LinkedUpstreamKey? Earliest(IEnumerable<LinkedUpstreamKey> keys) => keys

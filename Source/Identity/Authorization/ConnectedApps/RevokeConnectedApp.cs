@@ -1,10 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-using System.Security.Claims;
 using Cratis.Arc.Commands.ModelBound;
 using Cratis.Identity.Accounts;
-using Cratis.Identity.Contracts.Accounts;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Cratis.Identity.Authorization.ConnectedApps;
@@ -21,9 +19,10 @@ internal record RevokeConnectedApp(string AuthorizationId)
     /// <returns>The completed revocation.</returns>
     public async Task Handle(IHttpContextAccessor http, ConnectedAppRevocation revocation)
     {
-        var principal = http.HttpContext?.User;
-        AccountOperationRefused.Require(principal?.Identity?.IsAuthenticated == true, "authentication_required");
-        AccountOperationRefused.Require(AccountSubject.TryParse(principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var account), "connected_app_not_available");
+        var principal = await SessionPrincipal.Authenticate(http.HttpContext);
+        AccountOperationRefused.Require(principal is not null, "authentication_required");
+        var account = SessionPrincipal.Subject(principal!);
+        AccountOperationRefused.Require(account is not null, "connected_app_not_available");
         AccountOperationRefused.Require(!string.IsNullOrWhiteSpace(AuthorizationId), "connected_app_not_available");
         await revocation.Revoke(AuthorizationId, account!.Value, http.HttpContext!.RequestAborted);
     }

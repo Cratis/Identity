@@ -35,9 +35,7 @@ public class a_linked_keys_query : a_link_proposal
         _query.Services.AddScoped<AccountReader>();
         var principal = Principal;
         _query.Services.AddSingleton<ICurrentPrincipalAccessor>(new FixedAccountPrincipal(principal));
-        var context = Substitute.For<IHttpContextAccessor>();
-        context.HttpContext.Returns(new DefaultHttpContext { User = principal });
-        _query.Services.AddSingleton(context);
+        _query.Services.AddSingleton<IHttpContextAccessor>(new BrowserSessionRequest { HttpContext = BrowserSessionRequest.Create(principal) });
         _query.Services.AddSingleton(Options.Create(_options));
         _query.Services.AddSingleton<IHostEnvironment>(new HostingEnvironment { EnvironmentName = Environments.Development });
         _query.Given.ForEventSource(_account.Value).ReadModel(_states.InstanceForEventSourceId(_account.Value)!);

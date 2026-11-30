@@ -6,6 +6,7 @@ using Cratis.Arc.Authorization;
 using Cratis.Arc.Queries;
 using Cratis.Arc.Testing.Queries;
 using Cratis.Chronicle;
+using Cratis.Identity.Accounts.given;
 using Cratis.Identity.Contracts.Accounts;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,7 +35,7 @@ public class an_owner_query : Specification
         store.Namespace.Returns(EventStoreNamespaceName.Default);
         _scenario.Services.AddSingleton(store);
         var principal = Principal;
-        _scenario.Services.AddSingleton<IHttpContextAccessor>(new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = principal } });
+        _scenario.Services.AddSingleton<IHttpContextAccessor>(new BrowserSessionRequest { HttpContext = BrowserSessionRequest.Create(principal) });
         _reader = Substitute.For<IAccountReader>();
         _reader.FindActive(Arg.Any<AccountSubject>(), Arg.Any<CancellationToken>()).Returns(call =>
         {

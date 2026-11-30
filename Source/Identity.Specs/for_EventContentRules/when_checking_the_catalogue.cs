@@ -13,7 +13,7 @@ public class when_checking_the_catalogue : Specification
     {
         var rows = TableRows("| AccountRegistered | fd1cb0b5-17c1-4f34-b625-c318dc928d97 |", "| RefreshTokenReuseDetected | bedbc6d5-2870-4cf7-aa5e-79e7a2bf3cb6 |");
         rows.Length.ShouldEqual(CatalogueChecker.Events.Count);
-        var parsed = rows.Select(cells => new CatalogueRow(cells[0], DefaultIdOf(cells[0], cells[1]), cells[2], cells[3], cells[4], cells[5], cells[7].Contains("`Cratis.Identity.Revocation.Events`", StringComparison.Ordinal) ? "Cratis.Identity" : "Cratis.Identity.Contracts")).ToArray();
+        var parsed = rows.Select(cells => new CatalogueRow(cells[0], DefaultIdOf(cells[0], cells[1]), cells[2], cells[3], cells[4], cells[5], cells[7].StartsWith($"`Cratis.Identity.{cells[2]}.Events`", StringComparison.Ordinal) ? "Cratis.Identity" : "Cratis.Identity.Contracts")).ToArray();
         parsed.ShouldEqual(CatalogueChecker.Events.ToArray());
     }
 
@@ -25,8 +25,14 @@ public class when_checking_the_catalogue : Specification
     }
 
     [Fact]
-    public void should_keep_the_legacy_table_complete_for_every_allocated_event() =>
-        CatalogueChecker.Rows.Where(row => row.TypeId is not null).Select(row => row.Name).Order(StringComparer.Ordinal).ShouldEqual(LegacyIds().Keys.Order(StringComparer.Ordinal).ToArray());
+    public void should_keep_the_legacy_table_complete_for_every_legacy_allocation()
+    {
+        var events = TableRows("| AccountRegistered | fd1cb0b5-17c1-4f34-b625-c318dc928d97 |", "| RefreshTokenReuseDetected | bedbc6d5-2870-4cf7-aa5e-79e7a2bf3cb6 |");
+        var sourceFacts = TableRows("| AccountRegistered | AccountRegistrationRecorded |", "| RealmRecoveryEpochAdvanced | RealmRecoveryEpochAdvanceRecorded |");
+        events.Where(cells => Guid.TryParse(cells[1], out _)).Select(cells => cells[0])
+            .Concat(sourceFacts.Where(cells => Guid.TryParse(cells[2], out _)).Select(cells => cells[1]))
+            .Order(StringComparer.Ordinal).ShouldEqual(LegacyIds().Keys.Order(StringComparer.Ordinal).ToArray());
+    }
 
     [Fact]
     public void should_use_the_event_name_as_the_default_id_of_every_allocated_event() =>
@@ -94,7 +100,11 @@ public class when_checking_the_catalogue : Specification
     static string? DefaultIdOf(string name, string v1Id)
     {
         if (v1Id == "assigned at implementation") return null;
-        LegacyIds()[name].ShouldEqual(v1Id);
+        if (v1Id != name)
+        {
+            LegacyIds()[name].ShouldEqual(v1Id);
+        }
+
         return name;
     }
 
