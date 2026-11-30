@@ -58,9 +58,10 @@ public class when_an_append_does_not_commit : Specification
     }
 
     [Fact]
-    async Task should_not_acknowledge_retirement_without_authoritative_registration_evidence()
+    async Task should_not_acknowledge_retirement_when_the_refusal_does_not_commit()
     {
         var journal = new given.RequestJournal();
+        journal.Failures.Enqueue(new() { Errors = ["not committed"] });
         var request = new ClientRetirementRequested(new(Guid.NewGuid()), "owner");
         var error = await Catch.Exception(() => journal.Processor.Retire(Delivery, request, () => ["owner"]));
 

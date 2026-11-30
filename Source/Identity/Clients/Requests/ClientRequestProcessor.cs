@@ -76,13 +76,7 @@ internal sealed class ClientRequestProcessor(IClientRequestJournal journal)
         var lifecycle = new[] { journal.EventTypeFor<ClientRegistered>(), journal.EventTypeFor<ClientRetired>() };
         var page = await journal.Read(EventSequencePageRequest.Backward(null, 1, new(EventSourceId: stream, EventTypes: lifecycle)));
         var latest = page.Events.SingleOrDefault();
-        var retired = latest?.Content switch
-        {
-            ClientRegistered => false,
-            ClientRetired => true,
-            _ => throw NotCommitted(delivery)
-        };
-        var outcome = ClientRequestDecisions.ForRetirement(request, owners, retired, delivery.Occurred);
+        var outcome = RetirementOutcome(delivery, request, owners, latest);
         if (!outcome.Accepted)
         {
             return await Commit(delivery.ReceiptStream, content, outcome);
@@ -90,10 +84,22 @@ internal sealed class ClientRequestProcessor(IClientRequestJournal journal)
 
         var guards = new Dictionary<EventSourceId, ConcurrencyScope>
         {
-            [stream] = new(latest.Context.SequenceNumber, stream, EventTypes: lifecycle)
+            [stream] = new(latest!.Context.SequenceNumber, stream, EventTypes: lifecycle)
         };
         return await Commit(delivery.ReceiptStream, content, outcome, guards);
     }
+
+    static ClientRequestOutcome RetirementOutcome(
+        ClientRequestDelivery delivery,
+        ClientRetirementRequested request,
+        IReadOnlyCollection<string> owners,
+        AppendedEvent? latest) => latest switch
+        {
+            null => ClientRequestOutcome.Refuse("client_not_active"),
+            { Content: ClientRegistered } => ClientRequestDecisions.ForRetirement(request, owners, false, delivery.Occurred),
+            { Content: ClientRetired } => ClientRequestDecisions.ForRetirement(request, owners, true, delivery.Occurred),
+            _ => throw NotCommitted(delivery)
+        };
 
     static string ContentIdentity<T>(string kind, T request) =>
         Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new { kind, request })));
