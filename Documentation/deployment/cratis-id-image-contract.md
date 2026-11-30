@@ -12,7 +12,7 @@ The **same image serves staging and production**. Run both with `ASPNETCORE_ENVI
 
 ## Image and process
 
-The working image name is `ghcr.io/cratis/id`, isolated to the image workflow so it can be renamed. The image workflow builds and smokes pull requests without signing in to a registry or pushing. Releases come from the `Publish` workflow: a merged pull request carrying one of `major`, `minor` or `patch` cuts a release, and `no-release` publishes nothing. Every release enters the publishing job. Only that job requests `packages: write` and uses `GITHUB_TOKEN`. It publishes the release version, the commit SHA and, for non-prerelease versions, `latest`. Deployment should select an immutable digest; publishing an image does not deploy it.
+The image is published to Docker Hub as `cratis/identity` (`docker.io/cratis/identity`), public, with no pull secret. The image workflow builds and smokes pull requests without signing in to a registry or pushing. Releases come from the `Publish` workflow: a merged pull request carrying one of `major`, `minor` or `patch` cuts a release, and `no-release` publishes nothing. Every release enters the publishing job. Only that job signs in to Docker Hub, with the `DOCKER_USERNAME` and `DOCKER_PASSWORD` secrets. It publishes the release version, the commit SHA and, for non-prerelease versions, `latest`. Deployment should select an immutable digest; publishing an image does not deploy it.
 
 Build the hosted image from the repository root:
 
@@ -136,7 +136,7 @@ The shipped catalog has two Direct entries and the Studio entry:
 | Resource indicator | Audience | Scope names |
 | --- | --- | --- |
 | `https://app.cratis.direct/v1` | `direct-v1` | `direct:read`, `direct:content.write`, `direct:work`, `capture:write` |
-| `https://app.cratis.direct/mcp` | `direct-mcp` | `direct:mcp:read`, `direct:mcp:content.write`, `direct:mcp:work`, `direct:mcp:capture.write` |
+| `https://app.cratis.direct/mcp` | `direct-mcp` | `direct:mcp:read`, `direct:mcp:content.write`, `direct:mcp:content-studio.write`, `direct:mcp:work`, `direct:mcp:capture.write` |
 | Supplied by the environment (see below) | `studio-mcp` | `studio:mcp:read`, `studio:mcp:write` |
 
 Resources have no fixed tenants. **Direct must expose a tenants callback with a shared secret of at least 32 characters, and so must Studio when it is enabled**; authentication to the callback does not replace the product's live membership checks. Direct must configure a callback for both resource entries, even when both use the same product endpoint. Product owners supply callback URLs and secrets. The image does not implement product callbacks.

@@ -21,6 +21,7 @@ internal class IdentityOptionsValidation(IHostEnvironment environment) : IValida
         ValidateResources(options, failures);
         ValidateDPoP(options.DPoP, environment.IsDevelopment(), failures);
         ValidateDeviceGrant(options.DeviceGrant, failures);
+        failures.AddRange(DeviceClientOptionsValidation.Validate(options));
         failures.AddRange(TokenExchangeOptionsValidation.Validate(options, environment.IsDevelopment()));
         failures.AddRange(OidcClientOptionsValidation.Validate(options));
         failures.AddRange(TokenRateLimitOptionsValidation.Validate(options.TokenRateLimit));

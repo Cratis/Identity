@@ -24,6 +24,7 @@ public class when_exporting_types : Specification
             typeof(IdentityHostApplicationBuilderExtensions),
             typeof(IdentityWebApplicationExtensions),
             typeof(AccountsOptions),
+            typeof(DeviceClientOptions),
             typeof(DeviceGrantOptions),
             typeof(DPoPOptions),
             typeof(EndSessionOptions),

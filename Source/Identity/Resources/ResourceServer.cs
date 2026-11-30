@@ -19,4 +19,12 @@ internal record ResourceServer(string Audience, string DisplayName, IEnumerable<
     /// <param name="scope">The scope name.</param>
     /// <returns><see langword="true"/> if the scope belongs to the resource server.</returns>
     public bool Owns(string scope) => Scopes.Any(_ => string.Equals(_.Name, scope, StringComparison.Ordinal));
+
+    /// <summary>
+    /// Checks whether the resource server owns a scope that does not require interactive consent.
+    /// </summary>
+    /// <param name="scope">The scope name.</param>
+    /// <returns><see langword="true"/> if the scope is available for token exchange.</returns>
+    public bool AllowsTokenExchange(string scope) =>
+        Scopes.Any(_ => !_.RequiresInteractiveConsent && string.Equals(_.Name, scope, StringComparison.Ordinal));
 }

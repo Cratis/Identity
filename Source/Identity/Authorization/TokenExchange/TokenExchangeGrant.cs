@@ -84,7 +84,7 @@ internal class TokenExchangeGrant(
             return OAuthResults.Error(Errors.InvalidTarget, "The requested resource is not available to this client.");
         }
 
-        if (parameters.Scopes.Scopes.Any(_ => !AllowsScope(_.Value, client.Scopes, resource)))
+        if (parameters.Scopes.Scopes.Any(_ => !resource.AllowsTokenExchange(_.Value) || !client.AllowsScope(_.Value)))
         {
             return OAuthResults.Error(Errors.InvalidScope, "The requested scope is not available to this client for this resource.");
         }
@@ -104,10 +104,6 @@ internal class TokenExchangeGrant(
 
         return await AdmitSubject(new ExchangeCandidate(client.ClientId, resource, parameters, verified), cancellationToken);
     }
-
-    static bool AllowsScope(string scope, ICollection<string> clientScopes, ResourceServer resource) =>
-        !string.Equals(scope, Scopes.OfflineAccess, StringComparison.Ordinal) && resource.Owns(scope) &&
-        (clientScopes.Count == 0 || clientScopes.Contains(scope, StringComparer.Ordinal));
 
     static IResult Invalid() => OAuthResults.Error(Errors.InvalidGrant, InvalidSubjectDescription);
 

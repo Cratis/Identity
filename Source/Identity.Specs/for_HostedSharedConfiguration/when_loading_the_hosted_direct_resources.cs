@@ -59,6 +59,7 @@ public class when_loading_the_hosted_direct_resources : Specification
     [Fact] void should_have_the_two_direct_surfaces_and_studio() => _catalog.All.Count().ShouldEqual(3);
     [Fact] void should_keep_the_api_audience() => _catalog.FindByIndicator("https://app.cratis.direct/v1").Audience.ShouldEqual("direct-v1");
     [Fact] void should_keep_the_mcp_audience() => _catalog.FindByIndicator("https://app.cratis.direct/mcp").Audience.ShouldEqual("direct-mcp");
+    [Fact] void should_require_interactive_consent_for_content_studio_writes() => _catalog.FindByIndicator("https://app.cratis.direct/mcp").Scopes.Single(scope => scope.Name == "direct:mcp:content-studio.write").RequiresInteractiveConsent.ShouldBeTrue();
     [Fact] void should_use_the_direct_production_origin() => _options.Resources.Take(2).SelectMany(resource => resource.Indicators).All(indicator => indicator.StartsWith("https://app.cratis.direct/", StringComparison.Ordinal)).ShouldBeTrue();
     [Fact] void should_use_explicit_scopes_without_a_wildcard() => _options.Resources.SelectMany(resource => resource.Scopes).Any(scope => scope.Name.Contains('*')).ShouldBeFalse();
     [Fact] void should_not_register_a_direct_api_resource() => _options.Resources.Any(resource => resource.Audience == "direct-api").ShouldBeFalse();
@@ -80,8 +81,8 @@ public class when_loading_the_hosted_direct_resources : Specification
         var first = new ConfigurationProtocolCatalog(new ClientDescriptors(_catalog, Options.Create(_options)), _catalog);
         var second = new ConfigurationProtocolCatalog(new ClientDescriptors(_catalog, Options.Create(_options)), _catalog);
         first.Applications.Select(application => application.Id).SequenceEqual(second.Applications.Select(application => application.Id)).ShouldBeTrue();
-        first.Scopes.Count.ShouldEqual(10);
-        second.Scopes.Count.ShouldEqual(10);
+        first.Scopes.Count.ShouldEqual(11);
+        second.Scopes.Count.ShouldEqual(11);
     }
 
     [Theory]
