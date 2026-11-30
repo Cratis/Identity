@@ -89,7 +89,6 @@ jobs:
     uses: ./.github/workflows/image.yml
     permissions:
       contents: read
-      packages: write
 
   runner-guard:
     needs: changes

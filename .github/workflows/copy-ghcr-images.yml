@@ -1,0 +1,44 @@
+# Copyright (c) Cratis. All rights reserved.
+# Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+# One-off: copies the images published as ghcr.io/cratis/id to Docker Hub as cratis/identity under the same tags, so
+# deployments can change only the image name and keep the version they run. Remove this workflow once every consumer
+# has moved and the GHCR package is deleted.
+
+name: Copy GHCR images to Docker Hub
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  copy:
+    name: Copy images
+    runs-on: ${{ vars.RUNNER_FORCE || 'cratis-arc' }}
+    timeout-minutes: 30
+    steps:
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Sign in to Docker Hub
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Copy every released tag that exists on GHCR
+        run: |
+          set -uo pipefail
+          copied=0
+          for tag in 0.1.0 0.2.0 0.2.1 0.3.0 0.4.0 0.5.0 0.6.0 0.7.0 0.8.0 0.9.0 0.10.0 0.10.1 0.10.2 0.11.0 0.11.1 0.12.0 0.12.1 1.0.0 1.1.0 latest; do
+            if docker buildx imagetools create --tag "docker.io/cratis/identity:${tag}" "ghcr.io/cratis/id:${tag}" > /dev/null 2>&1; then
+              echo "Copied ${tag}"
+              copied=$((copied + 1))
+            else
+              echo "No ${tag} on GHCR, skipped"
+            fi
+          done
+          echo "Copied ${copied} tag(s)" >> "$GITHUB_STEP_SUMMARY"
+          test "${copied}" -gt 0

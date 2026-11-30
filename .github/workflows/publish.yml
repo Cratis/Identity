@@ -70,7 +70,7 @@ jobs:
           version: ${{ github.event.inputs.version }}
           release-notes: ${{ github.event.inputs.release-notes }}
 
-  # Every release publishes the hosted-shared image (see Documentation/deployment/cratis-id-image-contract.md).
+  # Every release publishes the hosted-shared image to Docker Hub as cratis/identity (see Documentation/deployment/cratis-id-image-contract.md).
   # The image carries no hostname or secret; deployment pins the published digest.
   publish-image:
     name: Publish hosted-shared image
@@ -80,7 +80,6 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      packages: write
     steps:
       - name: Checkout code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -88,12 +87,11 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
-      - name: Sign in to GHCR
+      - name: Sign in to Docker Hub
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
 
       - name: Prepare image tags
         id: tags
@@ -103,10 +101,10 @@ jobs:
         run: |
           {
             echo "tags<<EOF"
-            echo "ghcr.io/cratis/id:${VERSION}"
-            echo "ghcr.io/cratis/id:${GITHUB_SHA}"
+            echo "docker.io/cratis/identity:${VERSION}"
+            echo "docker.io/cratis/identity:${GITHUB_SHA}"
             if [ "${PRERELEASE}" != "true" ]; then
-              echo "ghcr.io/cratis/id:latest"
+              echo "docker.io/cratis/identity:latest"
             fi
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
@@ -125,7 +123,7 @@ jobs:
       - name: Report the published digest
         env:
           DIGEST: ${{ steps.push.outputs.digest }}
-        run: echo "Published ghcr.io/cratis/id@${DIGEST}" >> "$GITHUB_STEP_SUMMARY"
+        run: echo "Published docker.io/cratis/identity@${DIGEST}" >> "$GITHUB_STEP_SUMMARY"
 
   # Cratis.Identity.Contracts, pushed with a short-lived key from nuget.org trusted publishing (a policy bound to this workflow).
   # Consumers such as Cratis Direct subscribe to the published contracts with this package.
