@@ -7,6 +7,8 @@ using Cratis.Identity.Authorization;
 using Cratis.Identity.Contracts.Accounts;
 using Cratis.Identity.Realm;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.Extensions.Options;
 
 namespace Cratis.Identity.Sessions;
 
@@ -45,11 +47,22 @@ internal static class BrowserSignOut
         return success;
     }
 
+    static bool HasSessionCookie(HttpContext context)
+    {
+        var options = context.RequestServices.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(IdentitySchemes.Session);
+        return options.Cookie.Name is { } name && context.Request.Cookies.ContainsKey(name);
+    }
+
     static Pages.PageResult Unavailable() => Pages.PageResult.Error("Sign-out could not be completed. Please try again.", StatusCodes.Status503ServiceUnavailable);
 
     static async Task<bool> Revoke(HttpContext context, ClaimsPrincipal? principal)
     {
-        if (principal is null || SessionPrincipal.SessionId(principal) is not { Length: > 0 } sessionId)
+        if (principal is null)
+        {
+            return !HasSessionCookie(context);
+        }
+
+        if (SessionPrincipal.SessionId(principal) is not { Length: > 0 } sessionId)
         {
             return true;
         }

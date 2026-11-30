@@ -9,6 +9,7 @@ using Cratis.Identity.given;
 using Cratis.Identity.Sessions;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +18,7 @@ namespace Cratis.Identity.for_EndSessionEndpoint.given;
 
 public class an_end_session_endpoint : for_EndSessionHintValidator.given.a_hint_validator
 {
+    protected const string SessionCookieName = "test-session";
     protected const string RedirectUri = "https://relying-party.example/signed-out?existing=value";
     protected IAuthenticationService authentication;
     protected IAntiforgery antiforgery;
@@ -33,7 +35,11 @@ public class an_end_session_endpoint : for_EndSessionHintValidator.given.a_hint_
         antiforgery.GetAndStoreTokens(Arg.Any<HttpContext>()).Returns(new AntiforgeryTokenSet("form-token", "cookie-token", "__logout_antiforgery", "X-CSRF"));
         applications.GetPostLogoutRedirectUrisAsync(application, Arg.Any<CancellationToken>()).Returns(new ValueTask<ImmutableArray<string>>([RedirectUri]));
         sessions = new();
-        _services = new ServiceCollection().AddSingleton(authentication).AddSingleton<IBrowserSessionStore>(sessions).BuildServiceProvider();
+        _services = new ServiceCollection()
+            .AddSingleton(authentication)
+            .AddSingleton<IBrowserSessionStore>(sessions)
+            .Configure<CookieAuthenticationOptions>(IdentitySchemes.Session, options => options.Cookie.Name = SessionCookieName)
+            .BuildServiceProvider();
         endpoint = new(validator, applications, antiforgery);
     }
 
