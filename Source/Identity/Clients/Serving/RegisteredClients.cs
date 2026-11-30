@@ -4,7 +4,9 @@
 using System.Collections.Immutable;
 using Cratis.Chronicle;
 using Cratis.Chronicle.Events;
+using Cratis.Chronicle.Observation;
 using Cratis.Chronicle.ReadModels;
+using Cratis.Chronicle.Reducers;
 using Cratis.Identity.Contracts.Clients.Events;
 using Cratis.Identity.Protocol.Stores;
 using Cratis.Identity.Realm;
@@ -35,9 +37,16 @@ internal sealed partial class RegisteredClients(IServiceProvider services, Clien
         var readStarted = _time.GetTimestamp();
         using var realm = IdentityRealmScope.Begin();
         await using var scope = services.CreateAsyncScope();
+        var store = scope.ServiceProvider.GetRequiredService<IEventStore>();
+        var state = await store.Reducers.GetStateFor<ClientRegistrationReducer>();
         var readModels = scope.ServiceProvider.GetRequiredService<IReadModels>();
         var registrations = await readModels.GetInstances<ClientRegistration>();
-        var retired = await RetiredRegistrations(scope.ServiceProvider.GetRequiredService<IEventStore>());
+        if (!await CoversCommittedChanges(store, state))
+        {
+            return;
+        }
+
+        var retired = await RetiredRegistrations(store);
         var reserved = descriptors.All().Select(descriptor => descriptor.ClientId).ToHashSet(StringComparer.Ordinal);
         var applications = Serve(registrations.Where(registration => !retired.Contains(registration.Id)), reserved, logger).ToImmutableArray();
         cancellationToken.ThrowIfCancellationRequested();
@@ -74,6 +83,19 @@ internal sealed partial class RegisteredClients(IServiceProvider services, Clien
         }
 
         return served.AsReadOnly();
+    }
+
+    static async Task<bool> CoversCommittedChanges(IEventStore store, ReducerState state)
+    {
+        var redirectType = store.EventTypes.GetEventTypeFor(typeof(ClientRedirectUrisChanged));
+        var rotationType = store.EventTypes.GetEventTypeFor(typeof(ClientSecretRotated));
+
+        // Use progress from before reading the rows and a tail from after. Newer progress cannot vouch for older rows.
+        var tail = await store.EventLog.GetTailSequenceNumber(filterEventTypes: [redirectType, rotationType]);
+        var lastHandled = state.LastHandledEventSequenceNumber;
+        return state.RunningState == ObserverRunningState.Active &&
+            (tail.IsUnavailable || (tail.IsActualValue && lastHandled.IsActualValue && lastHandled.Value >= tail.Value)) &&
+            !(await store.Reducers.GetFailedPartitionsFor<ClientRegistrationReducer>()).Any();
     }
 
     static async Task<HashSet<Guid>> RetiredRegistrations(IEventStore store)

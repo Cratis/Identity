@@ -4,7 +4,9 @@
 using System.Collections.Immutable;
 using Cratis.Chronicle;
 using Cratis.Chronicle.Events;
+using Cratis.Chronicle.Observation;
 using Cratis.Chronicle.ReadModels;
+using Cratis.Chronicle.Reducers;
 using Cratis.Identity.Contracts.Clients.Events;
 using Cratis.Identity.Protocol.Stores;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,6 +20,8 @@ public class when_a_runtime_snapshot_can_no_longer_be_verified : Clients.given.c
     static readonly TimeSpan _millisecond = TimeSpan.FromMilliseconds(1);
     readonly Clock _time = new();
     readonly IEventStore _eventStore = Substitute.For<IEventStore>();
+    readonly EventType _redirectType = new("ClientRedirectUrisChanged", 1);
+    readonly EventType _rotationType = new("ClientSecretRotated", 1);
     readonly IReadModels _readModels = Substitute.For<IReadModels>();
     ServiceProvider _services;
     RegisteredClients _first;
@@ -26,6 +30,8 @@ public class when_a_runtime_snapshot_can_no_longer_be_verified : Clients.given.c
     ConfigurationApplicationStore _secondStore;
     string _configuredId;
     ClientRegistration _other;
+    EventType? _pendingChange;
+    ReducerState _progress = new(ObserverRunningState.Active, true, 9UL, 8UL, 8UL);
     Func<Task<IImmutableList<AppendedEvent>>> _readRetirements = () => Task.FromResult<IImmutableList<AppendedEvent>>(ImmutableList<AppendedEvent>.Empty);
 
     void Establish()
@@ -35,6 +41,14 @@ public class when_a_runtime_snapshot_can_no_longer_be_verified : Clients.given.c
         _readModels.GetInstances<ClientRegistration>().Returns([_active, _other]);
         var retirementType = new EventType("ClientRetired", 1);
         _eventStore.EventTypes.GetEventTypeFor(typeof(ClientRetired)).Returns(retirementType);
+        _eventStore.EventTypes.GetEventTypeFor(typeof(ClientRedirectUrisChanged)).Returns(_redirectType);
+        _eventStore.EventTypes.GetEventTypeFor(typeof(ClientSecretRotated)).Returns(_rotationType);
+        _eventStore.Reducers.GetStateFor<ClientRegistrationReducer>().Returns(_ => _progress);
+        _eventStore.Reducers.GetFailedPartitionsFor<ClientRegistrationReducer>().Returns([]);
+        _eventStore.EventLog.GetTailSequenceNumber(filterEventTypes: Arg.Any<IEnumerable<EventType>>()).Returns(call =>
+            _pendingChange is { } change && call.Arg<IEnumerable<EventType>>().Contains(change)
+                ? (EventSequenceNumber)9UL
+                : EventSequenceNumber.Unavailable);
         _eventStore.EventLog.GetFromSequenceNumber(EventSequenceNumber.First, filterEventTypes: Arg.Is<IEnumerable<EventType>>(types => types.SequenceEqual(new[] { retirementType })))
             .Returns(_ => _readRetirements());
         _services = new ServiceCollection().AddSingleton(_eventStore).AddSingleton(_readModels).BuildServiceProvider();
@@ -81,6 +95,33 @@ public class when_a_runtime_snapshot_can_no_longer_be_verified : Clients.given.c
             (await Find(store, _active)).ShouldBeNull();
             (await Find(store, _other)).ShouldNotBeNull();
         }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    async Task should_not_renew_while_a_committed_client_change_is_pending(bool rotatesSecret)
+    {
+        var token = TestContext.Current.CancellationToken;
+        await _first.Refresh(token);
+        (await Find(_firstStore, _active)).ShouldNotBeNull();
+
+        _pendingChange = rotatesSecret ? _rotationType : _redirectType;
+        _time.Advance(RegisteredClientsRefresher.SnapshotLifetime - _millisecond);
+        await _first.Refresh(token);
+        _time.Advance(_millisecond);
+        (await Find(_firstStore, _active)).ShouldBeNull();
+        (await _firstStore.FindByClientIdAsync(_configuredId, token)).ShouldNotBeNull();
+
+        var updated = rotatesSecret
+            ? _active with { SecretHash = _digester.Digest(Plaintext) }
+            : _active with { Configuration = _configuration with { RedirectUris = ["https://client.example/new-callback"] } };
+        _readModels.GetInstances<ClientRegistration>().Returns([updated, _other]);
+        _progress = new(ObserverRunningState.Active, true, 10UL, 9UL, 9UL);
+        await _first.Refresh(token);
+        var restored = await Find(_firstStore, _active);
+        restored.ShouldNotBeNull();
+        restored.Registration.ShouldEqual(updated);
     }
 
     static ValueTask<ClientApplication?> Find(ConfigurationApplicationStore store, ClientRegistration registration) =>
