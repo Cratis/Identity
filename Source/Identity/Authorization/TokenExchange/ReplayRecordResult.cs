@@ -20,5 +20,8 @@ internal enum ReplayRecordResult
     /// <summary>
     /// The guard could not durably record the token.
     /// </summary>
-    Unavailable = 3
+    Unavailable = 3,
+
+    /// <summary>The requested replay retention deadline is no longer in the future.</summary>
+    Stale = 4
 }

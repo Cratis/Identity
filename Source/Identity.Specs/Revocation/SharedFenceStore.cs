@@ -72,20 +72,30 @@ internal sealed class SharedFenceStore : IFenceStore
                     continue;
                 }
 
-                var fence = new GrantFence(Guid.NewGuid(), ++_sequence, grantId, subject, reason, DateTimeOffset.UnixEpoch);
-                List<OutboxEntry> entries = [.. state?.Outbox ?? [], OutboxEntry.Create(FactKind.AuthorizationRevocation, grantId, subject, fence.RecordedAt, fence: fence), OutboxEntry.Create(FactKind.FamilyRevocation, grantId, subject, fence.RecordedAt, fence: fence)];
-                if (reason == RevocationReason.RefreshTokenReused)
-                {
-                    entries.Add(OutboxEntry.Create(FactKind.Reuse, grantId, subject, fence.RecordedAt, fence: fence));
-                }
-
-                _states[grantId] = new(grantId, (state?.Version ?? 0) + 1, null, fence, [.. entries]);
+                var fence = state is { ReusePending: true }
+                    ? new GrantFence(Guid.NewGuid(), ++_sequence, grantId, state.Outbox[0].Subject, RevocationReason.RefreshTokenReused, DateTimeOffset.UnixEpoch)
+                    : new GrantFence(Guid.NewGuid(), ++_sequence, grantId, subject, reason, DateTimeOffset.UnixEpoch);
+                _states[grantId] = new(grantId, (state?.Version ?? 0) + 1, null, fence, [.. state?.Outbox ?? [], .. FenceRecordFactory.Entries(fence)]);
                 Faults.Reach(FaultPoint.AfterCommit);
                 return fence;
             }
         }
 
         throw new RevocationPending();
+    }
+
+    public Task MarkReusePending(string grantId, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            var state = _states[grantId];
+            if (state is { Fence: null, ReusePending: false })
+            {
+                _states[grantId] = state with { Version = state.Version + 1, ReusePending = true };
+            }
+
+            return Task.CompletedTask;
+        }
     }
 
     public Task<GrantState> RecordFamilyStart(string grantId, string tokenId, string subject, DateTimeOffset startedAt, DateTimeOffset absoluteExpiresAt, CancellationToken cancellationToken) =>
@@ -100,13 +110,16 @@ internal sealed class SharedFenceStore : IFenceStore
                 return Task.FromResult(state);
             }
 
-            state = new(start.GrantId, 1, start.TokenId, null, [OutboxEntry.Create(FactKind.FamilyStarted, start.GrantId, start.Subject, start.StartedAt, start.AbsoluteExpiresAt)], 0, start.Link);
+            state = new(start.GrantId, 1, start.TokenId, null, [OutboxEntry.Create(FactKind.FamilyStarted, start.GrantId, start.Subject, start.StartedAt, start.AbsoluteExpiresAt)], 0, start.Link)
+            {
+                IdleExpiresAt = RefreshFamilyDeadline.From(start.StartedAt, start.AbsoluteExpiresAt)
+            };
             _states[start.GrantId] = state;
             return Task.FromResult(state);
         }
     }
 
-    public async Task<RedeemOutcome> RedeemAndInstall(string grantId, string consumedId, string successorId, long expectedVersion, CancellationToken cancellationToken)
+    public async Task<RedeemOutcome> RedeemAndInstall(string grantId, string consumedId, string successorId, long expectedVersion, CancellationToken cancellationToken, DateTimeOffset? rotationAt = null)
     {
         if (BeforeRedeem is not null)
         {
@@ -120,7 +133,7 @@ internal sealed class SharedFenceStore : IFenceStore
                 return RedeemOutcome.Unknown;
             }
 
-            if (state.Fence is not null)
+            if (state is { Fence: not null } or { ReusePending: true })
             {
                 return RedeemOutcome.Fenced;
             }
@@ -135,16 +148,25 @@ internal sealed class SharedFenceStore : IFenceStore
                 return RedeemOutcome.VersionConflict;
             }
 
-            _states[grantId] = state with { Version = state.Version + 1, CurrentRefreshTokenId = successorId };
+            if (rotationAt is { } now && RefreshFamilyDeadline.Effective(state) <= now) return RedeemOutcome.Expired;
+            _states[grantId] = state with
+            {
+                Version = state.Version + 1,
+                CurrentRefreshTokenId = successorId,
+                IdleExpiresAt = Advance(state, rotationAt)
+            };
             return RedeemOutcome.Installed;
         }
     }
+
+    static DateTimeOffset? Advance(GrantState state, DateTimeOffset? rotationAt) =>
+        rotationAt is { } at ? RefreshFamilyDeadline.Advance(state, at) : state.IdleExpiresAt;
 
     public Task<IReadOnlyList<GrantState>> Undelivered(int limit, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
-            return Task.FromResult<IReadOnlyList<GrantState>>(_states.Values.Where(state => state.Outbox.Any(entry => entry.State != OutboxState.Delivered)).Take(limit).ToArray());
+            return Task.FromResult<IReadOnlyList<GrantState>>(_states.Values.Where(state => state.ReusePending || state.Outbox.Any(entry => entry.State != OutboxState.Delivered)).Take(limit).ToArray());
         }
     }
 

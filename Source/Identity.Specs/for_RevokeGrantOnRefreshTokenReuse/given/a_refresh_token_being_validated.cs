@@ -44,7 +44,7 @@ public class a_refresh_token_being_validated : Specification
             EndpointType = OpenIddictServerEndpointType.Token,
             Logger = NullLogger.Instance,
             Options = new OpenIddictServerOptions(),
-            Request = new OpenIddictRequest { GrantType = GrantTypes.RefreshToken }
+            Request = new OpenIddictRequest { GrantType = GrantTypes.DeviceCode }
         };
 
         _context = new ValidateTokenContext(transaction)
@@ -52,7 +52,7 @@ public class a_refresh_token_being_validated : Specification
             TokenId = TokenId,
             AuthorizationId = AuthorizationId,
             Principal = new ClaimsPrincipal(new ClaimsIdentity("test"))
-                .SetTokenType(TokenTypeIdentifiers.RefreshToken)
+                .SetTokenType(TokenTypeIdentifiers.Private.DeviceCode)
                 .SetTokenId(TokenId)
                 .SetAuthorizationId(AuthorizationId)
         };

@@ -42,14 +42,19 @@ internal sealed class MongoSubjectTokenReplayGuard(IMongoDatabase database, Time
         timeout.CancelAfter(OperationTimeout);
         try
         {
-            if (await _collection.EstimatedDocumentCountAsync(cancellationToken: timeout.Token) >= MaximumEntries)
+            var count = await _collection.EstimatedDocumentCountAsync(cancellationToken: timeout.Token);
+            var now = time.GetUtcNow();
+
+            // Mongo persists dates at millisecond precision. A rounded-down deadline must remain live.
+            if (until.ToUnixTimeMilliseconds() <= now.ToUnixTimeMilliseconds()) return ReplayRecordResult.Stale;
+            if (count >= MaximumEntries)
             {
                 return ReplayRecordResult.Full;
             }
 
             // A live _id misses this filter, so upsert collides with its unique index. An expired leftover is
             // replaced in the same atomic operation: there is no read/modify/write race or TTL-monitor dependency.
-            var filter = Builders<BsonDocument>.Filter.Eq("_id", key) & Builders<BsonDocument>.Filter.Lte("Until", time.GetUtcNow().UtcDateTime);
+            var filter = Builders<BsonDocument>.Filter.Eq("_id", key) & Builders<BsonDocument>.Filter.Lte("Until", now.UtcDateTime);
             await _collection.FindOneAndUpdateAsync(
                 filter,
                 Builders<BsonDocument>.Update.Set("Until", until.UtcDateTime),

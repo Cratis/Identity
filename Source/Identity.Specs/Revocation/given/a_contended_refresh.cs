@@ -48,9 +48,17 @@ public class a_contended_refresh : for_RedeemRefreshTokenOnce.given.a_refresh_to
         _tokens.HasStatusAsync(_token, Statuses.Valid, Arg.Any<CancellationToken>()).Returns(true);
         _tokens.TryRedeemAsync(_token, Arg.Any<CancellationToken>()).Returns(_ => new ValueTask<bool>(CompleteRedemption()));
         _loserIssuance = new();
-        _loser = new ProcessSignInContext(_context.Transaction);
+        var transaction = new OpenIddictServerTransaction
+        {
+            Request = _context.Request,
+            EndpointType = OpenIddictServerEndpointType.Token,
+            Options = _context.Options,
+            Logger = _context.Logger
+        };
+        _loser = new ProcessSignInContext(transaction);
         var principal = _context.Transaction.GetProperty<ProcessAuthenticationContext>(typeof(ProcessAuthenticationContext).FullName).RefreshTokenPrincipal;
-        _validation = new ValidateTokenContext(_context.Transaction)
+        transaction.SetProperty(typeof(ProcessAuthenticationContext).FullName, new ProcessAuthenticationContext(transaction) { RefreshTokenPrincipal = principal.Clone() });
+        _validation = new ValidateTokenContext(transaction)
         {
             TokenId = TokenId,
             AuthorizationId = AuthorizationId,
@@ -118,5 +126,5 @@ public class a_contended_refresh : for_RedeemRefreshTokenOnce.given.a_refresh_to
 
     private protected RedeemRefreshTokenOnce LosingHandler() => new(_tokens, _grants, _time, _authority, _read, _loserIssuance);
 
-    private protected RejectFencedGrants LosingGuard() => new(_authority, _tokens, _read, _grants, _loserIssuance);
+    private protected RejectFencedGrants LosingGuard() => new(_authority, _grants, _loserIssuance);
 }

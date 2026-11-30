@@ -20,6 +20,12 @@ internal interface IFenceStore
     /// <returns>The original fence on every retry.</returns>
     Task<GrantFence> Commit(string grantId, string subject, RevocationReason reason, CancellationToken cancellationToken);
 
+    /// <summary>Persists verified reuse denial on the family row before reserving a terminal fence.</summary>
+    /// <param name="grantId">The authorization.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>Completion only when the marker or a fence is durable.</returns>
+    Task MarkReusePending(string grantId, CancellationToken cancellationToken);
+
     /// <summary>Admits the initial family and its outbox intent atomically; never overwrites an existing family.</summary>
     /// <param name="start">The family admission, including the authenticating link.</param>
     /// <param name="cancellationToken">Cancellation.</param>
@@ -43,8 +49,9 @@ internal interface IFenceStore
     /// <param name="successorId">The preallocated successor.</param>
     /// <param name="expectedVersion">The revision read by the caller.</param>
     /// <param name="cancellationToken">Cancellation.</param>
+    /// <param name="rotationAt">The caller clock sample used to compute the installed deadline.</param>
     /// <returns>The authoritative outcome.</returns>
-    Task<RedeemOutcome> RedeemAndInstall(string grantId, string consumedId, string successorId, long expectedVersion, CancellationToken cancellationToken);
+    Task<RedeemOutcome> RedeemAndInstall(string grantId, string consumedId, string successorId, long expectedVersion, CancellationToken cancellationToken, DateTimeOffset? rotationAt = null);
 
     /// <summary>Lists undelivered documents, including fences needing log recovery.</summary>
     /// <param name="limit">The batch bound.</param>

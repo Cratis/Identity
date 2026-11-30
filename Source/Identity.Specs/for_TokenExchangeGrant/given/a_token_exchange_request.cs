@@ -38,7 +38,7 @@ public class a_token_exchange_request : for_AccessTokenIdentity.given.an_account
     void Establish()
     {
         _options = Configurations.WithTokenExchange();
-        _time = new(DateTimeOffset.UtcNow);
+        _time = new(DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds()));
         _replay = new(_time);
         _replayGuard = _replay;
         _logger = new();

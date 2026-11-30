@@ -27,6 +27,7 @@ internal static class TokenExchangeServerExtensions
         // External tokens are validated by SubjectTokenValidator in TokenExchangeGrant, not with Identity's keys.
         return options
             .AllowTokenExchangeFlow()
+            .AddEventHandler(BoundExchangeTokenExpiration.Descriptor)
             .RemoveEventHandler(OpenIddictServerHandlers.ValidateSubjectToken.Descriptor)
             .Configure(server =>
             {

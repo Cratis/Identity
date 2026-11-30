@@ -42,10 +42,27 @@ internal sealed class MongoFenceStore(IMongoDatabase database, TimeProvider time
 
             var id = Guid.NewGuid();
             var sequence = await log.Reserve(id, grantId, cancellationToken);
-            var fence = new GrantFence(id, sequence, grantId, subject, reason, timeProvider.GetUtcNow());
+            var fence = current is { ReusePending: true }
+                ? new GrantFence(id, sequence, grantId, current.Outbox[0].Subject, RevocationReason.RefreshTokenReused, timeProvider.GetUtcNow())
+                : new GrantFence(id, sequence, grantId, subject, reason, timeProvider.GetUtcNow());
             if (await CommitReserved(current, fence, cancellationToken))
             {
                 return fence;
+            }
+        }
+
+        throw new RevocationPending();
+    }
+
+    /// <inheritdoc/>
+    public async Task MarkReusePending(string grantId, CancellationToken cancellationToken)
+    {
+        for (var attempt = 0; attempt < Attempts; attempt++)
+        {
+            var state = await Read(grantId, cancellationToken) ?? throw new RevocationPending();
+            if (FenceStoreRules.IsFenced(state) || await Replace(state, state with { Version = state.Version + 1, ReusePending = true }, cancellationToken))
+            {
+                return;
             }
         }
 
@@ -69,12 +86,15 @@ internal sealed class MongoFenceStore(IMongoDatabase database, TimeProvider time
 
         var epoch = await log.RecoveryEpoch(cancellationToken);
         var entry = OutboxEntry.Create(FactKind.FamilyStarted, grantId, start.Subject, start.StartedAt, start.AbsoluteExpiresAt);
-        var state = new GrantState(grantId, 1, start.TokenId, null, [entry], epoch, start.Link);
+        var state = new GrantState(grantId, 1, start.TokenId, null, [entry], epoch, start.Link)
+        {
+            IdleExpiresAt = RefreshFamilyDeadline.From(start.StartedAt, start.AbsoluteExpiresAt)
+        };
         return await Replace(null, state, cancellationToken) ? state : await Read(grantId, cancellationToken) ?? throw new RevocationPending();
     }
 
     /// <inheritdoc/>
-    public async Task<RedeemOutcome> RedeemAndInstall(string grantId, string consumedId, string successorId, long expectedVersion, CancellationToken cancellationToken)
+    public async Task<RedeemOutcome> RedeemAndInstall(string grantId, string consumedId, string successorId, long expectedVersion, CancellationToken cancellationToken, DateTimeOffset? rotationAt = null)
     {
         var current = await Read(grantId, cancellationToken);
         if (current is null)
@@ -92,10 +112,22 @@ internal sealed class MongoFenceStore(IMongoDatabase database, TimeProvider time
             return refusal;
         }
 
-        var next = current with { Version = current.Version + 1, CurrentRefreshTokenId = successorId };
-        return await Replace(current, next, cancellationToken)
-            ? RedeemOutcome.Installed
-            : FenceStoreRules.AfterLostRace(await Read(grantId, cancellationToken), consumedId);
+        var now = timeProvider.GetUtcNow();
+        var deadline = RefreshFamilyDeadline.Effective(current);
+        if (!CanRotate(deadline, rotationAt, now))
+        {
+            return RedeemOutcome.Expired;
+        }
+
+        var next = current with
+        {
+            Version = current.Version + 1,
+            CurrentRefreshTokenId = successorId,
+            IdleExpiresAt = RefreshFamilyDeadline.Advance(current, rotationAt ?? now)
+        };
+        if (await Replace(current, next, cancellationToken, redeemBefore: deadline)) return RedeemOutcome.Installed;
+
+        return AfterRotationMiss(current, await Read(grantId, cancellationToken), consumedId);
     }
 
     /// <inheritdoc/>
@@ -166,6 +198,11 @@ internal sealed class MongoFenceStore(IMongoDatabase database, TimeProvider time
     /// <exception cref="RevocationPending">Cancellation won or the commit remains uncertain.</exception>
     internal async Task<bool> CommitReserved(GrantState? current, GrantFence fence, CancellationToken cancellationToken)
     {
+        if (!MatchesPendingReuse(current, fence))
+        {
+            throw new RevocationPending();
+        }
+
         var entries = (current?.Outbox ?? []).Concat(FenceRecordFactory.Entries(fence)).ToArray();
         var next = new GrantState(fence.GrantId, (current?.Version ?? 0) + 1, null, fence, entries, current?.RecoveryEpoch ?? 0);
         if (await Replace(current, next, cancellationToken))
@@ -188,19 +225,20 @@ internal sealed class MongoFenceStore(IMongoDatabase database, TimeProvider time
     /// <param name="next">The new authority revision.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     /// <param name="replayEpoch">An optional atomic delivery-reset marker.</param>
+    /// <param name="redeemBefore">The exclusive deadline enforced by the Mongo server at redemption.</param>
     /// <returns>Whether the conditional write committed.</returns>
     /// <exception cref="RevocationPending">The write was not acknowledged.</exception>
-    internal async Task<bool> Replace(GrantState? current, GrantState next, CancellationToken cancellationToken, long? replayEpoch = null)
+    internal async Task<bool> Replace(GrantState? current, GrantState next, CancellationToken cancellationToken, long? replayEpoch = null, DateTimeOffset? redeemBefore = null)
     {
         try
         {
             // $set preserves all cancellation markers. Replacing the document could resurrect a delayed writer.
             var result = await _grants.UpdateOneAsync(
-                FenceStoreRules.ReplacementFilter(current, next),
+                FenceStoreRules.ReplacementFilter(current, next, redeemBefore),
                 new BsonDocument("$set", FenceStoreRules.ReplacementDocument(next, replayEpoch)),
                 new UpdateOptions { IsUpsert = current is null },
                 cancellationToken);
-            return FenceStoreRules.IsCommitted(result);
+            return result.IsAcknowledged ? FenceStoreRules.IsCommitted(result) : throw new RevocationPending();
         }
         catch (MongoWriteException exception) when (IsDuplicateKey(exception))
         {
@@ -221,6 +259,23 @@ internal sealed class MongoFenceStore(IMongoDatabase database, TimeProvider time
         var state = JsonSerializer.Deserialize<GrantState>(document["payload"].AsString) ?? throw new RevocationPending();
         return FenceStoreRules.IsConsistent(state, grantId, document) ? state : throw new RevocationPending();
     }
+
+    static bool CanRotate(DateTimeOffset? deadline, DateTimeOffset? rotationAt, DateTimeOffset now) =>
+        deadline > now && (rotationAt ?? now) <= now;
+
+    static RedeemOutcome AfterRotationMiss(GrantState current, GrantState? winner, string consumedId)
+    {
+        var outcome = FenceStoreRules.AfterLostRace(winner, consumedId);
+
+        // With the same validated version, only the exclusive server-side deadline was unmet.
+        return outcome == RedeemOutcome.VersionConflict && winner?.Version == current.Version ? RedeemOutcome.Expired : outcome;
+    }
+
+    static bool MatchesPendingReuse(GrantState? current, GrantFence fence) =>
+        current is not { ReusePending: true } || IsMatchingReuseFence(current, fence);
+
+    static bool IsMatchingReuseFence(GrantState current, GrantFence fence) =>
+        fence.Reason == RevocationReason.RefreshTokenReused && fence.Subject == current.Outbox[0].Subject;
 
     async Task<bool> IsFenced(GrantState current, string grantId, CancellationToken cancellationToken) =>
         FenceStoreRules.IsFenced(current) ||

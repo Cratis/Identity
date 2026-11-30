@@ -15,7 +15,7 @@ public class and_the_entry_expired_after_validation : given.a_refresh_token_requ
         _tokens.GetExpirationDateAsync(_token, Arg.Any<CancellationToken>()).Returns(KeyMaterial.Now);
     }
 
-    async Task Because() => await _handler.HandleAsync(_context);
+    async Task Because() => await Refresh(_handler, _context);
 
     [Fact] void should_reject_with_invalid_grant() => _context.Error.ShouldEqual(Errors.InvalidGrant);
     [Fact] void should_not_redeem_the_token() => _tokens.DidNotReceive().TryRedeemAsync(Arg.Any<object>(), Arg.Any<CancellationToken>());

@@ -15,13 +15,13 @@ public class when_reuse_is_detected_after_the_winner_responds : given.a_contende
     async Task Because()
     {
         await LosingGuard().HandleAsync(_validation);
-        var winner = _handler.HandleAsync(_context).AsTask();
+        var winner = Refresh(_handler, _context);
         await _consumed.Task.WaitAsync(TimeSpan.FromSeconds(10), TimeProvider.System);
         _release.SetResult();
         await winner;
         _response = new ProcessSignInContext(new OpenIddictServerTransaction { Request = _context.Request, EndpointType = OpenIddictServerEndpointType.Token });
-        await new RejectFencedGrants(_authority, _tokens, _read, _grants, _issuance).HandleAsync(_response);
-        await LosingHandler().HandleAsync(_loser);
+        await new RejectFencedGrants(_authority, _grants, _issuance).HandleAsync(_response);
+        await Refresh(LosingHandler(), _loser);
         _final = await _authority.Read(AuthorizationId, CancellationToken.None);
     }
 

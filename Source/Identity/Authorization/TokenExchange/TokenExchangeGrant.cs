@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Globalization;
 using Cratis.Identity.Accounts;
 using Cratis.Identity.Accounts.Lookup;
 using Cratis.Identity.Configuration;
@@ -83,7 +84,7 @@ internal class TokenExchangeGrant(
             return OAuthResults.Error(Errors.InvalidTarget, "The requested resource is not available to this client.");
         }
 
-        if (parameters.Scopes.Scopes.Any(_ => string.Equals(_.Value, Scopes.OfflineAccess, StringComparison.Ordinal) || !resource.Owns(_.Value) || (client.Scopes.Count > 0 && !client.Scopes.Contains(_.Value, StringComparer.Ordinal))))
+        if (parameters.Scopes.Scopes.Any(_ => !AllowsScope(_.Value, client.Scopes, resource)))
         {
             return OAuthResults.Error(Errors.InvalidScope, "The requested scope is not available to this client for this resource.");
         }
@@ -101,61 +102,12 @@ internal class TokenExchangeGrant(
             return Invalid();
         }
 
-        var account = await ResolveAccount(verified, cancellationToken);
-        if (account is null)
-        {
-            logger.RefusedForIssuer(client.ClientId, SubjectTokenRefusal.Invalid, verified.Issuer.Value, "not-linked");
-            return Invalid();
-        }
-
-        var lookup = await tenants.SelectableTenants(account, resource, cancellationToken);
-        if (lookup is not TenantsListed listed)
-        {
-            logger.TenantsUnavailable(client.ClientId, account.Id, resource.Audience);
-            return OAuthResults.Error(Errors.TemporarilyUnavailable, "Tenant selection is unavailable right now. Try again later.");
-        }
-
-        if (!listed.Tenants.Any(_ => string.Equals(_.Id, parameters.Tenant.Value, StringComparison.Ordinal)))
-        {
-            logger.TenantNotSelectable(client.ClientId, account.Id, SafeForLog(parameters.Tenant.Value), resource.Audience);
-            return Invalid();
-        }
-
-        var issuerOptions = options.Value.TokenExchange.Issuers.Single(_ => string.Equals(_.Issuer, verified.Issuer.Value, StringComparison.Ordinal));
-        var remembered = verified.Expiry < verified.IssuedAt + issuerOptions.MaxTokenAge ? verified.Expiry : verified.IssuedAt + issuerOptions.MaxTokenAge;
-        switch (await replay.Record(verified.ReplayKey, remembered + issuerOptions.ClockSkew, cancellationToken))
-        {
-            case ReplayRecordResult.Recorded:
-                break;
-            case ReplayRecordResult.AlreadyUsed:
-                logger.RefusedForIssuer(client.ClientId, SubjectTokenRefusal.Replayed, verified.Issuer.Value, "replay");
-                return Invalid();
-            case ReplayRecordResult.Full:
-                logger.RefusedForIssuer(client.ClientId, SubjectTokenRefusal.ReplayGuardFull, verified.Issuer.Value, "replay-guard-full");
-                return OAuthResults.Error(Errors.TemporarilyUnavailable, "Token exchange is unavailable right now. Try again later.");
-            default:
-                logger.RefusedForIssuer(client.ClientId, SubjectTokenRefusal.ReplayGuardUnavailable, verified.Issuer.Value, "replay-guard-unavailable");
-                return OAuthResults.Error(Errors.TemporarilyUnavailable, "Token exchange is unavailable right now. Try again later.");
-        }
-
-        var lifetime = options.Value.Tokens.AccessTokenLifetime;
-        var remaining = verified.Expiry - time.GetUtcNow();
-        if (remaining < lifetime)
-        {
-            lifetime = remaining;
-        }
-
-        return OAuthResults.Issue(AccessTokenIdentity.Exchange(
-            account,
-            client.ClientId,
-            resource,
-            parameters.Tenant.Value,
-            parameters.Scopes.Scopes.Select(_ => _.Value).ToArray(),
-            verified.Issuer.Value,
-            verified.Subject.Value,
-            verified.AuthTime,
-            lifetime));
+        return await AdmitSubject(new ExchangeCandidate(client.ClientId, resource, parameters, verified), cancellationToken);
     }
+
+    static bool AllowsScope(string scope, ICollection<string> clientScopes, ResourceServer resource) =>
+        !string.Equals(scope, Scopes.OfflineAccess, StringComparison.Ordinal) && resource.Owns(scope) &&
+        (clientScopes.Count == 0 || clientScopes.Contains(scope, StringComparer.Ordinal));
 
     static IResult Invalid() => OAuthResults.Error(Errors.InvalidGrant, InvalidSubjectDescription);
 
@@ -167,15 +119,13 @@ internal class TokenExchangeGrant(
             return null;
         }
 
-        var requested = Single(request, TokenExchangeConstants.RequestedTokenType);
-        var subjectTokenType = Single(request, TokenExchangeConstants.SubjectTokenType);
+        if (!AllowsTokenTypes(request)) return null;
+
         var subjectToken = Single(request, TokenExchangeConstants.SubjectToken);
         var resource = Single(request, Parameters.Resource);
         var tenant = Single(request, TokenExchangeConstants.Tenant);
         var scopes = request.GetScopes();
-        var typeAllowed = string.Equals(subjectTokenType, TokenExchangeConstants.AccessTokenType, StringComparison.Ordinal) || string.Equals(subjectTokenType, TokenExchangeConstants.JwtTokenType, StringComparison.Ordinal);
-        var requestedAllowed = request.GetParameter(TokenExchangeConstants.RequestedTokenType) is null || string.Equals(requested, TokenExchangeConstants.AccessTokenType, StringComparison.Ordinal);
-        if (!typeAllowed || !requestedAllowed || string.IsNullOrEmpty(subjectToken) || string.IsNullOrEmpty(resource) || string.IsNullOrEmpty(tenant) || scopes.IsDefaultOrEmpty)
+        if (string.IsNullOrEmpty(subjectToken) || string.IsNullOrEmpty(resource) || string.IsNullOrEmpty(tenant) || scopes.IsDefaultOrEmpty)
         {
             return null;
         }
@@ -183,14 +133,106 @@ internal class TokenExchangeGrant(
         return new(subjectToken, resource, new TenantId(tenant), new ScopeSet(string.Join(' ', scopes)));
     }
 
+    static bool AllowsTokenTypes(OpenIddictRequest request)
+    {
+        var subjectType = Single(request, TokenExchangeConstants.SubjectTokenType);
+        var supported = string.Equals(subjectType, TokenExchangeConstants.AccessTokenType, StringComparison.Ordinal) ||
+            string.Equals(subjectType, TokenExchangeConstants.JwtTokenType, StringComparison.Ordinal);
+        return supported && (request.GetParameter(TokenExchangeConstants.RequestedTokenType) is null ||
+            string.Equals(Single(request, TokenExchangeConstants.RequestedTokenType), TokenExchangeConstants.AccessTokenType, StringComparison.Ordinal));
+    }
+
     static string? Single(OpenIddictRequest request, string name) =>
         request.GetParameter(name) is { Count: 0 } parameter ? (string?)parameter : null; // A repeated parameter is a multi-valued one (Count > 0) and is refused.
+
+    async Task<IResult> AdmitSubject(ExchangeCandidate candidate, CancellationToken cancellationToken)
+    {
+        var (clientId, resource, parameters, verified) = candidate;
+        var account = await ResolveAccount(verified, cancellationToken);
+        if (account is null)
+        {
+            logger.RefusedForIssuer(clientId, SubjectTokenRefusal.Invalid, verified.Issuer.Value, "not-linked");
+            return Invalid();
+        }
+
+        var lookup = await tenants.SelectableTenants(account, resource, cancellationToken);
+        if (lookup is not TenantsListed listed)
+        {
+            logger.TenantsUnavailable(clientId, account.Id, resource.Audience);
+            return OAuthResults.Error(Errors.TemporarilyUnavailable, "Tenant selection is unavailable right now. Try again later.");
+        }
+
+        if (!listed.Tenants.Any(_ => string.Equals(_.Id, parameters.Tenant.Value, StringComparison.Ordinal)))
+        {
+            logger.TenantNotSelectable(clientId, account.Id, SafeForLog(parameters.Tenant.Value), resource.Audience);
+            return Invalid();
+        }
+
+        return await ReserveAndIssue(candidate, account, cancellationToken);
+    }
+
+    async Task<IResult> ReserveAndIssue(ExchangeCandidate candidate, Account account, CancellationToken cancellationToken)
+    {
+        var (clientId, resource, parameters, verified) = candidate;
+        var issuerOptions = options.Value.TokenExchange.Issuers.Single(_ => string.Equals(_.Issuer, verified.Issuer.Value, StringComparison.Ordinal));
+        var ageDeadline = verified.IssuedAt + issuerOptions.MaxTokenAge;
+        var usableUntil = verified.Expiry <= ageDeadline ? verified.Expiry : ageDeadline;
+        var ceiling = DateTimeOffset.FromUnixTimeSeconds(usableUntil.ToUnixTimeSeconds());
+        if (Lifetime(ceiling) < AccessTokenIdentity.MinimumExchangeLifetime) return Invalid();
+        var recorded = await replay.Record(verified.ReplayKey, usableUntil + issuerOptions.ClockSkew, cancellationToken);
+        if (ReplayRefusal(recorded, clientId, verified) is { } replayRefusal) return replayRefusal;
+
+        var lifetime = Lifetime(ceiling);
+        if (lifetime < AccessTokenIdentity.MinimumExchangeLifetime) return Invalid();
+
+        var identity = AccessTokenIdentity.Exchange(
+            account,
+            clientId,
+            resource,
+            parameters.Tenant.Value,
+            parameters.Scopes.Scopes.Select(_ => _.Value).ToArray(),
+            verified.Issuer.Value,
+            verified.Subject.Value,
+            verified.AuthTime,
+            lifetime);
+        identity.SetClaim(BoundExchangeTokenExpiration.CeilingClaim, ceiling.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture));
+        return OAuthResults.Issue(identity);
+    }
+
+    IResult? ReplayRefusal(ReplayRecordResult outcome, string clientId, ValidatedSubject verified)
+    {
+        switch (outcome)
+        {
+            case ReplayRecordResult.Recorded:
+                return null;
+            case ReplayRecordResult.AlreadyUsed:
+                logger.RefusedForIssuer(clientId, SubjectTokenRefusal.Replayed, verified.Issuer.Value, "replay");
+                return Invalid();
+            case ReplayRecordResult.Stale:
+                return Invalid();
+            case ReplayRecordResult.Full:
+                logger.RefusedForIssuer(clientId, SubjectTokenRefusal.ReplayGuardFull, verified.Issuer.Value, "replay-guard-full");
+                return OAuthResults.Error(Errors.TemporarilyUnavailable, "Token exchange is unavailable right now. Try again later.");
+            default:
+                logger.RefusedForIssuer(clientId, SubjectTokenRefusal.ReplayGuardUnavailable, verified.Issuer.Value, "replay-guard-unavailable");
+                return OAuthResults.Error(Errors.TemporarilyUnavailable, "Token exchange is unavailable right now. Try again later.");
+        }
+    }
+
+    TimeSpan Lifetime(DateTimeOffset ceiling)
+    {
+        var configured = options.Value.Tokens.AccessTokenLifetime;
+        var remaining = ceiling - time.GetUtcNow();
+        return remaining < configured ? remaining : configured;
+    }
 
     async Task<Account?> ResolveAccount(ValidatedSubject subject, CancellationToken cancellationToken)
     {
         var match = await keys.Find(subject.Issuer, subject.Subject);
         return match is { Active: true } ? await accounts.FindActive(match.AccountSubject, cancellationToken) : null;
     }
+
+    sealed record ExchangeCandidate(string ClientId, ResourceServer Resource, ExchangeParameters Parameters, ValidatedSubject Subject);
 
     sealed record ExchangeParameters(string SubjectToken, string Resource, TenantId Tenant, ScopeSet Scopes);
 }

@@ -106,7 +106,7 @@ internal static class AccessTokenIdentity
     /// <param name="externalIssuer">The configured external issuer that vouched for the subject.</param>
     /// <param name="externalSubject">The subject at the external issuer.</param>
     /// <param name="authTime">The subject token's authentication time in Unix seconds, if it carried one.</param>
-    /// <param name="accessTokenLifetime">The lifetime of the access token; floored at <see cref="MinimumExchangeLifetime"/>.</param>
+    /// <param name="accessTokenLifetime">The access token lifetime verified against the subject deadline.</param>
     /// <returns>The <see cref="ClaimsIdentity"/> to sign in with.</returns>
     public static ClaimsIdentity Exchange(
         Account account,
@@ -139,7 +139,7 @@ internal static class AccessTokenIdentity
         }
 
         identity.SetDestinations(claim => AccessTokenClaimTypes.Contains(claim.Type, StringComparer.Ordinal) ? [Destinations.AccessToken] : []);
-        new ClaimsPrincipal(identity).SetAccessTokenLifetime(accessTokenLifetime < MinimumExchangeLifetime ? MinimumExchangeLifetime : accessTokenLifetime);
+        new ClaimsPrincipal(identity).SetAccessTokenLifetime(accessTokenLifetime);
         return identity;
     }
 

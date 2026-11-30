@@ -24,8 +24,11 @@ public class when_two_validated_refreshes_reach_the_same_version : given.a_conte
             return loserRelease.Task.WaitAsync(TimeSpan.FromSeconds(10), TimeProvider.System);
         };
         await LosingGuard().HandleAsync(_validation);
+        var loserHandler = LosingHandler();
+        await _handler.HandleAsync(ValidationFor(_context));
+        await loserHandler.HandleAsync(ValidationFor(_loser));
         var winner = _handler.HandleAsync(_context).AsTask();
-        var loser = LosingHandler().HandleAsync(_loser).AsTask();
+        var loser = loserHandler.HandleAsync(_loser).AsTask();
         await both.Task.WaitAsync(TimeSpan.FromSeconds(10), TimeProvider.System);
         winnerRelease.SetResult();
         await _consumed.Task.WaitAsync(TimeSpan.FromSeconds(10), TimeProvider.System);

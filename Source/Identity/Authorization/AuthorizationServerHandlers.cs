@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using OpenIddict.Abstractions;
+using OpenIddict.Server;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 using static OpenIddict.Server.OpenIddictServerEvents;
 
@@ -21,7 +22,9 @@ internal static class AuthorizationServerHandlers
             server.AddEventHandler(RefuseIssuanceWithoutUsableKey.Descriptor);
         }
 
-        return server.AddEventHandler(RefuseIssuanceDuringRecovery.Descriptor)
+        return server.RemoveEventHandler(OpenIddictServerHandlers.Protection.ValidateTokenEntry.Descriptor)
+            .AddEventHandler(ValidateRefreshTokenEntry.Descriptor)
+            .AddEventHandler(RefuseIssuanceDuringRecovery.Descriptor)
             .AddEventHandler(RefuseIssuanceDuringRecovery.ValidationDescriptor)
             .AddEventHandler(RefuseIssuanceDuringRecovery.EntryValidationDescriptor)
             .AddEventHandler(RefuseIssuanceDuringRecovery.RequestDescriptor)
@@ -30,6 +33,7 @@ internal static class AuthorizationServerHandlers
             .AddEventHandler(RejectFencedGrants.Descriptor)
             .AddEventHandler(RejectFencedGrants.SignInDescriptor)
             .AddEventHandler(RevokeGrantOnRefreshTokenReuse.Descriptor)
+            .AddEventHandler(RedeemRefreshTokenOnce.AdmissionDescriptor)
             .AddEventHandler(RedeemRefreshTokenOnce.Descriptor)
             .AddEventHandler(CaptureAuthenticatingLink.Descriptor)
             .AddEventHandler(RevokeGrantOnRefreshTokenRevocation.Descriptor);

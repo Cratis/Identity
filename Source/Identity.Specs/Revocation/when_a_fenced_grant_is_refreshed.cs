@@ -10,7 +10,7 @@ public class when_a_fenced_grant_is_refreshed : for_RedeemRefreshTokenOnce.given
 {
     void Establish() => _fences.Read(AuthorizationId, Arg.Any<CancellationToken>()).Returns(new GrantState(AuthorizationId, 2, null, new GrantFence(Guid.NewGuid(), 1, AuthorizationId, "account", RevocationReason.Revoked, _time.GetUtcNow()), []));
 
-    async Task Because() => await _handler.HandleAsync(_context);
+    async Task Because() => await Refresh(_handler, _context);
 
     [Fact] void should_deny_without_the_dispatcher() => _context.Error.ShouldEqual(Errors.InvalidGrant);
     [Fact] void should_not_redeem() => _tokens.DidNotReceive().TryRedeemAsync(Arg.Any<object>(), Arg.Any<CancellationToken>());

@@ -31,8 +31,18 @@ namespace Cratis.Identity.Authorization;
 /// <param name="read">The constrained legacy-family repair.</param>
 /// <param name="issuance">The request-scoped successor binding.</param>
 /// <param name="dpop">The optional DPoP admission service.</param>
-internal class RedeemRefreshTokenOnce(IOpenIddictTokenManager tokens, GrantRevocation grants, TimeProvider timeProvider, IFenceStore fences, ReadRefreshGrant read, RefreshIssuance issuance, DPoPAdmission? dpop = null) : IOpenIddictServerHandler<ProcessSignInContext>
+internal class RedeemRefreshTokenOnce(IOpenIddictTokenManager tokens, GrantRevocation grants, TimeProvider timeProvider, IFenceStore fences, ReadRefreshGrant read, RefreshIssuance issuance, DPoPAdmission? dpop = null) : IOpenIddictServerHandler<ValidateTokenRequestContext>, IOpenIddictServerHandler<ProcessSignInContext>
 {
+    static readonly string _admissionKey = typeof(RefreshBinding).FullName!;
+
+    /// <summary>Gets refresh admission after client, presenter and granted-scope validation, before endpoint renewal.</summary>
+    public static OpenIddictServerHandlerDescriptor AdmissionDescriptor { get; } =
+        OpenIddictServerHandlerDescriptor.CreateBuilder<ValidateTokenRequestContext>()
+            .UseScopedHandler<RedeemRefreshTokenOnce>()
+            .SetOrder(OpenIddictServerHandlers.Exchange.ValidateGrantedScopes.Descriptor.Order + 1)
+            .SetType(OpenIddictServerHandlerType.Custom)
+            .Build();
+
     /// <summary>
     /// Gets the descriptor. It runs just before OpenIddict's redemption handler, whose later attempt to redeem the
     /// already redeemed token is harmless; this handler alone decides whether a refresh request may issue tokens.
@@ -45,6 +55,23 @@ internal class RedeemRefreshTokenOnce(IOpenIddictTokenManager tokens, GrantRevoc
             .Build();
 
     /// <inheritdoc/>
+    public async ValueTask HandleAsync(ValidateTokenRequestContext context)
+    {
+        if (context.EndpointType != OpenIddictServerEndpointType.Token || !context.Request.IsRefreshTokenGrantType()) return;
+        var principal = context.RefreshTokenPrincipal;
+        if (principal is null || !IsPresenter(principal, context.ClientId))
+        {
+            Invalid(context);
+            return;
+        }
+
+        var presented = await Resolve(context, principal);
+        if (presented is null || !await AdmitBinding(context, presented.Token)) return;
+
+        await AdmitFamily(context, presented);
+    }
+
+    /// <inheritdoc/>
     public async ValueTask HandleAsync(ProcessSignInContext context)
     {
         if (!IsRefreshTokenRequest(context))
@@ -52,39 +79,51 @@ internal class RedeemRefreshTokenOnce(IOpenIddictTokenManager tokens, GrantRevoc
             return;
         }
 
-        var presented = await Resolve(context);
-        if (presented is null)
+        var authentication = context.Transaction.GetProperty<ProcessAuthenticationContext>(typeof(ProcessAuthenticationContext).FullName!);
+        var principal = authentication?.RefreshTokenPrincipal;
+        var admitted = context.Transaction.GetProperty<RefreshBinding>(_admissionKey);
+        if (principal is null || !MatchesAdmission(principal, admitted))
         {
+            Invalid(context);
             return;
         }
 
-        var state = await TryReadState(context, presented);
-        if (state is null || state.Fence is not null)
-        {
-            context.Reject(error: Errors.InvalidGrant, description: "The refresh token is no longer valid.");
-            return;
-        }
-
-        if (await IsRedeemable(context, presented.Token, state, presented.TokenId) && await AdmitBinding(context, presented.Token))
+        // Reload to classify a winner after request validation without reserving the proof again.
+        var presented = await Resolve(context, principal);
+        if (presented is null) return;
+        var state = await TryReadState(context, presented, allowBootstrap: false);
+        if (state is not null && await IsRedeemable(context, presented.Token, state, presented.TokenId))
         {
             await ConsumeAndInstall(context, presented.Token, state, presented.TokenId);
         }
     }
 
+    static bool IsPresenter(ClaimsPrincipal principal, string? clientId) => clientId is { Length: > 0 } && principal.HasPresenter(clientId);
+
+    static bool MatchesAdmission(ClaimsPrincipal principal, RefreshBinding? admitted) =>
+        admitted == new RefreshBinding(principal.GetTokenId(), principal.GetAuthorizationId());
+
     static bool IsRefreshTokenRequest(ProcessSignInContext context) =>
         context.EndpointType is OpenIddictServerEndpointType.Token && context.Request?.IsRefreshTokenGrantType() == true;
 
-    static PresentedRefreshToken? Invalid(ProcessSignInContext context)
+    static PresentedRefreshToken? Invalid(BaseValidatingContext context)
     {
         context.Reject(error: Errors.InvalidGrant, description: "The refresh token is no longer valid.");
         return null;
     }
 
-    async Task<PresentedRefreshToken?> Resolve(ProcessSignInContext context)
+    async Task AdmitFamily(ValidateTokenRequestContext context, PresentedRefreshToken presented)
     {
-        var authentication = context.Transaction.GetProperty<ProcessAuthenticationContext>(typeof(ProcessAuthenticationContext).FullName!);
-        var principal = authentication?.RefreshTokenPrincipal;
-        if (principal?.GetTokenId() is not { Length: > 0 } tokenId || principal.GetAuthorizationId() is not { Length: > 0 } authorizationId)
+        var state = await TryReadState(context, presented, allowBootstrap: true);
+        if (state is not null && await IsRedeemable(context, presented.Token, state, presented.TokenId))
+        {
+            context.Transaction.SetProperty(_admissionKey, new RefreshBinding(presented.TokenId, presented.AuthorizationId));
+        }
+    }
+
+    async Task<PresentedRefreshToken?> Resolve(BaseValidatingContext context, ClaimsPrincipal principal)
+    {
+        if (principal.GetTokenId() is not { Length: > 0 } tokenId || principal.GetAuthorizationId() is not { Length: > 0 } authorizationId)
         {
             return Invalid(context);
         }
@@ -104,22 +143,28 @@ internal class RedeemRefreshTokenOnce(IOpenIddictTokenManager tokens, GrantRevoc
         return new PresentedRefreshToken(token, principal, tokenId, authorizationId);
     }
 
-    async Task<GrantState?> TryReadState(ProcessSignInContext context, PresentedRefreshToken presented)
+    async Task<GrantState?> TryReadState(BaseValidatingContext context, PresentedRefreshToken presented, bool allowBootstrap)
     {
         try
         {
-            return await read.Read(presented.AuthorizationId, presented.TokenId, presented.Token, presented.Principal, context.CancellationToken);
+            var state = allowBootstrap
+                ? await read.Read(presented.AuthorizationId, presented.TokenId, presented.Token, presented.Principal, context.CancellationToken)
+                : await read.ReadExisting(presented.AuthorizationId, context.CancellationToken);
+            if (state is { Fence: null, ReusePending: false } && RefreshFamilyDeadline.Effective(state) > timeProvider.GetUtcNow()) return state;
         }
-        catch (Exception)
+        catch (Exception) when (!context.CancellationToken.IsCancellationRequested)
         {
-            return null;
+            // An unreadable authority is not evidence of admission.
         }
+
+        Invalid(context);
+        return null;
     }
 
-    async Task<bool> HasExpired(ProcessSignInContext context, object token) =>
+    async Task<bool> HasExpired(BaseValidatingContext context, object token) =>
         await tokens.GetExpirationDateAsync(token, context.CancellationToken) is not { } expiration || expiration <= timeProvider.GetUtcNow();
 
-    async Task<bool> IsRedeemable(ProcessSignInContext context, object token, GrantState state, string tokenId)
+    async Task<bool> IsRedeemable(BaseValidatingContext context, object token, GrantState state, string tokenId)
     {
         var valid = await tokens.HasStatusAsync(token, Statuses.Valid, context.CancellationToken);
         if (state.CurrentRefreshTokenId == tokenId && valid)
@@ -136,7 +181,7 @@ internal class RedeemRefreshTokenOnce(IOpenIddictTokenManager tokens, GrantRevoc
         return false;
     }
 
-    async Task<bool> AdmitBinding(ProcessSignInContext context, object token)
+    async Task<bool> AdmitBinding(BaseValidatingContext context, object token)
     {
         var properties = await tokens.GetPropertiesAsync(token, context.CancellationToken);
         string? jkt = null;
@@ -166,7 +211,8 @@ internal class RedeemRefreshTokenOnce(IOpenIddictTokenManager tokens, GrantRevoc
         // The one-document CAS, not the later token status write, serializes consume+install with revoke.
         // A crash after it strands the admitted successor; it never makes the consumed entry current again.
         var successor = FencedTokenStore.AllocateId();
-        var outcome = await TryInstall(new RedeemRequest(authorizationId, tokenId, successor, state.Version), context.CancellationToken);
+        var rotationAt = timeProvider.GetUtcNow();
+        var outcome = await TryInstall(new RedeemRequest(authorizationId, tokenId, successor, state.Version, rotationAt), context.CancellationToken);
         if (outcome != RedeemOutcome.Installed)
         {
             await RejectFailedInstall(context, authorizationId, outcome);
@@ -180,7 +226,7 @@ internal class RedeemRefreshTokenOnce(IOpenIddictTokenManager tokens, GrantRevoc
             return;
         }
 
-        issuance.Admit(state, successor);
+        issuance.Admit(state with { IdleExpiresAt = RefreshFamilyDeadline.Advance(state, rotationAt) }, successor);
         context.Transaction.SetProperty(typeof(RefreshIssuance).FullName!, successor);
     }
 
@@ -210,7 +256,7 @@ internal class RedeemRefreshTokenOnce(IOpenIddictTokenManager tokens, GrantRevoc
     {
         for (var attempt = 0; attempt < 3; attempt++)
         {
-            var outcome = await fences.RedeemAndInstall(request.GrantId, request.EntryId, request.SuccessorId, request.Version, cancellationToken);
+            var outcome = await fences.RedeemAndInstall(request.GrantId, request.EntryId, request.SuccessorId, request.Version, cancellationToken, request.RotationAt);
             if (outcome != RedeemOutcome.VersionConflict)
             {
                 return outcome;
@@ -222,7 +268,7 @@ internal class RedeemRefreshTokenOnce(IOpenIddictTokenManager tokens, GrantRevoc
                 return RedeemOutcome.Unknown;
             }
 
-            if (current.Fence is not null)
+            if (current is { Fence: not null } or { ReusePending: true })
             {
                 return RedeemOutcome.Fenced;
             }
@@ -238,7 +284,9 @@ internal class RedeemRefreshTokenOnce(IOpenIddictTokenManager tokens, GrantRevoc
         return RedeemOutcome.VersionConflict;
     }
 
-    readonly record struct RedeemRequest(string GrantId, string EntryId, string SuccessorId, long Version);
+    readonly record struct RedeemRequest(string GrantId, string EntryId, string SuccessorId, long Version, DateTimeOffset RotationAt);
+
+    sealed record RefreshBinding(string? TokenId, string? AuthorizationId);
 
     sealed record PresentedRefreshToken(object Token, ClaimsPrincipal Principal, string TokenId, string AuthorizationId);
 }

@@ -45,6 +45,6 @@ internal class RefreshGrantAdmission(IFenceStore fences)
         if (state is null) return !request.IsRefreshTokenGrantType();
 
         // A known non-current entry must reach redemption so reuse fences the family.
-        return state.Fence is null && GrantStateValidation.IsKnown(state);
+        return state is { Fence: null, ReusePending: false } && GrantStateValidation.IsKnown(state);
     }
 }

@@ -16,7 +16,7 @@ public class when_a_fenced_grant_is_validated : for_RevokeGrantOnRefreshTokenReu
         var fences = new SharedFenceStore();
         await fences.Commit(AuthorizationId, FenceDoubles.Subject, RevocationReason.Revoked, CancellationToken.None);
         var grants = new GrantRevocation(_tokens, _authorizations, fences, FenceDoubles.Confirmation(fences));
-        _validation = new(fences, _tokens, new ReadRefreshGrant(fences, _tokens, _authorizations, TimeProvider.System), grants, new RefreshIssuance());
+        _validation = new(fences, grants, new RefreshIssuance());
     }
 
     async Task Because() => await _validation.HandleAsync(_context);

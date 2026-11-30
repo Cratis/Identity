@@ -14,7 +14,7 @@ public class and_the_redemption_loses_the_race : given.a_refresh_token_request
         _authorizations.TryRevokeAsync(_authorization, Arg.Any<CancellationToken>()).Returns(false, true);
     }
 
-    async Task Because() => await _handler.HandleAsync(_context);
+    async Task Because() => await Refresh(_handler, _context);
 
     [Fact] void should_reject_with_invalid_grant() => _context.Error.ShouldEqual(Errors.InvalidGrant);
     [Fact] void should_retry_the_revocation_after_a_concurrency_loss() => _authorizations.Received(2).TryRevokeAsync(_authorization, Arg.Any<CancellationToken>());

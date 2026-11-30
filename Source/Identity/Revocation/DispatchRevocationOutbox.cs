@@ -47,7 +47,12 @@ internal sealed class DispatchRevocationOutbox(IFenceStore store, ConfirmFenceLo
             throw new RevocationPending();
         }
 
-        if (state.Fence is { } fence && state.Outbox.Any(entry => entry.State == OutboxState.Pending))
+        if (state.ReusePending)
+        {
+            var committed = await store.Commit(state.GrantId, state.Outbox[0].Subject, RevocationReason.RefreshTokenReused, cancellationToken);
+            await confirm.Confirm(committed, cancellationToken);
+        }
+        else if (state.Fence is { } fence && state.Outbox.Any(entry => entry.State == OutboxState.Pending))
         {
             await confirm.Confirm(fence, cancellationToken);
         }

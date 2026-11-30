@@ -25,12 +25,13 @@ internal static class FenceStoreRules
         GrantStateValidation.IsKnown(state) && state.GrantId == grantId && state.Version == document["version"].AsInt64 &&
         (state.Fence is not null) == document["fenced"].AsBoolean &&
         state.CurrentRefreshTokenId == StoredCurrentRefreshTokenId(document) &&
+        state.ReusePending == document.GetValue("reusePending", false).AsBoolean &&
         HasUndelivered(state) == document["undelivered"].AsBoolean;
 
-    /// <summary>Whether the state stops redemption by itself: a permanent restriction.</summary>
+    /// <summary>Whether a fence or verified pending denial stops redemption.</summary>
     /// <param name="current">The current state.</param>
-    /// <returns>Whether a fence is present.</returns>
-    internal static bool IsFenced(GrantState current) => current.Fence is not null;
+    /// <returns>Whether redemption is denied.</returns>
+    internal static bool IsFenced(GrantState current) => current.Fence is not null || current.ReusePending;
 
     /// <summary>Whether the state belongs to a different recovery epoch than the log's.</summary>
     /// <param name="current">The current state.</param>
@@ -60,7 +61,7 @@ internal static class FenceStoreRules
     internal static RedeemOutcome AfterLostRace(GrantState? winner, string consumedId) => winner switch
     {
         null => RedeemOutcome.Unknown,
-        { Fence: not null } => RedeemOutcome.Fenced,
+        { Fence: not null } or { ReusePending: true } => RedeemOutcome.Fenced,
         _ when winner.CurrentRefreshTokenId != consumedId => RedeemOutcome.NotCurrent,
         _ => RedeemOutcome.VersionConflict
     };
@@ -73,7 +74,7 @@ internal static class FenceStoreRules
     {
         var document = new BsonDocument
         {
-            { "version", next.Version }, { "fenced", next.Fence is not null },
+            { "version", next.Version }, { "fenced", next.Fence is not null }, { "reusePending", next.ReusePending },
             { "fenceId", next.Fence is null ? BsonNull.Value : new BsonString(next.Fence.Id.ToString("D")) },
             { "currentRefreshTokenId", TokenIdValue(next.CurrentRefreshTokenId) },
             { "undelivered", HasUndelivered(next) },
@@ -90,12 +91,24 @@ internal static class FenceStoreRules
     /// <summary>Builds the compare-and-set filter of a replacement.</summary>
     /// <param name="current">The expected authority revision, or null for the first write.</param>
     /// <param name="next">The new authority revision.</param>
+    /// <param name="redeemBefore">The exclusive Mongo execution deadline, only for consume/install.</param>
     /// <returns>The filter.</returns>
-    internal static BsonDocument ReplacementFilter(GrantState? current, GrantState next)
+    internal static BsonDocument ReplacementFilter(GrantState? current, GrantState next, DateTimeOffset? redeemBefore = null)
     {
         var filter = current is null
             ? new BsonDocument { { "_id", next.GrantId }, { "payload", new BsonDocument("$exists", false) } }
             : new BsonDocument { { "_id", current.GrantId }, { "version", current.Version }, { "fenced", current.Fence is not null }, { "currentRefreshTokenId", TokenIdValue(current.CurrentRefreshTokenId) } };
+        if (current is not null)
+        {
+            filter.Add("reusePending", current.ReusePending ? BsonBoolean.True : new BsonDocument("$ne", true));
+        }
+
+        if (redeemBefore is { } deadline)
+        {
+            // The server evaluates this with the CAS; app clock sampling cannot cover driver or server queueing.
+            filter.Add("$expr", new BsonDocument("$lt", new BsonArray { "$$NOW", new BsonDateTime(deadline.UtcDateTime) }));
+        }
+
         if (next.Fence is { } fence)
         {
             filter.Add("cancelledReservations", new BsonDocument("$ne", fence.Id.ToString("D")));
@@ -129,7 +142,7 @@ internal static class FenceStoreRules
     internal static bool IsCommitted(UpdateResult result) =>
         result.IsAcknowledged && (result.MatchedCount == 1 || result.UpsertedId is not null);
 
-    static bool HasUndelivered(GrantState state) => state.Outbox.Any(entry => entry.State != OutboxState.Delivered);
+    static bool HasUndelivered(GrantState state) => state.ReusePending || state.Outbox.Any(entry => entry.State != OutboxState.Delivered);
 
     static BsonValue TokenIdValue(string? tokenId) => tokenId is null ? BsonNull.Value : new BsonString(tokenId);
 

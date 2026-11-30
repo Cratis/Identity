@@ -13,7 +13,7 @@ public class and_the_token_is_still_valid : given.a_refresh_token_request
         _tokens.TryRedeemAsync(_token, Arg.Any<CancellationToken>()).Returns(true);
     }
 
-    async Task Because() => await _handler.HandleAsync(_context);
+    async Task Because() => await Refresh(_handler, _context);
 
     [Fact] void should_not_reject_the_request() => _context.IsRejected.ShouldBeFalse();
     [Fact] void should_redeem_the_token() => _tokens.Received(1).TryRedeemAsync(_token, Arg.Any<CancellationToken>());

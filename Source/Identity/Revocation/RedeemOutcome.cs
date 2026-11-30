@@ -19,5 +19,8 @@ internal enum RedeemOutcome
     VersionConflict = 3,
 
     /// <summary>No provable state; deny.</summary>
-    Unknown = 4
+    Unknown = 4,
+
+    /// <summary>The family deadline elapsed before the successor could be installed.</summary>
+    Expired = 5
 }

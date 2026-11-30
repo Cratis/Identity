@@ -33,6 +33,7 @@ descriptor|Cratis.Identity.Authorization.IntrospectionCredentialClaims|Scoped|Cr
 descriptor|Cratis.Identity.Authorization.RateLimiting.TokenRequestRateLimiter|Singleton|Cratis.Identity.Authorization.RateLimiting.TokenRequestRateLimiter
 descriptor|Cratis.Identity.Authorization.ReadRefreshGrant|Scoped|Cratis.Identity.Authorization.ReadRefreshGrant
 descriptor|Cratis.Identity.Authorization.RedeemRefreshTokenOnce|Scoped|Cratis.Identity.Authorization.RedeemRefreshTokenOnce
+descriptor|Cratis.Identity.Authorization.RedeemRefreshTokenOnce|Scoped|Cratis.Identity.Authorization.RedeemRefreshTokenOnce
 descriptor|Cratis.Identity.Authorization.RefreshIssuance|Scoped|Cratis.Identity.Authorization.RefreshIssuance
 descriptor|Cratis.Identity.Authorization.RefuseIssuanceDuringRecovery|Scoped|Cratis.Identity.Authorization.RefuseIssuanceDuringRecovery
 descriptor|Cratis.Identity.Authorization.RefuseIssuanceDuringRecovery|Scoped|Cratis.Identity.Authorization.RefuseIssuanceDuringRecovery
@@ -48,6 +49,7 @@ descriptor|Cratis.Identity.Authorization.TokenExchange.IExternalIssuerKeys|Singl
 descriptor|Cratis.Identity.Authorization.TokenExchange.ISubjectTokenReplayGuard|Singleton|Cratis.Identity.Operational.MongoSubjectTokenReplayGuard
 descriptor|Cratis.Identity.Authorization.TokenExchange.ISubjectTokenValidator|Singleton|Cratis.Identity.Authorization.TokenExchange.SubjectTokenValidator
 descriptor|Cratis.Identity.Authorization.TokenExchange.TokenExchangeGrant|Scoped|Cratis.Identity.Authorization.TokenExchange.TokenExchangeGrant
+descriptor|Cratis.Identity.Authorization.ValidateRefreshTokenEntry|Scoped|Cratis.Identity.Authorization.ValidateRefreshTokenEntry
 descriptor|Cratis.Identity.Clients.ClientDescriptors|Singleton|Cratis.Identity.Clients.ClientDescriptors
 descriptor|Cratis.Identity.Clients.ClientSecretDigester|Singleton|Cratis.Identity.Clients.ClientSecretDigester
 descriptor|Cratis.Identity.ConsentFlow.ConsentActivation|Scoped|Cratis.Identity.ConsentFlow.ConsentActivation
@@ -237,6 +239,8 @@ descriptor|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.O
 descriptor|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
 descriptor|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
 descriptor|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
+descriptor|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
+descriptor|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
 descriptor|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Transient|factory
 descriptor|Microsoft.Extensions.Options.IOptionsChangeTokenSource`1[[Cratis.Identity.Clients.ClientSecretOptions, Cratis.Identity, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]|Singleton|instance
 descriptor|Microsoft.Extensions.Options.IOptionsChangeTokenSource`1[[Cratis.Identity.Configuration.DeviceGrantOptions, Cratis.Identity, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]|Singleton|instance
@@ -259,6 +263,7 @@ descriptor|Microsoft.Extensions.Options.IPostConfigureOptions`1[[Microsoft.AspNe
 descriptor|Microsoft.Extensions.Options.IPostConfigureOptions`1[[Microsoft.AspNetCore.DataProtection.KeyManagement.KeyManagementOptions, Microsoft.AspNetCore.DataProtection, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60]]|Singleton|Microsoft.AspNetCore.DataProtection.Internal.KeyManagementOptionsPostSetup
 descriptor|Microsoft.Extensions.Options.IPostConfigureOptions`1[[OpenIddict.Core.OpenIddictCoreOptions, OpenIddict.Core, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|OpenIddict.Core.OpenIddictCoreConfiguration
 descriptor|Microsoft.Extensions.Options.IPostConfigureOptions`1[[OpenIddict.Server.AspNetCore.OpenIddictServerAspNetCoreOptions, OpenIddict.Server.AspNetCore, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|OpenIddict.Server.AspNetCore.OpenIddictServerAspNetCoreConfiguration
+descriptor|Microsoft.Extensions.Options.IPostConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
 descriptor|Microsoft.Extensions.Options.IPostConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|OpenIddict.Server.AspNetCore.OpenIddictServerAspNetCoreConfiguration
 descriptor|Microsoft.Extensions.Options.IPostConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|OpenIddict.Server.OpenIddictServerConfiguration
 descriptor|Microsoft.Extensions.Options.IStartupValidator|Transient|Microsoft.Extensions.Options.StartupValidator
@@ -680,7 +685,6 @@ descriptor|OpenIddict.Server.OpenIddictServerHandlers+Protection+ValidatePresent
 descriptor|OpenIddict.Server.OpenIddictServerHandlers+Protection+ValidatePrincipal|Singleton|OpenIddict.Server.OpenIddictServerHandlers+Protection+ValidatePrincipal
 descriptor|OpenIddict.Server.OpenIddictServerHandlers+Protection+ValidateProofOfPossession|Singleton|OpenIddict.Server.OpenIddictServerHandlers+Protection+ValidateProofOfPossession
 descriptor|OpenIddict.Server.OpenIddictServerHandlers+Protection+ValidateReferenceTokenIdentifier|Scoped|OpenIddict.Server.OpenIddictServerHandlers+Protection+ValidateReferenceTokenIdentifier
-descriptor|OpenIddict.Server.OpenIddictServerHandlers+Protection+ValidateTokenEntry|Scoped|OpenIddict.Server.OpenIddictServerHandlers+Protection+ValidateTokenEntry
 descriptor|OpenIddict.Server.OpenIddictServerHandlers+RedeemLogoutTokenEntry|Scoped|OpenIddict.Server.OpenIddictServerHandlers+RedeemLogoutTokenEntry
 descriptor|OpenIddict.Server.OpenIddictServerHandlers+RedeemTokenEntry|Scoped|OpenIddict.Server.OpenIddictServerHandlers+RedeemTokenEntry
 descriptor|OpenIddict.Server.OpenIddictServerHandlers+ReformatValidatedTokens|Scoped|OpenIddict.Server.OpenIddictServerHandlers+ReformatValidatedTokens
@@ -767,6 +771,8 @@ descriptor|Cratis.Identity.Pages.IdentityPages|Singleton|Cratis.Identity.Pages.I
 descriptor|Microsoft.Extensions.Options.IConfigureOptions`1[[Cratis.Identity.Pages.PageOptions, Cratis.Identity, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]|Singleton|instance
 descriptor|Microsoft.Extensions.Options.IOptionsChangeTokenSource`1[[Cratis.Identity.Pages.PageOptions, Cratis.Identity, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]|Singleton|instance
 descriptor|Microsoft.Extensions.Options.IValidateOptions`1[[Cratis.Identity.Pages.PageOptions, Cratis.Identity, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]|Singleton|Cratis.Identity.Pages.PageOptionsValidation
+repeated|Cratis.Identity.Authorization.RedeemRefreshTokenOnce|Scoped|Cratis.Identity.Authorization.RedeemRefreshTokenOnce
+repeated|Cratis.Identity.Authorization.RedeemRefreshTokenOnce|Scoped|Cratis.Identity.Authorization.RedeemRefreshTokenOnce
 repeated|Cratis.Identity.Authorization.RefuseIssuanceDuringRecovery|Scoped|Cratis.Identity.Authorization.RefuseIssuanceDuringRecovery
 repeated|Cratis.Identity.Authorization.RefuseIssuanceDuringRecovery|Scoped|Cratis.Identity.Authorization.RefuseIssuanceDuringRecovery
 repeated|Cratis.Identity.Authorization.RefuseIssuanceDuringRecovery|Scoped|Cratis.Identity.Authorization.RefuseIssuanceDuringRecovery
@@ -849,6 +855,8 @@ repeated|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.Ope
 repeated|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
 repeated|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
 repeated|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
+repeated|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
+repeated|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
 repeated|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Transient|factory
 repeated|Microsoft.Extensions.Options.IPostConfigureOptions`1[[Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions, Microsoft.AspNetCore.Authentication.Cookies, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60]]|Singleton|Microsoft.AspNetCore.Authentication.Cookies.PostConfigureCookieAuthenticationOptions
 repeated|Microsoft.Extensions.Options.IPostConfigureOptions`1[[Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions, Microsoft.AspNetCore.Authentication.Cookies, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60]]|Singleton|Microsoft.AspNetCore.Authentication.AuthenticationBuilder+PostConfigureAuthenticationSchemeOptions`1[[Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions, Microsoft.AspNetCore.Authentication.Cookies, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60]]
@@ -857,6 +865,7 @@ repeated|Microsoft.Extensions.Options.IPostConfigureOptions`1[[Microsoft.AspNetC
 repeated|Microsoft.Extensions.Options.IPostConfigureOptions`1[[Microsoft.AspNetCore.Authentication.OAuth.OAuthOptions, Microsoft.AspNetCore.Authentication.OAuth, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60]]|Singleton|Microsoft.AspNetCore.Authentication.AuthenticationBuilder+PostConfigureAuthenticationSchemeOptions`1[[Microsoft.AspNetCore.Authentication.OAuth.OAuthOptions, Microsoft.AspNetCore.Authentication.OAuth, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60]]
 repeated|Microsoft.Extensions.Options.IPostConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|OpenIddict.Server.OpenIddictServerConfiguration
 repeated|Microsoft.Extensions.Options.IPostConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|OpenIddict.Server.AspNetCore.OpenIddictServerAspNetCoreConfiguration
+repeated|Microsoft.Extensions.Options.IPostConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
 repeated|Microsoft.Extensions.Options.IValidateOptions`1[[Cratis.Identity.Clients.ClientSecretOptions, Cratis.Identity, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]|Singleton|instance
 repeated|Microsoft.Extensions.Options.IValidateOptions`1[[Cratis.Identity.Clients.ClientSecretOptions, Cratis.Identity, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]|Singleton|instance
 repeated|Microsoft.Extensions.Options.IValidateOptions`1[[Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions, Microsoft.AspNetCore.Authentication.Cookies, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60]]|Singleton|instance
