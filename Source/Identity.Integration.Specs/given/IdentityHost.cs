@@ -45,6 +45,7 @@ public class IdentityHost : WebApplicationFactory<Program>, IAsyncLifetime
     public const string IntrospectionClientId = ResourceSettings.IntrospectionClientId;
     public const string IntrospectionClientSecret = ResourceSettings.IntrospectionClientSecret;
     public const string MemberTenant = "cratis";
+    public const string DeviceClientId = "send-to-direct";
     public const string OtherMemberTenant = "second";
 
     /// <summary>
@@ -240,7 +241,11 @@ public class IdentityHost : WebApplicationFactory<Program>, IAsyncLifetime
     /// <inheritdoc/>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseSetting("Identity:Device:Enabled", "true");
+        builder
+            .UseSetting("Identity:Device:Enabled", "true")
+            .UseSetting("Identity:Device:Clients:0:ClientId", DeviceClientId)
+            .UseSetting("Identity:Device:Clients:0:DisplayName", "Send to Direct")
+            .UseSetting("Identity:Device:Clients:0:Scopes:0", "direct:mcp:read");
 
         // This shared fixture runs many independent device scenarios against the same account and peer.
         builder.UseSetting("Identity:Device:AttemptsPerAccount", "100");
