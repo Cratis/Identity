@@ -35,7 +35,10 @@ internal sealed class ValidateRefreshTokenEntry(IOpenIddictTokenManager tokens) 
         }
 
         var renewal = IsRenewal(context);
-        if (!await IsLive(context, renewal))
+
+        // A redeemed entry must still reach revocation: revoking a consumed token fences the whole family.
+        var allowRedeemed = renewal || context.EndpointType == OpenIddictServerEndpointType.Revocation;
+        if (!await IsLive(context, allowRedeemed))
         {
             context.Reject(renewal ? Errors.InvalidGrant : Errors.InvalidToken, "The refresh token is no longer valid.");
         }
