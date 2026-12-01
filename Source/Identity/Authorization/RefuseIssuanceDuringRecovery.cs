@@ -127,6 +127,11 @@ internal sealed class RefuseIssuanceDuringRecovery(RecoveryGate gate, IRecoveryL
             return gate.Allows(RestrictionClass.Grants) && gate.Allows(RestrictionClass.Tokens) &&
                 gate.Allows(RestrictionClass.Authorizations) && (validation || gate.Allows(RestrictionClass.Accounts));
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // An abandoned request proves nothing about recovery; refuse it without closing the host-wide gate for every other caller.
+            return false;
+        }
         catch (Exception)
         {
             gate.Close();

@@ -38,6 +38,11 @@ internal sealed class DeviceGrantAdmission(RecoveryGate gate, IIndependentFenceL
 
             return gate.Ready && gate.Epoch == epoch;
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // An abandoned request proves nothing about recovery; refuse it without closing the host-wide gate for every other caller.
+            return false;
+        }
         catch (Exception)
         {
             gate.Close();
