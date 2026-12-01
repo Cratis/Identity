@@ -14,7 +14,8 @@ namespace Cratis.Identity.Integration.given;
 /// loopback redirect, fills in the consent form and calls the token endpoints.
 /// </summary>
 /// <param name="client">The <see cref="HttpClient"/> that keeps cookies and does not follow redirects.</param>
-public partial class Browser(HttpClient client)
+/// <param name="ready">Awaited before each request that starts an exchange; the shared host uses it to wait for restriction recovery.</param>
+public partial class Browser(HttpClient client, Func<Task>? ready = null)
 {
     public const string ClientId = "cratis-cli";
     public const string RedirectUri = "http://127.0.0.1:53123/callback";
@@ -24,6 +25,12 @@ public partial class Browser(HttpClient client)
     /// Gets the underlying client.
     /// </summary>
     public HttpClient Client => client;
+
+    /// <summary>
+    /// Waits until the host reports it is ready to issue, when the browser was given a readiness wait.
+    /// </summary>
+    /// <returns>A task that completes once the host is ready.</returns>
+    public Task WhenReady() => ready?.Invoke() ?? Task.CompletedTask;
 
     /// <summary>
     /// Creates a PKCE verifier and its S256 challenge.
@@ -63,6 +70,7 @@ public partial class Browser(HttpClient client)
     /// <exception cref="InvalidOperationException">The redirect limit was exceeded.</exception>
     public async Task<HttpResponseMessage> Send(HttpRequestMessage request)
     {
+        await WhenReady();
         var response = await client.SendAsync(request);
         var chain = new List<string> { request.RequestUri.ToString() };
         while (RedirectOnIdentity(response) is { } location)
@@ -157,6 +165,7 @@ public partial class Browser(HttpClient client)
             request.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{Uri.EscapeDataString(credentials.Id)}:{Uri.EscapeDataString(credentials.Secret)}")));
         }
 
+        await WhenReady();
         using var response = await client.SendAsync(request);
         var text = await response.Content.ReadAsStringAsync();
         return (response.StatusCode, text.Length == 0 ? default : JsonElement.Parse(text));

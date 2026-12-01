@@ -214,7 +214,7 @@ public class IdentityHost : WebApplicationFactory<Program>, IAsyncLifetime
 
             if (DateTime.UtcNow > deadline)
             {
-                throw new TimeoutException("The host did not finish restriction recovery after the Chronicle restart.");
+                throw new TimeoutException($"The host did not report identity-restriction-recovery Healthy within 90 seconds (last status {report.Status}); the recovery gate stayed closed.");
             }
 
             await Task.Delay(TimeSpan.FromMilliseconds(250));
@@ -235,7 +235,7 @@ public class IdentityHost : WebApplicationFactory<Program>, IAsyncLifetime
             BaseAddress = new Uri(Issuer)
         });
         client.DefaultRequestHeaders.Add(FakeUpstream.UserHeader, gitHubUser);
-        return new Browser(client);
+        return new Browser(client, () => WaitForRecovery(Services));
     }
 
     /// <inheritdoc/>

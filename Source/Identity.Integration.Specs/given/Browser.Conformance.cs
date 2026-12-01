@@ -28,6 +28,7 @@ public partial class Browser
                 new("resource", resource)
             ])
         };
+        await WhenReady();
         return await Client.SendAsync(request);
     }
 
