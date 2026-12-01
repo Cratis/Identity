@@ -10,6 +10,12 @@ internal interface IRegisteredClients
     /// <summary>Gets the active registered clients from the last refresh while that snapshot is fresh.</summary>
     IReadOnlyList<ClientApplication> Applications { get; }
 
+    /// <summary>Checks that the runtime application still covers its committed registration changes.</summary>
+    /// <param name="application">The application selected for this request.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>Whether the application can be used.</returns>
+    Task<bool> Verify(ClientApplication application, CancellationToken cancellationToken);
+
     /// <summary>Reads the registrations again and replaces what is served.</summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Awaitable task.</returns>

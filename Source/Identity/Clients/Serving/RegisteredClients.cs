@@ -15,18 +15,48 @@ namespace Cratis.Identity.Clients.Serving;
 /// Serves the clients registered through the registration commands, kept as a snapshot that is replaced whole, so a request
 /// never sees a half-updated list.
 /// </summary>
-/// <param name="services">Resolves what reads the client registrations when a refresh runs, so the protocol endpoints can be composed without a Chronicle connection.</param>
+/// <param name="services">Resolves the realm's Chronicle services when refreshing or verifying runtime clients.</param>
 /// <param name="descriptors">The clients the configuration declares, which a registered client may not reuse the id of.</param>
 /// <param name="logger">The logger.</param>
 /// <param name="time">The clock used to bound snapshot freshness.</param>
 internal sealed partial class RegisteredClients(IServiceProvider services, ClientDescriptors descriptors, ILogger<RegisteredClients> logger, TimeProvider? time = null) : IRegisteredClients
 {
     readonly TimeProvider _time = time ?? TimeProvider.System;
-    volatile Snapshot? _snapshot;
+    Snapshot? _snapshot;
 
     /// <inheritdoc/>
     public IReadOnlyList<ClientApplication> Applications =>
-        _snapshot is { } snapshot && IsFresh(snapshot.ReadStarted) ? snapshot.Applications : [];
+        Volatile.Read(ref _snapshot) is { } snapshot && IsFresh(snapshot.ReadStarted) ? snapshot.Applications : [];
+
+    /// <inheritdoc/>
+    public async Task<bool> Verify(ClientApplication application, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var snapshot = Volatile.Read(ref _snapshot);
+        try
+        {
+            using var realm = IdentityRealmScope.Begin();
+            await using var scope = services.CreateAsyncScope();
+            var store = scope.ServiceProvider.GetRequiredService<IEventStore>();
+            if (await CoversCommittedChange(store, application.Registration!, RegistrationEventTypes(store)))
+            {
+                return true;
+            }
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            // Unavailable is not evidence that this registration still covers the committed state.
+        }
+
+        // Do not discard a newer snapshot that did not supply the rejected application.
+        if (snapshot?.Applications.Contains(application) is true)
+        {
+            Interlocked.CompareExchange(ref _snapshot, null, snapshot);
+        }
+
+        RenewalSkipped(logger);
+        return false;
+    }
 
     /// <inheritdoc/>
     public async Task Refresh(CancellationToken cancellationToken = default)
@@ -42,7 +72,7 @@ internal sealed partial class RegisteredClients(IServiceProvider services, Clien
         var active = registrations.Where(registration => !registration.Retired && !retired.Contains(registration.Id)).ToArray();
         if (!await CoversCommittedChanges(store, active, cancellationToken))
         {
-            _snapshot = null;
+            Volatile.Write(ref _snapshot, null);
             RenewalSkipped(logger);
             return;
         }
@@ -52,7 +82,7 @@ internal sealed partial class RegisteredClients(IServiceProvider services, Clien
         cancellationToken.ThrowIfCancellationRequested();
         if (IsFresh(readStarted))
         {
-            _snapshot = new(applications, readStarted);
+            Volatile.Write(ref _snapshot, new Snapshot(applications, readStarted));
         }
         else
         {
@@ -89,28 +119,35 @@ internal sealed partial class RegisteredClients(IServiceProvider services, Clien
         return served.AsReadOnly();
     }
 
+    static EventType[] RegistrationEventTypes(IEventStore store) =>
+    [
+        store.EventTypes.GetEventTypeFor(typeof(ClientRegistered)),
+        store.EventTypes.GetEventTypeFor(typeof(ClientRedirectUrisChanged)),
+        store.EventTypes.GetEventTypeFor(typeof(ClientSecretRotated)),
+        store.EventTypes.GetEventTypeFor(typeof(ClientRetired))
+    ];
+
     static async Task<bool> CoversCommittedChanges(IEventStore store, IEnumerable<ClientRegistration> registrations, CancellationToken cancellationToken)
     {
-        EventType[] relevantTypes =
-        [
-            store.EventTypes.GetEventTypeFor(typeof(ClientRegistered)),
-            store.EventTypes.GetEventTypeFor(typeof(ClientRedirectUrisChanged)),
-            store.EventTypes.GetEventTypeFor(typeof(ClientSecretRotated)),
-            store.EventTypes.GetEventTypeFor(typeof(ClientRetired))
-        ];
+        var relevantTypes = RegistrationEventTypes(store);
 
         // Check each row against its own committed tail after reading it; another partition's progress cannot vouch for it.
         foreach (var registration in registrations)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var tail = await store.EventLog.GetTailSequenceNumber(registration.Id, filterEventTypes: relevantTypes);
-            if (!tail.IsActualValue || tail.Value != registration.LastAppliedSequenceNumber)
+            if (!await CoversCommittedChange(store, registration, relevantTypes))
             {
                 return false;
             }
         }
 
         return true;
+    }
+
+    static async Task<bool> CoversCommittedChange(IEventStore store, ClientRegistration registration, EventType[] relevantTypes)
+    {
+        var tail = await store.EventLog.GetTailSequenceNumber(registration.Id, filterEventTypes: relevantTypes);
+        return tail.IsActualValue && tail.Value == registration.LastAppliedSequenceNumber;
     }
 
     static async Task<HashSet<Guid>> RetiredRegistrations(IEventStore store)
