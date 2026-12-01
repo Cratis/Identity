@@ -21,7 +21,7 @@ public class when_using_the_github_session : a_github_callback
     async Task Establish()
     {
         await CreateTicket("""{"id":42,"login":"synthetic-login","name":"Synthetic User"}""");
-        _http = new BrowserSessionRequest { HttpContext = BrowserSessionRequest.Create(_context.Principal!) };
+        _http = new BrowserSessionRequest { HttpContext = BrowserSessionRequest.Create(_context.Principal) };
         _readModels = Substitute.For<IReadModels>();
         _readModels.GetInstanceById<Account>(_account.Id.Value).Returns(_account);
     }

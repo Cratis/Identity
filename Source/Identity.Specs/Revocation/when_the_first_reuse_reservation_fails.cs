@@ -40,6 +40,6 @@ public class when_the_first_reuse_reservation_fails : Specification
 
     [Fact] void should_not_acknowledge_a_failed_reservation() => _error.ShouldBeOfExactType<RevocationPending>();
     [Fact] void should_deny_rotation_while_the_marker_is_pending() => _attempt.ShouldEqual(RedeemOutcome.Fenced);
-    [Fact] void should_complete_the_existing_denial() => _final.Fence!.Reason.ShouldEqual(RevocationReason.RefreshTokenReused);
+    [Fact] void should_complete_the_existing_denial() => _final.Fence.Reason.ShouldEqual(RevocationReason.RefreshTokenReused);
     [Fact] void should_publish_reuse_once() => _writer.Received(1).Append(Arg.Is<OutboxEntry>(entry => entry.Kind == FactKind.Reuse), Arg.Any<CancellationToken>());
 }

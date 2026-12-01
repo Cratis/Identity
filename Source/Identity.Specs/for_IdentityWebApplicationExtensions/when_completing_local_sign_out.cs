@@ -37,13 +37,13 @@ public class when_completing_local_sign_out : given.an_identity_host
 
         var page = await Request(app, "/logout");
         page.Response.StatusCode.ShouldEqual(StatusCodes.Status200OK);
-        (await sessions.Find(SessionId, token))!.RevokedAt.ShouldEqual(revokedAt);
+        (await sessions.Find(SessionId, token)).RevokedAt.ShouldEqual(revokedAt);
 
         var response = await Request(app, "/logout", "POST");
         response.Response.StatusCode.ShouldEqual(succeeds ? StatusCodes.Status200OK : StatusCodes.Status503ServiceUnavailable);
         authentication.ReceivedCalls().Count(call => call.GetMethodInfo().Name == nameof(IAuthenticationService.SignOutAsync)).ShouldEqual(succeeds ? 1 : 0);
-        (await sessions.Find(SessionId, token))!.RevokedAt.HasValue.ShouldEqual(succeeds && !anonymous);
-        (await sessions.Find(OtherSession, token))!.RevokedAt.ShouldBeNull();
+        (await sessions.Find(SessionId, token)).RevokedAt.HasValue.ShouldEqual(succeeds && !anonymous);
+        (await sessions.Find(OtherSession, token)).RevokedAt.ShouldBeNull();
     }
 
     static IAuthenticationService AuthenticationFor(bool anonymous)

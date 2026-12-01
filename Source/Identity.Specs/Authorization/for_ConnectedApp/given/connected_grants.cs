@@ -9,7 +9,7 @@ using OpenIddict.Abstractions;
 
 namespace Cratis.Identity.Authorization.for_ConnectedApp.given;
 
-public class connected_grants : Identity.for_GitHubSignInEvents.given.a_github_callback
+public class connected_grants : for_GitHubSignInEvents.given.a_github_callback
 {
     protected const string Subject = "2e08ca46-2146-4ae2-a8d8-f288f6805158";
     protected IOpenIddictAuthorizationManager _authorizations;
@@ -28,7 +28,7 @@ public class connected_grants : Identity.for_GitHubSignInEvents.given.a_github_c
         _reader = new(_authorizations, _applications, _fences);
         _context = new BrowserSessionRequest
         {
-            HttpContext = BrowserSessionRequest.Create(base._context.Principal!)
+            HttpContext = BrowserSessionRequest.Create(base._context.Principal)
         };
     }
 

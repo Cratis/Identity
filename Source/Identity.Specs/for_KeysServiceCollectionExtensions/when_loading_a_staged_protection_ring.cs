@@ -59,7 +59,7 @@ public class when_loading_a_staged_protection_ring : for_SecretStoreKeys.given.a
         protector.Unprotect(protector.Protect("after reload")).ShouldEqual("after reload");
     }
 
-    static void BreakDescriptor(XElement candidate) => candidate.Element("descriptor")!.SetAttributeValue("deserializerType", "Missing.TestDescriptor, Missing.TestAssembly");
+    static void BreakDescriptor(XElement candidate) => candidate.Element("descriptor").SetAttributeValue("deserializerType", "Missing.TestDescriptor, Missing.TestAssembly");
 
     XElement Generate(DateTimeOffset activation, DateTimeOffset expiration)
     {

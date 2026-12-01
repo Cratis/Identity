@@ -29,6 +29,6 @@ public class when_the_local_session_is_already_gone : given.an_end_session_endpo
         var result = await endpoint.Handle(context);
         ((RedirectHttpResult)result).Url.ShouldEqual(RedirectUri);
         SignOutCount().ShouldEqual(1);
-        (await sessions.Find(SessionId, token))!.RevokedAt.HasValue.ShouldEqual(alreadyRevoked);
+        (await sessions.Find(SessionId, token)).RevokedAt.HasValue.ShouldEqual(alreadyRevoked);
     }
 }

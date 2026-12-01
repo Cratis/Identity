@@ -21,7 +21,7 @@ public class when_reloading_data_protection_material : given.a_secret_store_dire
         var replacement = XElement.Parse(KeyMaterial.DataProtectionKey(KeyMaterial.Now.AddDays(-1), KeyMaterial.Now.AddDays(90)));
         if (!freshId)
         {
-            replacement.SetAttributeValue("id", XElement.Parse(_files[KeyFile]).Attribute("id")!.Value);
+            replacement.SetAttributeValue("id", XElement.Parse(_files[KeyFile]).Attribute("id").Value);
         }
 
         replacement.Save(Path.Combine(_directory, KeyFile));

@@ -57,6 +57,6 @@ public partial class when_a_signed_out_cookie_is_presented_again(IdentityHost ho
         request.Headers.Add("Cookie", cookie);
         using var response = await client.SendAsync(request, cancellationToken);
         response.StatusCode.ShouldEqual(HttpStatusCode.Redirect);
-        return QueryHelpers.ParseQuery(new Uri(client.BaseAddress!, response.Headers.Location!).Query)["error"].ToString();
+        return QueryHelpers.ParseQuery(new Uri(client.BaseAddress, response.Headers.Location).Query)["error"].ToString();
     }
 }

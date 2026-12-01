@@ -16,7 +16,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Cratis.Identity.Clients.Serving.for_RegisteredClients;
 
 [PerFactSpecificationLifecycle]
-public class when_a_runtime_snapshot_can_no_longer_be_verified : Clients.given.client_commands
+public class when_a_runtime_snapshot_can_no_longer_be_verified : given.client_commands
 {
     const string PreviousPlaintext = "synthetic-previous-secret";
     static readonly TimeSpan _millisecond = TimeSpan.FromMilliseconds(1);
@@ -35,7 +35,7 @@ public class when_a_runtime_snapshot_can_no_longer_be_verified : Clients.given.c
 
     void Establish()
     {
-        _configuredId = _descriptors.All().First().ClientId!;
+        _configuredId = _descriptors.All().First().ClientId;
         _active = _active with { LastAppliedSequenceNumber = _committed.Value };
         _other = _active with { Id = Guid.NewGuid(), ClientId = new("another-runtime-client"), LastAppliedSequenceNumber = 10UL };
         _readModels.GetInstances<ClientRegistration>().Returns([_active, _other]);
@@ -136,7 +136,7 @@ public class when_a_runtime_snapshot_can_no_longer_be_verified : Clients.given.c
         }
         else
         {
-            restored.Registration!.Configuration.RedirectUris.ShouldEqual(redirects);
+            restored.Registration.Configuration.RedirectUris.ShouldEqual(redirects);
         }
     }
 
@@ -163,7 +163,7 @@ public class when_a_runtime_snapshot_can_no_longer_be_verified : Clients.given.c
     }
 
     static ValueTask<ClientApplication?> Find(ConfigurationApplicationStore store, ClientRegistration registration) =>
-        store.FindByClientIdAsync(registration.ClientId!.Value, TestContext.Current.CancellationToken);
+        store.FindByClientIdAsync(registration.ClientId.Value, TestContext.Current.CancellationToken);
 
     void Destroy() => _services.Dispose();
 

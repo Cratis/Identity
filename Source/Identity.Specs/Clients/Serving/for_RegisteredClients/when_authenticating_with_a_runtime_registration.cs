@@ -29,7 +29,7 @@ using static OpenIddict.Server.OpenIddictServerEvents;
 namespace Cratis.Identity.Clients.Serving.for_RegisteredClients;
 
 [PerFactSpecificationLifecycle]
-public class when_authenticating_with_a_runtime_registration : Clients.given.client_commands
+public class when_authenticating_with_a_runtime_registration : given.client_commands
 {
     const string Verifier = "synthetic-pkce-verifier-for-specs-only-0123456789abcdef";
     static readonly string _challenge = Base64UrlEncoder.Encode(SHA256.HashData(Encoding.ASCII.GetBytes(Verifier)));
@@ -67,7 +67,7 @@ public class when_authenticating_with_a_runtime_registration : Clients.given.cli
                 }))
                 .AddEventHandler<HandleTokenRequestContext>(handler => handler.UseInlineHandler(context =>
                 {
-                    context.SignIn(context.Principal!);
+                    context.SignIn(context.Principal);
                     return ValueTask.CompletedTask;
                 }))
                 .UseAspNetCore());
@@ -151,7 +151,7 @@ public class when_authenticating_with_a_runtime_registration : Clients.given.cli
     {
         var url = QueryHelpers.AddQueryString("/authorize", new Dictionary<string, string?>
         {
-            [Parameters.ClientId] = _active.ClientId!.Value,
+            [Parameters.ClientId] = _active.ClientId.Value,
             [Parameters.RedirectUri] = _configuration.RedirectUris.Single(),
             [Parameters.ResponseType] = ResponseTypes.Code,
             [Parameters.CodeChallenge] = _challenge,
@@ -164,14 +164,14 @@ public class when_authenticating_with_a_runtime_registration : Clients.given.cli
     {
         using var response = await RequestAuthorization();
         response.StatusCode.ShouldEqual(HttpStatusCode.Redirect);
-        return QueryHelpers.ParseQuery(response.Headers.Location!.Query)[Parameters.Code].ToString();
+        return QueryHelpers.ParseQuery(response.Headers.Location.Query)[Parameters.Code].ToString();
     }
 
     async Task<HttpResponseMessage> Redeem(string code)
     {
         using var form = new FormUrlEncodedContent(new Dictionary<string, string>
         {
-            [Parameters.ClientId] = _active.ClientId!.Value,
+            [Parameters.ClientId] = _active.ClientId.Value,
             [Parameters.ClientSecret] = Plaintext,
             [Parameters.RedirectUri] = _configuration.RedirectUris.Single(),
             [Parameters.GrantType] = GrantTypes.AuthorizationCode,

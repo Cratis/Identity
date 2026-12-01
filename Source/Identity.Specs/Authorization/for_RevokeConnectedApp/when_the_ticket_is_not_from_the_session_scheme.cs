@@ -8,7 +8,7 @@ namespace Cratis.Identity.Authorization.for_RevokeConnectedApp;
 
 public class when_the_ticket_is_not_from_the_session_scheme : given.a_connected_app
 {
-    void Establish() => _context.HttpContext = BrowserSessionRequest.Create(_context.HttpContext!.User, "other");
+    void Establish() => _context.HttpContext = BrowserSessionRequest.Create(_context.HttpContext.User, "other");
     async Task Because() => await Revoke();
 
     [Fact] void should_refuse_revocation() => _error.ShouldBeOfExactType<AccountOperationRefused>();
