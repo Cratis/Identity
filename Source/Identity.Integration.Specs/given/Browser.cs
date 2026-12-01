@@ -119,8 +119,7 @@ public partial class Browser(HttpClient client, Func<Task>? ready = null)
     {
         var fields = HiddenInputs.Matches(consentPage)
             .Select(_ => new KeyValuePair<string, string>(WebUtility.HtmlDecode(_.Groups["name"].Value), WebUtility.HtmlDecode(_.Groups["value"].Value)))
-            .Where(_ => includeAntiforgery || _.Key != "__consent_antiforgery")
-            .Where(_ => tenant is null || _.Key != "consent_tenant")
+            .Where(_ => (includeAntiforgery || _.Key != "__consent_antiforgery") && (tenant is null || _.Key != "consent_tenant"))
             .Append(new("consent_decision", decision))
             .ToList();
 
