@@ -24,6 +24,6 @@ public class when_creating_an_installed_successor : given.a_token_store
         _state = await _fences.Read(_entry.AuthorizationId.ToString(), CancellationToken.None);
     }
     [Fact] void should_insert_the_preallocated_id_not_an_unrelated_new_one() => _collection.Received(1).InsertOneAsync(Arg.Is<OpenIddictMongoDbToken>(entry => entry.Id.ToString() == _issuance.SuccessorId), Arg.Any<InsertOneOptions>(), Arg.Any<CancellationToken>());
-    [Fact] void should_never_slide_the_absolute_expiry() => _entry.ExpirationDate.ShouldEqual(DateTime.UnixEpoch.AddDays(20));
+    [Fact] void should_cap_expiry_at_the_admitted_idle_deadline() => _entry.ExpirationDate.ShouldEqual(DateTime.UnixEpoch.AddDays(7));
     [Fact] void should_not_emit_a_rotation_fact_or_second_family_start() => _state.Outbox.Length.ShouldEqual(1);
 }

@@ -31,7 +31,11 @@ internal class GrantRevocation(IOpenIddictTokenManager tokens, IOpenIddictAuthor
     /// <param name="cancellationToken">The <see cref="CancellationToken"/>.</param>
     /// <returns>An awaitable <see cref="Task"/>.</returns>
     /// <exception cref="AuthorizationRevocationFailed">The authorization could not be revoked.</exception>
-    public Task RevokeAfterReuse(string authorizationId, CancellationToken cancellationToken) => Revoke(authorizationId, RevocationReason.RefreshTokenReused, cancellationToken);
+    public async Task RevokeAfterReuse(string authorizationId, CancellationToken cancellationToken)
+    {
+        await fences.MarkReusePending(authorizationId, cancellationToken);
+        await Revoke(authorizationId, RevocationReason.RefreshTokenReused, cancellationToken);
+    }
 
     /// <summary>Commits denial before confirmation and best-effort store hygiene; failures never acknowledge success.</summary>
     /// <param name="authorizationId">The authorization.</param>

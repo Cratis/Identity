@@ -81,6 +81,32 @@ public class when_using_sender_bound_grants(DPoPHost host)
     }
 
     [Fact]
+    public async Task should_require_family_binding_before_classifying_reuse()
+    {
+        using var sender = new DPoPSender();
+        using var other = new DPoPSender();
+        var browser = host.CreateBrowser();
+        var tokens = await Issue(browser, sender);
+        var initial = DPoPSender.Refresh(tokens.GetProperty("refresh_token").GetString());
+        using var rotated = await sender.Prove(browser, initial);
+        rotated.StatusCode.ShouldEqual(HttpStatusCode.OK);
+        var successor = DPoPSender.Refresh((await Browser.ReadJson(rotated)).GetProperty("refresh_token").GetString());
+
+        using var missing = await DPoPSender.Send(browser, initial, null);
+        using var wrong = await DPoPSender.Send(browser, initial, other.Sign());
+        missing.StatusCode.ShouldEqual(HttpStatusCode.BadRequest);
+        wrong.StatusCode.ShouldEqual(HttpStatusCode.BadRequest);
+        using var stillCurrent = await sender.Prove(browser, successor);
+        stillCurrent.StatusCode.ShouldEqual(HttpStatusCode.OK);
+        var latest = DPoPSender.Refresh((await Browser.ReadJson(stillCurrent)).GetProperty("refresh_token").GetString());
+
+        using var reuse = await sender.Prove(browser, initial);
+        reuse.StatusCode.ShouldEqual(HttpStatusCode.BadRequest);
+        using var denied = await sender.Prove(browser, latest);
+        denied.StatusCode.ShouldEqual(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task should_never_bind_an_existing_bearer_family()
     {
         var browser = host.CreateBrowser();

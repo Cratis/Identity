@@ -12,7 +12,7 @@ public class when_exchanging_with_a_lifetime_below_the_floor : given.an_account_
 {
     ClaimsIdentity _identity;
 
-    void Because() => _identity = AccessTokenIdentity.Exchange(_account, "authproxy", _grant.Resource, "cratis", ["direct:read"], Configurations.ExternalIssuer, "s", null, TimeSpan.FromMilliseconds(10));
+    void Because() => _identity = AccessTokenIdentity.Exchange(_account, "authproxy", _grant.Resource, "cratis", ["direct:read"], Configurations.ExternalIssuer, "s", null, TimeSpan.FromSeconds(1));
 
-    [Fact] void should_floor_the_lifetime() => new ClaimsPrincipal(_identity).GetAccessTokenLifetime().ShouldEqual(AccessTokenIdentity.MinimumExchangeLifetime);
+    [Fact] void should_not_extend_the_lifetime() => new ClaimsPrincipal(_identity).GetAccessTokenLifetime().ShouldEqual(TimeSpan.FromSeconds(1));
 }

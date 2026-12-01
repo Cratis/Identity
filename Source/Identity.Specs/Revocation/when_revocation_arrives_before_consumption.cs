@@ -21,7 +21,7 @@ public class when_revocation_arrives_before_consumption : for_RedeemRefreshToken
         var grants = new GrantRevocation(_tokens, _authorizations, _authority, FenceDoubles.Confirmation(_authority));
         var read = new ReadRefreshGrant(_authority, _tokens, _authorizations, _time);
         _handler = new(_tokens, grants, _time, _authority, read, _issuance);
-        _guard = new(_authority, _tokens, read, grants, _issuance);
+        _guard = new(_authority, grants, _issuance);
     }
 
     async Task Because()
@@ -33,7 +33,7 @@ public class when_revocation_arrives_before_consumption : for_RedeemRefreshToken
             held.SetResult();
             return release.Task.WaitAsync(TimeSpan.FromSeconds(10), TimeProvider.System);
         };
-        var refresh = _handler.HandleAsync(_context);
+        var refresh = Refresh(_handler, _context);
         try
         {
             await held.Task.WaitAsync(TimeSpan.FromSeconds(10), TimeProvider.System);

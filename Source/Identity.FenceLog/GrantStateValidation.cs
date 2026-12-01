@@ -52,10 +52,11 @@ public static class GrantStateValidation
         entry.Fence is not null && entry.Fence == state.Fence && entry.FactId == OutboxEntry.RestrictionFactId(entry.Fence.Id, entry.Kind);
 
     static bool ClearStateIsKnown(GrantState state) =>
-        !string.IsNullOrEmpty(state.CurrentRefreshTokenId) && state.Outbox.Length == 1 && state.Outbox[0].Kind == FactKind.FamilyStarted;
+        !string.IsNullOrEmpty(state.CurrentRefreshTokenId) && state.Outbox.Length == 1 && state.Outbox[0].Kind == FactKind.FamilyStarted &&
+        (state.IdleExpiresAt is null || (state.IdleExpiresAt > state.Outbox[0].OccurredAt && state.IdleExpiresAt <= state.Outbox[0].ExpiresAt));
 
     static bool FencedStateIsKnown(GrantState state, GrantFence fence) =>
-        state.CurrentRefreshTokenId is null && FenceIdentityIsKnown(state, fence) && RestrictionFactsAreKnown(state, fence);
+        !state.ReusePending && state.IdleExpiresAt is null && state.CurrentRefreshTokenId is null && FenceIdentityIsKnown(state, fence) && RestrictionFactsAreKnown(state, fence);
 
     static bool FenceIdentityIsKnown(GrantState state, GrantFence fence) =>
         fence.Id != Guid.Empty && fence.Sequence > 0 && fence.GrantId == state.GrantId &&

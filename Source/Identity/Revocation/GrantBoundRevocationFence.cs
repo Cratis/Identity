@@ -20,7 +20,7 @@ internal sealed class GrantBoundRevocationFence(IFenceStore store) : IRevocation
         try
         {
             var state = await store.Read(request.AuthorizationId, cancellationToken);
-            if (state is null || state.Fence is not null || !GrantStateValidation.IsKnown(state))
+            if (state is not { Fence: null, ReusePending: false } || !GrantStateValidation.IsKnown(state))
             {
                 return false;
             }

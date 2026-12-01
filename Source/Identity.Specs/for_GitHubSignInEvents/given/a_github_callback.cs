@@ -20,9 +20,9 @@ public class a_github_callback : Specification
     protected OAuthCreatingTicketContext _context;
     private protected Account _account;
 
-    protected async Task CreateTicket([StringSyntax(StringSyntaxAttribute.Json)] string response)
+    protected async Task CreateTicket([StringSyntax(StringSyntaxAttribute.Json)] string response, AccountSubject? subject = null)
     {
-        _account = Identity.given.GitHubAccounts.Create(AccountSubject.New(), "Synthetic User", null, "42", "synthetic-login");
+        _account = Identity.given.GitHubAccounts.Create(subject ?? AccountSubject.New(), "Synthetic User", null, "42", "synthetic-login");
         var signIn = Substitute.For<IAccountSignIn>();
         signIn.SignIn(Arg.Any<VerifiedAuthentication>(), Arg.Do<ObservedProfile>(profile => _profile = profile), Arg.Any<CancellationToken>()).Returns(_account);
         using var http = new HttpClient(new ProfileHandler(response));

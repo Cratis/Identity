@@ -84,17 +84,24 @@ public class when_refreshing_with_an_inserted_successor : given.a_token_store
         var transaction = new OpenIddictServerTransaction
         {
             EndpointType = OpenIddictServerEndpointType.Token,
-            Request = new OpenIddictRequest { GrantType = GrantTypes.RefreshToken }
+            Request = new OpenIddictRequest { GrantType = GrantTypes.RefreshToken, ClientId = "client" }
         };
         transaction.SetProperty(typeof(ProcessAuthenticationContext).FullName, new ProcessAuthenticationContext(transaction)
         {
             RefreshTokenPrincipal = new ClaimsPrincipal(new ClaimsIdentity("test"))
-                .SetAuthorizationId(token.AuthorizationId.ToString()).SetTokenId(token.Id.ToString())
+                .SetPresenters("client").SetAuthorizationId(token.AuthorizationId.ToString()).SetTokenId(token.Id.ToString())
         });
         var context = new ProcessSignInContext(transaction);
         var grants = new GrantRevocation(_tokens, _authorizations, _fences, FenceDoubles.Confirmation(_fences));
         var read = new ReadRefreshGrant(_fences, _tokens, _authorizations, _time);
-        await new RedeemRefreshTokenOnce(_tokens, grants, _time, _fences, read, issuance).HandleAsync(context);
+        var handler = new RedeemRefreshTokenOnce(_tokens, grants, _time, _fences, read, issuance);
+        var validation = new ValidateTokenRequestContext(transaction)
+        {
+            RefreshTokenPrincipal = transaction.GetProperty<ProcessAuthenticationContext>(typeof(ProcessAuthenticationContext).FullName).RefreshTokenPrincipal
+        };
+        await handler.HandleAsync(validation);
+        if (validation.IsRejected) context.Reject(validation.Error);
+        else await handler.HandleAsync(context);
         return context;
     }
 
@@ -115,5 +122,5 @@ public class when_refreshing_with_an_inserted_successor : given.a_token_store
     [Fact] void should_install_the_next_successor() => _after_second.CurrentRefreshTokenId.ShouldEqual(_second_issuance.SuccessorId);
     [Fact] void should_not_revoke_the_family() => _after_second.Fence.ShouldBeNull();
     [Fact] void should_record_only_one_family_start() => _after_second.Outbox.Count(entry => entry.Kind == FactKind.FamilyStarted).ShouldEqual(1);
-    [Fact] void should_preserve_the_original_absolute_expiry() => _successor.ExpirationDate.ShouldEqual(_entry.ExpirationDate);
+    [Fact] void should_cap_the_inserted_successor_at_the_idle_deadline() => _successor.ExpirationDate.ShouldEqual(_after_first.IdleExpiresAt!.Value.UtcDateTime);
 }

@@ -64,6 +64,17 @@ public sealed class IndependentFenceLogConnection : IDisposable
             new CreateIndexModel<BsonDocument>(new BsonDocument("sequence", 1), new CreateIndexOptions { Unique = true }), cancellationToken: cancellationToken);
     }
 
+    /// <summary>Verifies custody and durably prepares the declared restore before restoring either consumer.</summary>
+    /// <remarks>Invoke offline with all serving hosts quiesced and before applying the backup.</remarks>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>The pending epoch.</returns>
+    public async Task<long> PrepareRestore(CancellationToken cancellationToken)
+    {
+        await Verify(cancellationToken);
+        return await new MongoIndependentFenceLog(Database, TimeProvider.System)
+            .PrepareRestore(_options.InstanceId, _options.MinimumSequence!.Value, new(_options.RestoreId, _options.RestoreKind), cancellationToken);
+    }
+
     static bool SameServers(IMongoDatabase operational, FenceLogOptions options) =>
         operational.Client.Settings.Servers.Select(server => server.ToString()).Order(StringComparer.Ordinal)
             .SequenceEqual(MongoClientSettings.FromConnectionString(options.ConnectionString).Servers.Select(server => server.ToString()).Order(StringComparer.Ordinal), StringComparer.Ordinal);

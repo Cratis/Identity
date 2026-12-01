@@ -45,12 +45,11 @@ internal class EndSessionEndpoint(EndSessionHintValidator hints, IOpenIddictAppl
             return EndSessionPage.Confirm(context, antiforgery, request);
         }
 
-        return await Complete(context, request);
+        return await BrowserSignOut.Complete(context, Completed(request));
     }
 
-    static async Task<IResult> Complete(HttpContext context, EndSessionRequest request)
+    static IResult Completed(EndSessionRequest request)
     {
-        await context.SignOutAsync(IdentitySchemes.Session);
         if (request.RedirectUri is null)
         {
             return Pages.PageResult.SignedOut();

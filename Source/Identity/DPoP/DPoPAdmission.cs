@@ -21,18 +21,18 @@ namespace Cratis.Identity.DPoP;
 internal sealed class DPoPAdmission(DPoPProofValidator validator, DPoPNonce nonces, IDPoPReplayStore replay, DPoPBinding binding, IOptions<IdentityOptions> options, TimeProvider time)
 {
     /// <summary>Checks a new grant, or a refresh entry's authoritative existing binding.</summary>
-    /// <param name="context">The successful token sign-in context.</param>
+    /// <param name="context">The token request or sign-in context.</param>
     /// <param name="refresh">Whether this is an existing refresh family.</param>
     /// <param name="existingJkt">The persisted family binding.</param>
     /// <returns>Whether issuance may proceed.</returns>
-    internal async Task<bool> Admit(ProcessSignInContext context, bool refresh = false, string? existingJkt = null)
+    internal async Task<bool> Admit(BaseValidatingContext context, bool refresh = false, string? existingJkt = null)
     {
         binding.Jkt = null;
         var policy = options.Value.DPoP;
         var http = context.Transaction.GetHttpRequest();
         var values = http?.Headers["DPoP"];
         var headers = values is { Count: > 0 } ? values.Value.Select(value => value ?? string.Empty).ToArray() : [];
-        var required = policy.RequireForAllClients || policy.RequiredClients.Contains(context.Request.ClientId ?? string.Empty, StringComparer.Ordinal);
+        var required = policy.RequireForAllClients || policy.RequiredClients.Contains(context.Transaction.Request?.ClientId ?? string.Empty, StringComparer.Ordinal);
         if (headers.Length == 0 && existingJkt is null && !required) return true;
         if (refresh && existingJkt is null) return Refuse(context, headers.Length > 0 ? DPoPFailure.UnboundFamily : DPoPFailure.MissingProof);
         var origin = new Uri(policy.PublicTokenEndpoint).GetLeftPart(UriPartial.Authority);
@@ -52,7 +52,7 @@ internal sealed class DPoPAdmission(DPoPProofValidator validator, DPoPNonce nonc
         return true;
     }
 
-    static bool Refuse(ProcessSignInContext context, DPoPFailure reason)
+    static bool Refuse(BaseValidatingContext context, DPoPFailure reason)
     {
         var description = reason switch
         {
@@ -75,7 +75,7 @@ internal sealed class DPoPAdmission(DPoPProofValidator validator, DPoPNonce nonc
         return false;
     }
 
-    static void NonceHeader(ProcessSignInContext context, string nonce)
+    static void NonceHeader(BaseValidatingContext context, string nonce)
     {
         if (context.Transaction.GetHttpRequest()?.HttpContext.Response is { } response)
         {
@@ -85,7 +85,7 @@ internal sealed class DPoPAdmission(DPoPProofValidator validator, DPoPNonce nonc
         }
     }
 
-    async Task<bool> Reserve(ProcessSignInContext context, string origin, DPoPProof proof)
+    async Task<bool> Reserve(BaseValidatingContext context, string origin, DPoPProof proof)
     {
         try
         {

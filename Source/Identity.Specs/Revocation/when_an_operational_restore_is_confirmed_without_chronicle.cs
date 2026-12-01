@@ -14,6 +14,7 @@ public class when_an_operational_restore_is_confirmed_without_chronicle : given.
         _facts.Bind(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(Task.FromException(new TimeoutException()));
         _options.RestoreKind = RestoreKind.Operational;
         _options.RestoreId = "operational-restore-test";
+        Prepare(new PendingRestore(_options.RestoreId, _options.RestoreKind));
         _options.RestrictionsReestablished = true;
         _facts.Publish(Arg.Any<RecoveryEpochIntent>(), Arg.Any<CancellationToken>()).Returns(Task.FromException(new TimeoutException()));
     }

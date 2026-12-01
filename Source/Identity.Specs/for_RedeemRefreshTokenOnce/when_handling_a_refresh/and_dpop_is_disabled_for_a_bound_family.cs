@@ -16,7 +16,7 @@ public class and_dpop_is_disabled_for_a_bound_family : given.a_refresh_token_req
         _tokens.GetPropertiesAsync(_token, Arg.Any<CancellationToken>()).Returns(ImmutableDictionary<string, JsonElement>.Empty.Add(DPoPBindingStamp.PropertyName, JsonSerializer.SerializeToElement("synthetic-key")));
     }
 
-    async Task Because() => await _handler.HandleAsync(_context);
+    async Task Because() => await Refresh(_handler, _context);
 
     [Fact] void should_not_downgrade_to_bearer() => _context.IsRejected.ShouldBeTrue();
     [Fact] void should_not_consume_the_entry() => _tokens.DidNotReceive().TryRedeemAsync(_token, Arg.Any<CancellationToken>());

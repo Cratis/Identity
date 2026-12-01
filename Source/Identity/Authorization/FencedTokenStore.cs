@@ -65,18 +65,17 @@ internal sealed class FencedTokenStore(IOpenIddictMongoDbContext context, IOptio
             state = await fences.RecordFamilyStart(new FamilyStart(grantId, token.Id.ToString(), token.Subject!, new(created, TimeSpan.Zero), new(expires, TimeSpan.Zero), issuance.StartLink), cancellationToken);
         }
 
-        if (state.Fence is not null || state.CurrentRefreshTokenId != token.Id.ToString())
+        if (state is { Fence: not null } or { ReusePending: true } || state.CurrentRefreshTokenId != token.Id.ToString())
         {
             throw new RevocationPending();
         }
 
-        var family = state.Outbox.SingleOrDefault(entry => entry.Kind == FactKind.FamilyStarted) ?? throw new RevocationPending();
-        if (family.ExpiresAt is not { } absolute || absolute <= new DateTimeOffset(created, TimeSpan.Zero))
+        if (RefreshFamilyDeadline.Effective(state) is not { } deadline || deadline <= new DateTimeOffset(created, TimeSpan.Zero))
         {
             throw new RevocationPending();
         }
 
-        token.ExpirationDate = expires <= absolute.UtcDateTime ? expires : absolute.UtcDateTime;
+        token.ExpirationDate = expires <= deadline.UtcDateTime ? expires : deadline.UtcDateTime;
         await base.CreateAsync(token, cancellationToken);
 
         // A later revoke still wins future admission because the tombstone clears CurrentRefreshTokenId.

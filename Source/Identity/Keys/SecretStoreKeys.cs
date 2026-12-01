@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Xml.Linq;
 using Cratis.Identity.Configuration;
 using Cratis.Identity.Development;
 using Cratis.Identity.Hosting;
@@ -22,7 +23,8 @@ namespace Cratis.Identity.Keys;
 /// <param name="providesDataProtection">Whether the store also holds the Data Protection ring. The local-development profile keeps that ring in a Data Protection key directory instead.</param>
 /// <param name="developmentRoot">The pinned custody of local-development keys, or null for a deployed store.</param>
 /// <param name="observeOidc">Whether configured OIDC clients require readiness-transition diagnostics.</param>
-internal sealed class SecretStoreKeys(SecretStoreOptions options, TimeProvider timeProvider, ILogger<SecretStoreKeys> logger, bool providesDataProtection = true, DevelopmentKeyStoreRoot? developmentRoot = null, bool observeOidc = false) : IDisposable
+/// <param name="protectionRing">The deployed host's Data Protection validator.</param>
+internal sealed class SecretStoreKeys(SecretStoreOptions options, TimeProvider timeProvider, ILogger<SecretStoreKeys> logger, bool providesDataProtection = true, DevelopmentKeyStoreRoot? developmentRoot = null, bool observeOidc = false, StagedProtectionRing? protectionRing = null) : IDisposable
 {
     static readonly TimeSpan _dataProtectionExpiryWarning = TimeSpan.FromDays(14);
     readonly Lock _lock = new();
@@ -56,11 +58,9 @@ internal sealed class SecretStoreKeys(SecretStoreOptions options, TimeProvider t
     {
         get
         {
-            var snapshot = Current;
-            var now = timeProvider.GetUtcNow();
             lock (_lock)
             {
-                return !_keysUnusable && now < snapshot.Signer.NotAfter && now < snapshot.Encrypter.NotAfter;
+                return IsUsable(Current, timeProvider.GetUtcNow());
             }
         }
     }
@@ -123,7 +123,7 @@ internal sealed class SecretStoreKeys(SecretStoreOptions options, TimeProvider t
             KeySnapshot next;
             try
             {
-                next = Build();
+                next = Build(_current.Ring);
             }
             catch (InvalidKeyMaterial exception)
             {
@@ -190,6 +190,45 @@ internal sealed class SecretStoreKeys(SecretStoreOptions options, TimeProvider t
         }
     }
 
+    /// <summary>Checks the transaction's actual issuance credentials against a single live snapshot.</summary>
+    /// <param name="signing">The transaction's signing credentials.</param>
+    /// <param name="encryption">The transaction's encryption credentials, if any.</param>
+    /// <param name="encrypt">Whether the transaction requires encryption.</param>
+    /// <param name="identityToken">Whether to use the OIDC identity token signer.</param>
+    /// <returns>Whether the transaction may issue with these credentials.</returns>
+    internal bool Allows(SigningCredentials? signing, EncryptingCredentials? encryption, bool encrypt, bool identityToken = false)
+    {
+        lock (_lock)
+        {
+            var snapshot = Current;
+            var now = timeProvider.GetUtcNow();
+            if (!IsUsable(snapshot, now) || (identityToken && !_lastReadSucceeded))
+            {
+                return false;
+            }
+
+            var signer = identityToken ? OidcSigningKey.Select(snapshot.Ring.Signing, now) : snapshot.Signer;
+            return IssuanceCredentials.Match(signing, signer, encryption, encrypt ? snapshot.Encrypter : null);
+        }
+    }
+
+    static void ValidateRetainedDescriptors(IEnumerable<DataProtectionKey> previous, IEnumerable<DataProtectionKey> candidate)
+    {
+        var retained = previous.ToLookup(DataProtectionId);
+        foreach (var key in candidate)
+        {
+            var descriptor = key.Element.Element("descriptor");
+            if (retained[DataProtectionId(key)].Any(old => !XNode.DeepEquals(old.Element.Element("descriptor"), descriptor)))
+            {
+                throw new InvalidKeyMaterial($"data-protection.{key.Name}.xml", "changing a Data Protection descriptor requires a new key ID");
+            }
+        }
+    }
+
+    static Guid DataProtectionId(DataProtectionKey key) => Guid.Parse(key.Element.Attribute("id")!.Value);
+
+    bool IsUsable(KeySnapshot snapshot, DateTimeOffset now) => !_keysUnusable && snapshot.CanIssueAt(now);
+
     KeySnapshot InitialSnapshot()
     {
         var snapshot = Build();
@@ -205,9 +244,14 @@ internal sealed class SecretStoreKeys(SecretStoreOptions options, TimeProvider t
         else logger.OidcSigningUnavailable();
     }
 
-    KeySnapshot Build()
+    KeySnapshot Build(KeyRing? previous = null)
     {
         var ring = KeyRingLoader.Load(developmentRoot is null ? SecretStoreDirectory.Read(options.Path) : developmentRoot.ReadKeyFiles());
+        if (previous is not null)
+        {
+            ValidateRetainedDescriptors(previous.DataProtection, ring.DataProtection);
+        }
+
         var now = timeProvider.GetUtcNow();
 
         var active = ring.DataProtection.Where(_ => _.ActivationDate <= now && now < _.ExpirationDate).ToList();
@@ -221,10 +265,10 @@ internal sealed class SecretStoreKeys(SecretStoreOptions options, TimeProvider t
             throw new InvalidKeyMaterial("data-protection.*.xml", "no key in the Data Protection ring is active now");
         }
 
-        var defaultKey = active.MaxBy(_ => _.ActivationDate)!;
-        if (defaultKey.ExpirationDate - now < _dataProtectionExpiryWarning)
+        var expiration = protectionRing?.Validate(ring.DataProtection, now) ?? active.MaxBy(_ => _.ActivationDate)!.ExpirationDate;
+        if (expiration - now < _dataProtectionExpiryWarning)
         {
-            logger.DataProtectionKeyExpiring(defaultKey.ExpirationDate);
+            logger.DataProtectionKeyExpiring(expiration);
         }
 
         return Snapshot(ring);

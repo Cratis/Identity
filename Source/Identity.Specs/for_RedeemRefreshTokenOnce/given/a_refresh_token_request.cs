@@ -17,6 +17,7 @@ namespace Cratis.Identity.for_RedeemRefreshTokenOnce.given;
 public class a_refresh_token_request : Specification
 {
     protected const string TokenId = "token-1";
+    protected const string ClientId = "client-1";
     protected const string AuthorizationId = "authorization-1";
 
     protected IOpenIddictTokenManager _tokens;
@@ -53,13 +54,26 @@ public class a_refresh_token_request : Specification
             EndpointType = OpenIddictServerEndpointType.Token,
             Logger = NullLogger.Instance,
             Options = new OpenIddictServerOptions(),
-            Request = new OpenIddictRequest { GrantType = GrantTypes.RefreshToken }
+            Request = new OpenIddictRequest { GrantType = GrantTypes.RefreshToken, ClientId = ClientId }
         };
 
         var principal = new ClaimsPrincipal(new ClaimsIdentity("test"))
-            .SetTokenId(TokenId)
+            .SetPresenters(ClientId).SetTokenId(TokenId)
             .SetAuthorizationId(AuthorizationId);
         transaction.SetProperty(typeof(ProcessAuthenticationContext).FullName, new ProcessAuthenticationContext(transaction) { RefreshTokenPrincipal = principal });
         _context = new ProcessSignInContext(transaction);
+    }
+
+    protected ValidateTokenRequestContext ValidationFor(ProcessSignInContext signIn) => new(signIn.Transaction)
+    {
+        RefreshTokenPrincipal = signIn.Transaction.GetProperty<ProcessAuthenticationContext>(typeof(ProcessAuthenticationContext).FullName).RefreshTokenPrincipal
+    };
+
+    private protected async Task Refresh(RedeemRefreshTokenOnce handler, ProcessSignInContext signIn)
+    {
+        var validation = ValidationFor(signIn);
+        await handler.HandleAsync(validation);
+        if (validation.IsRejected) signIn.Reject(validation.Error, validation.ErrorDescription, validation.ErrorUri);
+        else await handler.HandleAsync(signIn);
     }
 }

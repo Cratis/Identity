@@ -38,7 +38,7 @@ public class when_a_successor_insert_is_ordered_after_revoke : given.a_token_sto
     }
 
     [Fact] void should_insert_the_already_admitted_successor() => _collection.Received(1).InsertOneAsync(Arg.Is<OpenIddictMongoDbToken>(entry => entry.Id.ToString() == _issuance.SuccessorId), Arg.Any<InsertOneOptions>(), Arg.Any<CancellationToken>());
-    [Fact] void should_retain_the_original_absolute_expiry() => _entry.ExpirationDate.ShouldEqual(DateTime.UnixEpoch.AddDays(20));
+    [Fact] void should_retain_the_admitted_idle_deadline() => _entry.ExpirationDate.ShouldEqual(DateTime.UnixEpoch.AddDays(7));
     [Fact] void should_keep_the_family_fenced() => _state.Fence.Reason.ShouldEqual(RevocationReason.RefreshTokenReused);
     [Fact] void should_deny_the_successor_on_next_use() => _nextUse.ShouldEqual(RedeemOutcome.Fenced);
 }

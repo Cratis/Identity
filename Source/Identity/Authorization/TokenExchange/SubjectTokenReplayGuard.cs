@@ -59,6 +59,7 @@ internal class SubjectTokenReplayGuard(TimeProvider time) : ISubjectTokenReplayG
         lock (_lock)
         {
             var now = time.GetUtcNow();
+            if (until <= now) return ReplayRecordResult.Stale;
             if (_seen.TryGetValue(key, out var existing) && existing > now)
             {
                 return ReplayRecordResult.AlreadyUsed;

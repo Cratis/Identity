@@ -3,6 +3,7 @@
 
 using Cratis.Identity.Authorization;
 using Cratis.Identity.given;
+using Cratis.Identity.Keys;
 using Microsoft.Extensions.Logging.Abstractions;
 using OpenIddict.Abstractions;
 using OpenIddict.Server;
@@ -32,13 +33,18 @@ public class when_signing_in : for_SecretStoreKeys.given.a_secret_store_director
         await handler.HandleAsync(_expired);
     }
 
-    static ProcessSignInContext Context() => new(new OpenIddictServerTransaction
+    ProcessSignInContext Context()
     {
-        EndpointType = OpenIddictServerEndpointType.Token,
-        Logger = NullLogger.Instance,
-        Options = new OpenIddictServerOptions(),
-        Request = new OpenIddictRequest()
-    });
+        var options = new OpenIddictServerOptions();
+        new ConfigureServerKeys(_keys).Configure(options);
+        return new(new OpenIddictServerTransaction
+        {
+            EndpointType = OpenIddictServerEndpointType.Token,
+            Logger = NullLogger.Instance,
+            Options = options,
+            Request = new OpenIddictRequest()
+        });
+    }
 
     [Fact] void should_allow_issuance_with_a_valid_key() => _usable.IsRejected.ShouldBeFalse();
     [Fact] void should_refuse_issuance_once_the_signing_key_expired() => _expired.IsRejected.ShouldBeTrue();

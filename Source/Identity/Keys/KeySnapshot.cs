@@ -23,9 +23,16 @@ internal record KeySnapshot(KeyRing Ring, RealmKey Signer, RealmKey Encrypter)
         !Kids(Ring.Encryption).SequenceEqual(Kids(other.Ring.Encryption)) ||
         !DataProtectionIds(Ring).SequenceEqual(DataProtectionIds(other.Ring));
 
+    /// <summary>Checks both issuance key validity windows.</summary>
+    /// <param name="now">The time of issuance.</param>
+    /// <returns>Whether both keys are valid.</returns>
+    internal bool CanIssueAt(DateTimeOffset now) => ValidAt(Signer, now) && ValidAt(Encrypter, now);
+
     static IEnumerable<string> DataProtectionIds(KeyRing ring) => ring.DataProtection
         .Select(_ => $"{_.Element.Attribute("id")?.Value}/{_.ActivationDate:O}/{_.ExpirationDate:O}")
         .Order(StringComparer.Ordinal);
 
     static IEnumerable<string> Kids(IEnumerable<RealmKey> keys) => keys.Select(_ => _.Kid).Order(StringComparer.Ordinal);
+
+    static bool ValidAt(RealmKey key, DateTimeOffset now) => key.NotBefore <= now && now < key.NotAfter;
 }

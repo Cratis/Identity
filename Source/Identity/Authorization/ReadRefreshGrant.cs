@@ -44,13 +44,22 @@ internal sealed class ReadRefreshGrant(IFenceStore fences, IOpenIddictTokenManag
             await authorizations.GetSubjectAsync(authorization, cancellationToken) != subject ||
             !await tokens.HasStatusAsync(entry, Statuses.Valid, cancellationToken) ||
             await tokens.GetCreationDateAsync(entry, cancellationToken) is not { } created ||
-            await tokens.GetExpirationDateAsync(entry, cancellationToken) is not { } expires || expires <= timeProvider.GetUtcNow())
+            await tokens.GetExpirationDateAsync(entry, cancellationToken) is not { } expires || !IsLive(created, expires))
         {
             return null;
         }
 
         return await fences.RecordFamilyStart(grantId, entryId, subject!, created, expires, cancellationToken);
     }
+
+    /// <summary>Reads a known established family without repairing missing state.</summary>
+    /// <param name="grantId">The authorization.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>The authoritative state, or denial.</returns>
+    internal async Task<GrantState?> ReadExisting(string grantId, CancellationToken cancellationToken) =>
+        await fences.Read(grantId, cancellationToken) is { } state && Admissible(state) ? state : null;
+
+    bool IsLive(DateTimeOffset created, DateTimeOffset expires) => expires > created && RefreshFamilyDeadline.From(created, expires) > timeProvider.GetUtcNow();
 
     bool Admissible(GrantState state)
     {

@@ -11,11 +11,9 @@ namespace Cratis.Identity.Authorization;
 
 /// <summary>Consults primary authority before token-entry validation; no worker or Chronicle availability is required.</summary>
 /// <param name="fences">The authoritative grant store.</param>
-/// <param name="tokens">The entry manager.</param>
-/// <param name="read">The tightly constrained legacy-family bootstrap.</param>
 /// <param name="grants">The retryable restriction protocol for RFC 7009 acknowledgement.</param>
 /// <param name="issuance">The request-scoped successor binding.</param>
-internal sealed class RejectFencedGrants(IFenceStore fences, IOpenIddictTokenManager tokens, ReadRefreshGrant read, GrantRevocation grants, RefreshIssuance issuance) : IOpenIddictServerHandler<ValidateTokenContext>, IOpenIddictServerHandler<ProcessSignInContext>
+internal sealed class RejectFencedGrants(IFenceStore fences, GrantRevocation grants, RefreshIssuance issuance) : IOpenIddictServerHandler<ValidateTokenContext>, IOpenIddictServerHandler<ProcessSignInContext>
 {
     /// <summary>Gets the descriptor, before reuse handling and built-in token-entry validation.</summary>
     public static OpenIddictServerHandlerDescriptor Descriptor { get; } = OpenIddictServerHandlerDescriptor.CreateBuilder<ValidateTokenContext>()
@@ -53,27 +51,18 @@ internal sealed class RejectFencedGrants(IFenceStore fences, IOpenIddictTokenMan
             {
                 // RFC 7009 converts invalid_token into success. Resume a tombstone's unconfirmed log BEFORE
                 // allowing built-in validation to produce that response; errors here must remain server failures.
-                if (state?.Fence is { } fence)
+                if (state is { ReusePending: true } or { Fence: not null })
                 {
-                    await grants.Revoke(context.AuthorizationId, fence.Reason, context.CancellationToken);
+                    await grants.Revoke(context.AuthorizationId, state.Fence?.Reason ?? RevocationReason.RefreshTokenReused, context.CancellationToken);
                 }
 
                 return;
             }
 
-            if (context.Principal?.HasTokenType(TokenTypeIdentifiers.RefreshToken) == true)
-            {
-                var entry = string.IsNullOrEmpty(context.TokenId) ? null : await tokens.FindByIdAsync(context.TokenId, context.CancellationToken);
-                state ??= entry is null ? null : await read.Read(context.AuthorizationId, context.TokenId!, entry, context.Principal, context.CancellationToken);
-                denied = state is null || state.Fence is not null || entry is null;
-
-                // Non-current entries can still look Valid while the winner updates OpenIddict.
-                // Let built-in status/expiry validation and redemption classify reuse, never issue from this read.
-            }
-            else
-            {
-                denied = state?.Fence is not null;
-            }
+            // A missing family can only be repaired by the authenticated, binding-checked token request.
+            denied = state is { ReusePending: true } or { Fence: not null } ||
+                (state is null && context.Principal?.HasTokenType(TokenTypeIdentifiers.RefreshToken) == true &&
+                    context.EndpointType != OpenIddictServerEndpointType.Token);
         }
         catch (Exception)
         {

@@ -22,12 +22,12 @@ public class when_revocation_arrives_after_redemption : for_RedeemRefreshTokenOn
         var grants = new GrantRevocation(_tokens, _authorizations, _authority, FenceDoubles.Confirmation(_authority));
         var read = new ReadRefreshGrant(_authority, _tokens, _authorizations, _time);
         _handler = new(_tokens, grants, _time, _authority, read, _issuance);
-        _guard = new(_authority, _tokens, read, grants, _issuance);
+        _guard = new(_authority, grants, _issuance);
     }
 
     async Task Because()
     {
-        await _handler.HandleAsync(_context);
+        await Refresh(_handler, _context);
         var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var response = FinishResponse();

@@ -15,7 +15,7 @@ internal static class FenceDoubles
         var entry = OutboxEntry.Create(FactKind.FamilyStarted, grantId, Subject, now, now.AddDays(30));
         var state = new GrantState(grantId, 1, tokenId, null, [entry]);
         store.Read(grantId, Arg.Any<CancellationToken>()).Returns(state);
-        store.RedeemAndInstall(grantId, tokenId, Arg.Any<string>(), 1, Arg.Any<CancellationToken>()).Returns(RedeemOutcome.Installed);
+        store.RedeemAndInstall(grantId, tokenId, Arg.Any<string>(), 1, Arg.Any<CancellationToken>(), Arg.Any<DateTimeOffset?>()).Returns(RedeemOutcome.Installed);
         store.Commit(grantId, Subject, Arg.Any<RevocationReason>(), Arg.Any<CancellationToken>())
             .Returns(call => new GrantFence(Guid.NewGuid(), 1, grantId, Subject, call.Arg<RevocationReason>(), now));
         return store;

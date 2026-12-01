@@ -31,6 +31,7 @@
     { "name": "ClientMetadataObserved", "typeId": null, "area": "Clients", "visibility": "Internal", "subject": "Client", "fields": "MetadataHash, RedirectUris, ObservedAt" },
     { "name": "ClientRedirectUrisChanged", "typeId": "ClientRedirectUrisChanged", "area": "Clients", "visibility": "Internal", "subject": "Client", "fields": "RedirectUris" },
     { "name": "ClientSecretRotated", "typeId": "ClientSecretRotated", "area": "Clients", "visibility": "Internal", "subject": "Client", "fields": "ClientSecretId, ClientSecretHash, ActivatedAt, PreviousValidUntil" },
+    { "name": "ProductClientRequestProcessed", "typeId": "ProductClientRequestProcessed", "area": "Clients.Requests", "visibility": "Internal", "subject": "ClientRequest", "fields": "ContentIdentity, Outcome", "assembly": "Cratis.Identity" },
     { "name": "ClientRetired", "typeId": "ClientRetired", "area": "Clients", "visibility": "Internal", "subject": "Client", "fields": "ReasonId, RetiredAt" },
     { "name": "ClientAdded", "typeId": "ClientAdded", "area": "Clients", "visibility": "Public", "subject": "Client", "fields": "ClientId, RegistrationKind, RegisteredAt, ClientType, ApplicationType, RequirePkce, ConsentType, Endpoints, GrantTypes, ResponseTypes, ResourceIndicators, Scopes" },
     { "name": "RedirectUrisChangedForClient", "typeId": "RedirectUrisChangedForClient", "area": "Clients", "visibility": "Public", "subject": "Client", "fields": "RedirectUris" },

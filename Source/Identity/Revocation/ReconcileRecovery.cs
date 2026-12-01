@@ -55,12 +55,18 @@ internal sealed class ReconcileRecovery(
         }
     }
 
+    /// <summary>Checks whether independent custody permits background delivery.</summary>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>Whether there is no pending restore.</returns>
+    internal async Task<bool> AllowsBackgroundDelivery(CancellationToken cancellationToken) =>
+        (await ReadCustody(cancellationToken)).PendingRestore is null;
+
     /// <summary>Publishes C after proof of every intent in a complete contiguous prefix.</summary>
     /// <param name="cancellationToken">Cancellation.</param>
     /// <returns>Complete-prefix confirmation.</returns>
     internal async Task ConfirmPublication(CancellationToken cancellationToken)
     {
-        if (!await log.Acquire(session.Owner, cancellationToken))
+        if (!await AllowsBackgroundDelivery(cancellationToken) || !await log.Acquire(session.Owner, cancellationToken))
         {
             return;
         }
@@ -106,7 +112,7 @@ internal sealed class ReconcileRecovery(
     async Task Reconcile(CancellationToken cancellationToken)
     {
         var custody = await ReadCustody(cancellationToken);
-        if (!await log.Acquire(session.Owner, cancellationToken))
+        if (!MayReconcile(custody.PendingRestore) || !await log.Acquire(session.Owner, cancellationToken))
         {
             await Follow(custody, cancellationToken);
             return;
@@ -114,9 +120,20 @@ internal sealed class ReconcileRecovery(
 
         // The previous owner may have advanced custody before the lease changed hands.
         custody = await ReadCustody(cancellationToken);
+        if (!MayReconcile(custody.PendingRestore))
+        {
+            throw new RevocationPending();
+        }
+
+        await ReconcileConsumers(custody, cancellationToken);
+        await OpenWhenReconciled(cancellationToken);
+    }
+
+    async Task ReconcileConsumers(RecoveryCustody custody, CancellationToken cancellationToken)
+    {
         var checkpoint = await operational.Checkpoint(cancellationToken);
         ValidateIdentity(checkpoint, custody);
-        BeginRestore(await RolledBack(checkpoint, custody, cancellationToken));
+        await BeginRestore(custody, checkpoint, cancellationToken);
         var recovering = !session.Reconciled || session.RestoreId is not null;
         if (recovering)
         {
@@ -132,8 +149,29 @@ internal sealed class ReconcileRecovery(
         }
 
         await SaveProgress(custody.InstanceId, watermark, checkpoint, cancellationToken);
+    }
+
+    async Task OpenWhenReconciled(CancellationToken cancellationToken)
+    {
         var final = await ReadCustody(cancellationToken);
         if (await RolledBack(await operational.Checkpoint(cancellationToken), final, cancellationToken))
+        {
+            throw new RevocationPending();
+        }
+
+        if (session.RestoreId is not null)
+        {
+            await FinishRestore(final, cancellationToken);
+            var completed = await ReadCustody(cancellationToken);
+            if (completed.Epoch != final.Epoch)
+            {
+                throw new RevocationPending();
+            }
+
+            final = completed;
+        }
+
+        if (final.PendingRestore is not null)
         {
             throw new RevocationPending();
         }
@@ -154,6 +192,11 @@ internal sealed class ReconcileRecovery(
         if (custody.AppliedThrough < 0 || custody.Epoch < 0)
         {
             throw new RevocationPending();
+        }
+
+        if (custody.PendingRestore is not null)
+        {
+            gate.Close();
         }
 
         gate.ObserveEpoch(custody.Epoch);
@@ -197,14 +240,13 @@ internal sealed class ReconcileRecovery(
 
     async Task RegisterRestore(CancellationToken cancellationToken)
     {
-        if (session.RestoreId is null || session.Registered)
+        if (session.RestoreId is null)
         {
             return;
         }
 
         gate.Close();
         gate.ObserveEpoch(await log.RegisterRestore(session.RestoreId, session.Kind, session.Owner, cancellationToken));
-        session.Registered = true;
     }
 
     async Task Bind(string instanceId, CancellationToken cancellationToken)
@@ -295,19 +337,28 @@ internal sealed class ReconcileRecovery(
         {
             throw new RevocationPending();
         }
-        if (session.RestoreId is not null)
-        {
-            var cleared = options.RestrictionsReestablished && options.RestoreId == session.RestoreId;
-            await log.CompleteRestore(session.Owner, session.RestoreId, cleared, cancellationToken);
-            session.RestoreId = null;
-            session.Registered = false;
-            session.Kind = RestoreKind.None;
-        }
     }
+
+    async Task FinishRestore(RecoveryCustody custody, CancellationToken cancellationToken)
+    {
+        var pending = custody.PendingRestore;
+        if (pending is null || !MatchesSession(pending))
+        {
+            throw new RevocationPending();
+        }
+
+        var cleared = !pending.Detected && options.RestrictionsReestablished;
+        await log.CompleteRestore(session.Owner, pending.Id, cleared, cancellationToken);
+        session.DeclarationConsumed = !pending.Detected;
+        session.RestoreId = null;
+        session.Kind = RestoreKind.None;
+    }
+
+    bool MatchesSession(PendingRestore pending) => pending.Id == session.RestoreId && pending.Kind == session.Kind;
 
     async Task Follow(RecoveryCustody custody, CancellationToken cancellationToken)
     {
-        if (options.RestoreKind != RestoreKind.None || session.RestoreId is not null)
+        if (custody.PendingRestore is not null || HasRestoreDeclaration())
         {
             gate.Close();
             return;
@@ -336,27 +387,38 @@ internal sealed class ReconcileRecovery(
     async Task<bool> CompletePrefix(long appliedThrough, CancellationToken cancellationToken) =>
         await log.Watermark(cancellationToken) == appliedThrough && await log.AllocatedThrough(cancellationToken) == appliedThrough;
 
-    void BeginRestore(bool rollback)
+    bool HasRestoreDeclaration() => options.RestoreKind != RestoreKind.None || session.RestoreId is not null;
+
+    bool MayReconcile(PendingRestore? pending) => pending switch
     {
-        if (session.RestoreId is not null)
+        null => session.DeclarationConsumed || options.RestoreKind == RestoreKind.None,
+        { Detected: true } => options.RestoreKind == RestoreKind.None,
+        _ => !session.DeclarationConsumed && pending.Id == options.RestoreId && pending.Kind == options.RestoreKind
+    };
+
+    async Task BeginRestore(RecoveryCustody custody, RecoveryCheckpoint? checkpoint, CancellationToken cancellationToken)
+    {
+        var pending = custody.PendingRestore;
+        if (pending is null && await RolledBack(checkpoint, custody, cancellationToken))
         {
-            return;
+            gate.Close();
+            pending = new($"detected-{Guid.NewGuid():N}", RestoreKind.Operational, Detected: true);
+            await log.RegisterDetectedRollback(pending.Id, session.Owner, cancellationToken);
         }
 
-        if (!session.DeclarationConsumed && options.RestoreKind != RestoreKind.None)
+        if (pending is null)
         {
-            session.RestoreId = options.RestoreId;
-            session.Kind = options.RestoreKind;
-            session.DeclarationConsumed = true;
+            session.RestoreId = null;
+            session.Kind = RestoreKind.None;
+        }
+        else if (!MatchesSession(pending))
+        {
+            session.RestoreId = pending.Id;
+            session.Kind = pending.Kind;
             if (ChronicleRestored())
             {
                 session.Bound = false;
             }
-        }
-        else if (rollback)
-        {
-            session.RestoreId = $"detected-{Guid.NewGuid():N}";
-            session.Kind = RestoreKind.Operational;
         }
     }
 

@@ -36,9 +36,10 @@ public interface IIndependentFenceLog
     /// <returns>The record, or absence.</returns>
     Task<FenceRecord?> Tombstone(string grantId, CancellationToken cancellationToken);
 
-    /// <summary>Reads the monotonic recovery epoch.</summary>
+    /// <summary>Reads the monotonic recovery epoch for request admission.</summary>
     /// <param name="cancellationToken">Cancellation.</param>
     /// <returns>The epoch.</returns>
+    /// <exception cref="RevocationPending">A restore barrier prevents request admission.</exception>
     Task<long> RecoveryEpoch(CancellationToken cancellationToken);
 
     /// <summary>Advances the epoch once per restore identity.</summary>

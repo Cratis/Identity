@@ -34,7 +34,7 @@ public class when_family_adoption_loses_to_revocation : for_RedeemRefreshTokenOn
 
     async Task Because()
     {
-        var adoption = _handler.HandleAsync(_context).AsTask();
+        var adoption = Refresh(_handler, _context);
         await _reading.Task.WaitAsync(TimeSpan.FromSeconds(10), TimeProvider.System);
         await _authority.Commit(AuthorizationId, FenceDoubles.Subject, RevocationReason.Revoked, CancellationToken.None);
         _release.SetResult();

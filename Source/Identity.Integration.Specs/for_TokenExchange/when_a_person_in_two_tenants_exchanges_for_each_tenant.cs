@@ -12,6 +12,7 @@ public class when_a_person_in_two_tenants_exchanges_for_each_tenant(ExchangeIden
     (HttpStatusCode Status, JsonElement Body) _second;
     JsonWebToken _firstToken;
     JsonWebToken _secondToken;
+    JsonWebToken _firstSubject;
 
     public async ValueTask InitializeAsync()
     {
@@ -20,20 +21,22 @@ public class when_a_person_in_two_tenants_exchanges_for_each_tenant(ExchangeIden
         var (verifier, challenge) = Browser.Pkce();
         await browser.RedeemCode(await browser.LoginForCode(challenge), verifier);
 
-        _first = await Exchange(browser, IdentityHost.MemberTenant);
-        _second = await Exchange(browser, IdentityHost.OtherMemberTenant);
+        var firstSubject = host.External.SubjectToken();
+        _firstSubject = new JsonWebToken(firstSubject);
+        _first = await Exchange(browser, IdentityHost.MemberTenant, firstSubject);
+        _second = await Exchange(browser, IdentityHost.OtherMemberTenant, host.External.SubjectToken());
         _firstToken = new JsonWebToken(_first.Body.GetProperty("access_token").GetString());
         _secondToken = new JsonWebToken(_second.Body.GetProperty("access_token").GetString());
     }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-    Task<(HttpStatusCode Status, JsonElement Body)> Exchange(Browser browser, string tenant) =>
+    Task<(HttpStatusCode Status, JsonElement Body)> Exchange(Browser browser, string tenant, string subjectToken) =>
         browser.PostForm(
             "/connect/token",
             [
                 new("grant_type", "urn:ietf:params:oauth:grant-type:token-exchange"),
-                new("subject_token", host.External.SubjectToken()),
+                new("subject_token", subjectToken),
                 new("subject_token_type", "urn:ietf:params:oauth:token-type:jwt"),
                 new("resource", IdentityHost.DirectMcp),
                 new("scope", "direct:mcp:read"),
@@ -50,5 +53,6 @@ public class when_a_person_in_two_tenants_exchanges_for_each_tenant(ExchangeIden
     [Fact] void should_name_the_external_issuer() => _firstToken.GetClaim("idp").Value.ShouldEqual(host.External.Issuer);
     [Fact] void should_not_issue_a_refresh_token() => _first.Body.TryGetProperty("refresh_token", out _).ShouldBeFalse();
     [Fact] void should_report_the_issued_token_type() => _first.Body.GetProperty("issued_token_type").GetString().ShouldEqual("urn:ietf:params:oauth:token-type:access_token");
+    [Fact] void should_not_expire_after_the_subject() => _firstToken.ValidTo.ShouldBeLessThanOrEqual(_firstSubject.ValidTo);
     [Fact] void should_issue_a_short_lived_token() => _first.Body.GetProperty("expires_in").GetInt32().ShouldBeLessThanOrEqual(300);
 }

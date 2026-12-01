@@ -44,11 +44,11 @@ public class when_building_a_replacement : Specification
     }
 
     [Fact] void should_only_create_when_no_payload_exists() => _firstFilter.ShouldEqual(new BsonDocument { { "_id", "grant" }, { "payload", new BsonDocument("$exists", false) } });
-    [Fact] void should_compare_and_set_on_the_expected_revision() => _updateFilter.ShouldEqual(new BsonDocument { { "_id", "grant" }, { "version", 1L }, { "fenced", false }, { "currentRefreshTokenId", "token" } });
+    [Fact] void should_compare_and_set_on_the_expected_revision() => _updateFilter.ShouldEqual(new BsonDocument { { "_id", "grant" }, { "version", 1L }, { "fenced", false }, { "currentRefreshTokenId", "token" }, { "reusePending", new BsonDocument("$ne", true) } });
     [Fact] void should_compare_a_missing_token_as_null() => _fencedFilter["currentRefreshTokenId"].IsBsonNull.ShouldBeTrue();
     [Fact] void should_refuse_a_fence_whose_reservation_was_cancelled() => _fencingFilter["cancelledReservations"].ShouldEqual(new BsonDocument("$ne", _fence.Id.ToString("D")));
     [Fact] void should_not_constrain_cancellations_for_a_non_fencing_write() => _updateFilter.Contains("cancelledReservations").ShouldBeFalse();
-    [Fact] void should_set_the_indexed_columns_then_the_payload() => _document.Names.ToArray().ShouldEqual(["version", "fenced", "fenceId", "currentRefreshTokenId", "undelivered", "payload"]);
+    [Fact] void should_set_the_indexed_columns_then_the_payload() => _document.Names.ToArray().ShouldEqual(["version", "fenced", "reusePending", "fenceId", "currentRefreshTokenId", "undelivered", "payload"]);
     [Fact] void should_set_the_columns() => _document["currentRefreshTokenId"].AsString.ShouldEqual("successor");
     [Fact] void should_serialize_the_state_as_the_payload() => _document["payload"].AsString.ShouldEqual(JsonSerializer.Serialize(_next));
     [Fact] void should_flag_an_undelivered_family_start() => _document["undelivered"].AsBoolean.ShouldBeTrue();

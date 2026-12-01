@@ -13,6 +13,7 @@ public class when_both_stores_are_restored_and_chronicle_is_unavailable : given.
         _checkpoint = _checkpoint with { AppliedThrough = 0, Nonce = "restored" };
         _options.RestoreKind = RestoreKind.Both;
         _options.RestoreId = "both-restore-test";
+        Prepare(new PendingRestore(_options.RestoreId, _options.RestoreKind));
         _options.RestrictionsReestablished = true;
         _facts.Publish(Arg.Any<RecoveryEpochIntent>(), Arg.Any<CancellationToken>()).Returns(Task.FromException(new TimeoutException()));
     }

@@ -2,7 +2,10 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.AspNetCore.DataProtection.KeyManagement.Internal;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 
 namespace Cratis.Identity.Keys;
 
@@ -21,7 +24,16 @@ internal static class SecretStoreKeyRingServiceCollectionExtensions
     {
         // Since .NET 9 an expired key ring is served stale while it refreshes in the background; refresh in line so a reload takes effect on the next operation.
         AppContext.SetSwitch("Microsoft.AspNetCore.DataProtection.KeyManagement.DisableAsyncKeyRingUpdate", true);
-        services.AddSingleton<SecretStoreXmlRepository>();
+        services.AddSingleton(sp => new SecretStoreXmlRepository(() => sp.GetRequiredService<SecretStoreKeys>()));
+        services.AddSingleton(sp => new StagedProtectionRing(
+            repository =>
+            {
+                var options = sp.GetRequiredService<IOptionsFactory<KeyManagementOptions>>().Create(Options.DefaultName);
+                options.XmlRepository = repository;
+                options.AutoGenerateKeys = false;
+                return ActivatorUtilities.CreateInstance<XmlKeyManager>(sp, Options.Create(options), NullLoggerFactory.Instance);
+            },
+            sp.GetRequiredService<IDefaultKeyResolver>()));
         services.AddOptions<KeyManagementOptions>().Configure<SecretStoreXmlRepository>((options, repository) => options.XmlRepository = repository);
         services.Replace(ServiceDescriptor.Singleton<IKeyManager>(sp => new SecretStoreKeyManager(
             ActivatorUtilities.CreateInstance<XmlKeyManager>(sp),

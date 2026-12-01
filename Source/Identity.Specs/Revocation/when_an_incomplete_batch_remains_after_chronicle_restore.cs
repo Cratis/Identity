@@ -11,6 +11,7 @@ public class when_an_incomplete_batch_remains_after_chronicle_restore : given.a_
     {
         _options.RestoreKind = RestoreKind.Chronicle;
         _options.RestoreId = "batched-restore-test";
+        Prepare(new PendingRestore(_options.RestoreId, _options.RestoreKind));
         _options.RestrictionsReestablished = true;
         _fences.Undelivered(1, Arg.Any<CancellationToken>()).Returns(_ => [new GrantState("pending", 1, null, _record.Fence, _record.Intents)]);
     }

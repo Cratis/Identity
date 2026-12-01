@@ -20,7 +20,7 @@ public class when_an_rfc7009_retry_cannot_confirm_the_log : for_RevokeGrantOnRef
         var log = Substitute.For<IFenceLog>();
         log.Append(Arg.Any<GrantFence>(), Arg.Any<CancellationToken>()).Returns(Task.FromException<long>(new RevocationPending()));
         var grants = new GrantRevocation(_tokens, _authorizations, fences, new ConfirmFenceLog(fences, log));
-        _validation = new(fences, _tokens, new ReadRefreshGrant(fences, _tokens, _authorizations, TimeProvider.System), grants, new RefreshIssuance());
+        _validation = new(fences, grants, new RefreshIssuance());
     }
 
     async Task Because() => _error = await Catch.Exception(async () => await _validation.HandleAsync(_context));

@@ -17,7 +17,7 @@ public class and_the_authorization_cannot_be_revoked : given.a_refresh_token_req
         _authorizations.TryRevokeAsync(_authorization, Arg.Any<CancellationToken>()).Returns(false);
     }
 
-    async Task Because() => _error = await Catch.Exception(async () => await _handler.HandleAsync(_context));
+    async Task Because() => _error = await Catch.Exception(async () => await Refresh(_handler, _context));
 
     [Fact] void should_fail_the_request() => _error.ShouldBeOfExactType<AuthorizationRevocationFailed>();
 }
