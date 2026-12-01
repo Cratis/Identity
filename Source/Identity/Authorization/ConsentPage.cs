@@ -95,6 +95,14 @@ internal static class ConsentPage
 
     static void AppendTenants(StringBuilder html, Consent consent)
     {
+        var only = consent.Tenants.ToArray();
+        if (only.Length == 1 && consent.Error is null)
+        {
+            // Nothing to choose: the one tenant is submitted without asking.
+            Hidden(html, ConsentForm.Tenant, only[0].Id);
+            return;
+        }
+
         html.Append("<fieldset><legend>Tenant</legend>");
         if (consent.Error is not null)
         {
