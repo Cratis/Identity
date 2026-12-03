@@ -37,9 +37,10 @@ public class when_resolving_server_handlers_with_convention_bindings : Specifica
         var handlers = services.GetRequiredService<IOptions<OpenIddictServerOptions>>().Value.Handlers;
 
         handlers.Count.ShouldBeGreaterThan(0);
-        handlers.Count(handler => handler.ServiceDescriptor.ServiceType.Namespace == typeof(DPoPAdmission).Namespace).ShouldEqual(enabled ? 5 : 0);
+        handlers.Count(handler => handler.ServiceDescriptor.ServiceType.Namespace == typeof(DPoPAdmission).Namespace).ShouldEqual(enabled ? 6 : 0);
         (services.GetService<DPoPAdmission>() is not null).ShouldEqual(enabled);
         handlers.Contains(ValidateDPoPProof.ExchangeDescriptor).ShouldEqual(enabled);
+        handlers.Contains(AttachExchangeDPoPConfirmation.Descriptor).ShouldEqual(enabled);
         foreach (var handler in handlers)
         {
             services.GetRequiredService(handler.ServiceDescriptor.ServiceType).ShouldNotBeNull();
@@ -52,5 +53,14 @@ public class when_resolving_server_handlers_with_convention_bindings : Specifica
         var descriptor = ValidateDPoPProof.ExchangeDescriptor;
         descriptor.ContextType.ShouldEqual(typeof(ValidateTokenRequestContext));
         descriptor.Order.ShouldBeGreaterThan(OpenIddictServerHandlers.Exchange.ValidateGrantedScopes.Descriptor.Order);
+    }
+
+    [Fact]
+    void should_attach_exchange_confirmation_between_principal_preparation_and_token_generation()
+    {
+        var descriptor = AttachExchangeDPoPConfirmation.Descriptor;
+        descriptor.ContextType.ShouldEqual(typeof(ProcessSignInContext));
+        descriptor.Order.ShouldBeGreaterThan(OpenIddictServerHandlers.PrepareIssuedTokenPrincipal.Descriptor.Order);
+        descriptor.Order.ShouldBeLessThan(OpenIddictServerHandlers.GenerateIssuedToken.Descriptor.Order);
     }
 }
