@@ -29,7 +29,7 @@ public class when_exchanging_with_a_dpop_proof(DPoPExchangeIdentityHost host)
         body.GetProperty("token_type").GetString().ShouldEqual("DPoP");
         body.GetProperty("issued_token_type").GetString().ShouldEqual("urn:ietf:params:oauth:token-type:access_token");
         body.TryGetProperty("refresh_token", out _).ShouldBeFalse();
-        var accessToken = body.GetProperty("access_token").GetString()!;
+        var accessToken = body.GetProperty("access_token").GetString();
         var validated = await AccessTokens.Validate(browser, accessToken);
         validated.IsValid.ShouldBeTrue();
         var token = (JsonWebToken)validated.SecurityToken;
