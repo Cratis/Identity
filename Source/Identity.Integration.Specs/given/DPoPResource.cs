@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -18,6 +19,7 @@ internal static class DPoPResource
     /// <param name="method">The expected HTTP method.</param>
     /// <param name="uri">The expected resource URI.</param>
     /// <returns>Whether proof of possession matches the token and request.</returns>
+    [SuppressMessage("Security", "CA5404", Justification = "A DPoP proof (RFC 9449) carries no issuer, audience or expiration. The key is bound to the token's cnf.jkt, and htm, htu and ath are checked before the signature. Test-only checker.")]
     internal static async Task<bool> Accepts(JsonWebToken token, string scheme, string proof, string method, string uri)
     {
         if (scheme != "DPoP") return false;
