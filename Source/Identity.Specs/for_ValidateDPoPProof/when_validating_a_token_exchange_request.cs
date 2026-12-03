@@ -43,7 +43,7 @@ public class when_validating_a_token_exchange_request : given.a_token_exchange_r
     [Fact]
     async Task should_refuse_an_invalid_signature_without_reserving_the_jti()
     {
-        var request = NewRequest(nonce: "valid", validSignature: false);
+        var request = NewRequest(validSignature: false, nonce: "valid");
         await request.Handler.HandleAsync(request.Context);
         request.Context.Error.ShouldEqual("invalid_dpop_proof");
         request.Binding.Jkt.ShouldBeNull();
