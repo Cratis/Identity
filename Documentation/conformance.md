@@ -60,14 +60,14 @@ Rate keys use purpose-separated SHA-256. Guess and issuance counters use atomic 
 
 ## Opt-in issuer-side DPoP
 
-DPoP is disabled by default. In this slice AuthProxy remained Bearer-only (AuthProxy has since added resource-server DPoP enforcement); resource-server proofs (`ath`), edge forwarding, organization policy, token exchange and `client_credentials` are deferred. No certification claim is made. The new integration scenarios below were added for CI and were **not run locally**.
+DPoP is disabled by default. In this slice AuthProxy remained Bearer-only (AuthProxy has since added resource-server DPoP enforcement); production resource-server proof enforcement (`ath`), edge forwarding, organization policy and `client_credentials` are outside this issuer profile. The token-exchange spec uses a test-only resource checker. No certification claim is made. The new integration scenarios below were added for CI and were **not run locally**.
 
 | Requirement | Reference | Behavior | Proof |
 | --- | --- | --- | --- |
-| `DPOP-BOUND-ISSUANCE` | RFC 9449 §5 and §6 | Code and approved device issuance emit object-valued `cnf.jkt` and `token_type=DPoP`. | `for_DPoP/when_using_sender_bound_grants` |
+| `DPOP-BOUND-ISSUANCE` | RFC 9449 §5 and §6 | Code, approved device and token-exchange issuance emit object-valued `cnf.jkt` and `token_type=DPoP` with an admitted proof. | `for_DPoP/when_using_sender_bound_grants`, `for_TokenExchange/when_exchanging_with_a_dpop_proof` |
 | `DPOP-REFRESH-BINDING` | RFC 9449 §5 | Preserve operational family binding; refuse missing/wrong keys without consumption; refuse attaching a key to an unbound family. | `for_DPoP/when_using_sender_bound_grants` |
-| `DPOP-AS-NONCE` | RFC 9449 §8 | Stateless nonce challenges do not consume the code. | `for_DPoP/when_using_sender_bound_grants` |
-| `DPOP-PROOF-REPLAY` | RFC 9449 §4.3 | Shared reservations reject replay across replicas, concurrent requests and logical expiry before TTL cleanup. | `for_DPoP/when_using_sender_bound_grants`, `for_DPoP/when_reserving_across_replicas` |
+| `DPOP-AS-NONCE` | RFC 9449 §8 | Stateless nonce challenges do not consume the code or exchange subject token. | `for_DPoP/when_using_sender_bound_grants`, `for_TokenExchange/when_exchanging_with_a_dpop_proof` |
+| `DPOP-PROOF-REPLAY` | RFC 9449 §4.3 | Shared reservations reject replay across replicas, concurrent requests and logical expiry before TTL cleanup. | `for_DPoP/when_using_sender_bound_grants`, `for_DPoP/when_reserving_across_replicas`, `for_TokenExchange/when_exchanging_with_a_dpop_proof` |
 | `DPOP-PROOF-VALIDATION` | RFC 9449 §4.3 | Validate against the exact configured public endpoint. | `for_DPoP/when_using_sender_bound_grants`; focused unit specs also check bounded ES256 parsing and signatures. |
 | `DPOP-METADATA` | RFC 9449 §5.1 | Advertise ES256 only when enabled. | `for_DPoP/when_using_sender_bound_grants` |
 
