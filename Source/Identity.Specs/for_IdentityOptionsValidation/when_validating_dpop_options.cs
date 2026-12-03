@@ -27,6 +27,16 @@ public class when_validating_dpop_options : Specification
     }
 
     [Fact]
+    void should_accept_a_configured_exchange_client_as_required()
+    {
+        var options = Configurations.WithTokenExchange();
+        options.DPoP.Enabled = true;
+        options.DPoP.PublicTokenEndpoint = "https://identity.example/connect/token";
+        options.DPoP.RequiredClients.Add(options.TokenExchange.Clients[0].ClientId);
+        new IdentityOptionsValidation(new HostingEnvironment { EnvironmentName = "Development" }).Validate(null, options).Succeeded.ShouldBeTrue();
+    }
+
+    [Fact]
     void should_reject_unknown_required_clients()
     {
         var options = Configurations.TwoResourceServers();

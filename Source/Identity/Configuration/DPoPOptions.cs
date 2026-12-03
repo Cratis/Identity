@@ -12,7 +12,7 @@ public class DPoPOptions
     /// <summary>Gets or sets whether every client must use DPoP for new grants.</summary>
     public bool RequireForAllClients { get; set; }
 
-    /// <summary>Gets or sets the registered clients that must use DPoP.</summary>
+    /// <summary>Gets or sets the clients that must use DPoP. May list <c>cratis-cli</c> and configured token-exchange clients.</summary>
     public IList<string> RequiredClients { get; set; } = [];
 
     /// <summary>Gets or sets the exact public token endpoint, never inferred from request headers.</summary>

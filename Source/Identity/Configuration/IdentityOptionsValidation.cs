@@ -19,7 +19,7 @@ internal class IdentityOptionsValidation(IHostEnvironment environment) : IValida
         List<string> failures = [];
         ValidateHost(options, failures);
         ValidateResources(options, failures);
-        ValidateDPoP(options.DPoP, environment.IsDevelopment(), failures);
+        ValidateDPoP(options.DPoP, options.TokenExchange.Clients.Select(client => client.ClientId), environment.IsDevelopment(), failures);
         ValidateDeviceGrant(options.DeviceGrant, failures);
         failures.AddRange(DeviceClientOptionsValidation.Validate(options));
         failures.AddRange(TokenExchangeOptionsValidation.Validate(options, environment.IsDevelopment()));
@@ -69,7 +69,7 @@ internal class IdentityOptionsValidation(IHostEnvironment environment) : IValida
         }
     }
 
-    static void ValidateDPoP(DPoPOptions dpop, bool development, List<string> failures)
+    static void ValidateDPoP(DPoPOptions dpop, IEnumerable<string> exchangeClientIds, bool development, List<string> failures)
     {
         if (!dpop.Enabled) return;
         if (!ValidDPoPEndpoint(dpop.PublicTokenEndpoint, development))
@@ -77,7 +77,7 @@ internal class IdentityOptionsValidation(IHostEnvironment environment) : IValida
             failures.Add("Identity:DPoP requires an absolute public HTTPS token endpoint without user information, query or fragment (Development permits loopback HTTP).");
         }
 
-        if (dpop.RequiredClients.Any(client => client != Clients.ClientDescriptors.CratisCli))
+        if (dpop.RequiredClients.Except(exchangeClientIds.Prepend(Clients.ClientDescriptors.CratisCli), StringComparer.Ordinal).Any())
         {
             failures.Add("Identity:DPoP required clients must be registered token clients.");
         }

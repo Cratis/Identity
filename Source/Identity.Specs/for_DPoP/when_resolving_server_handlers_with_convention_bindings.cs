@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using OpenIddict.Server;
+using static OpenIddict.Server.OpenIddictServerEvents;
 
 namespace Cratis.Identity.for_DPoP;
 
@@ -36,11 +37,20 @@ public class when_resolving_server_handlers_with_convention_bindings : Specifica
         var handlers = services.GetRequiredService<IOptions<OpenIddictServerOptions>>().Value.Handlers;
 
         handlers.Count.ShouldBeGreaterThan(0);
-        handlers.Count(handler => handler.ServiceDescriptor.ServiceType.Namespace == typeof(DPoPAdmission).Namespace).ShouldEqual(enabled ? 4 : 0);
+        handlers.Count(handler => handler.ServiceDescriptor.ServiceType.Namespace == typeof(DPoPAdmission).Namespace).ShouldEqual(enabled ? 5 : 0);
         (services.GetService<DPoPAdmission>() is not null).ShouldEqual(enabled);
+        handlers.Contains(ValidateDPoPProof.ExchangeDescriptor).ShouldEqual(enabled);
         foreach (var handler in handlers)
         {
             services.GetRequiredService(handler.ServiceDescriptor.ServiceType).ShouldNotBeNull();
         }
+    }
+
+    [Fact]
+    void should_admit_exchange_proofs_during_token_request_validation_after_granted_scopes()
+    {
+        var descriptor = ValidateDPoPProof.ExchangeDescriptor;
+        descriptor.ContextType.ShouldEqual(typeof(ValidateTokenRequestContext));
+        descriptor.Order.ShouldBeGreaterThan(OpenIddictServerHandlers.Exchange.ValidateGrantedScopes.Descriptor.Order);
     }
 }

@@ -14,6 +14,7 @@ internal static class DPoPServerConfiguration
     {
         if (!enabled) return server;
         return server.AddEventHandler(ValidateDPoPProof.Descriptor)
+            .AddEventHandler(ValidateDPoPProof.ExchangeDescriptor)
             .AddEventHandler(AttachDPoPConfirmation.Descriptor)
             .AddEventHandler(ApplyDPoPTokenResponse.Descriptor)
             .AddEventHandler(AttachDPoPMetadata.Descriptor);
