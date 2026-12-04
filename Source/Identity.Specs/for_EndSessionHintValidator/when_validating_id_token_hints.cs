@@ -10,6 +10,7 @@ public class when_validating_id_token_hints : given.a_hint_validator
 {
     EndSessionHint _live;
     EndSessionHint _expired;
+    EndSessionHint _withPreEpochNotBefore;
     EndSessionHint _legacy;
     EndSessionHint _nonce;
     EndSessionHint _hash;
@@ -19,6 +20,7 @@ public class when_validating_id_token_hints : given.a_hint_validator
     {
         _live = await validator.Validate(Sign());
         _expired = await validator.Validate(Sign(_ => _["exp"] = time.Now.AddMinutes(-1).ToUnixTimeSeconds()));
+        _withPreEpochNotBefore = await validator.Validate(Sign(_ => _["nbf"] = -1));
         _legacy = await validator.Validate(Sign(_ => _.Remove("sid")));
         _nonce = await validator.Validate(Sign(_ =>
         {
@@ -39,6 +41,7 @@ public class when_validating_id_token_hints : given.a_hint_validator
 
     [Fact] void should_accept_a_live_realm_id_token() => _live.ShouldNotBeNull();
     [Fact] void should_accept_a_recently_expired_id_token() => _expired.ShouldNotBeNull();
+    [Fact] void should_accept_an_id_token_with_a_not_before_time_before_the_unix_epoch() => _withPreEpochNotBefore.ShouldNotBeNull();
     [Fact] void should_keep_the_relying_party() => _live.ClientId.ShouldEqual(ClientId);
     [Fact] void should_keep_the_subject() => _live.Subject.ShouldEqual(Subject);
     [Fact] void should_keep_the_browser_session_identifier() => _live.SessionId.ShouldEqual(SessionId);

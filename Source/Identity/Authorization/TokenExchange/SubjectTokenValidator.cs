@@ -73,7 +73,7 @@ internal class SubjectTokenValidator(IOptions<IdentityOptions> options, IExterna
 
     (ExternalIssuerOptions? Issuer, JsonWebToken? Token, SubjectTokenRefusal Refusal) Select(string rawToken, TokenExchangeClientOptions client)
     {
-        if (string.IsNullOrEmpty(rawToken) || rawToken.Length > MaximumTokenLength || !CanonicalCompactToken.IsCanonical(rawToken))
+        if (rawToken is not { Length: > 0 and <= MaximumTokenLength } || !CanonicalCompactToken.IsCanonicalSubjectToken(rawToken))
         {
             return (null, null, SubjectTokenRefusal.Malformed);
         }
@@ -115,7 +115,11 @@ internal class SubjectTokenValidator(IOptions<IdentityOptions> options, IExterna
             IssuerSigningKeys = signingKeys,
             ValidAlgorithms = [.. issuer.SigningAlgorithms],
             ValidTypes = _validTypes,
-            LifetimeValidator = (notBefore, expires, _, validation) => expires is not null && Utc(expires.Value) + validation.ClockSkew > time.GetUtcNow() && (notBefore is null || Utc(notBefore.Value) - validation.ClockSkew <= time.GetUtcNow())
+
+            // Compare offsets so clock skew never shifts a date outside the representable range.
+            LifetimeValidator = (notBefore, expires, _, validation) =>
+                expires is not null && time.GetUtcNow() - Utc(expires.Value) < validation.ClockSkew &&
+                (notBefore is null || Utc(notBefore.Value) - time.GetUtcNow() <= validation.ClockSkew)
         };
 
         try

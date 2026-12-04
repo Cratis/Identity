@@ -16,13 +16,23 @@ internal static class CanonicalCompactToken
 {
     const string Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
+    /// <summary>The last whole Unix second representable by <see cref="DateTimeOffset"/>: 9999-12-31T23:59:59Z.</summary>
+    const long MaximumSubjectTokenNumericDate = 253402300799;
+
     static readonly string[] _numericClaims = ["iat", "exp", "nbf"];
     static readonly string[] _stringClaims = ["iss", "sub", "jti"];
 
     /// <summary>Checks the token before any verification.</summary>
     /// <param name="rawToken">The raw compact serialization.</param>
     /// <returns>True when the token is in its one canonical form.</returns>
-    public static bool IsCanonical(string rawToken)
+    public static bool IsCanonical(string rawToken) => IsCanonical(rawToken, (long.MinValue, long.MaxValue));
+
+    /// <summary>Checks a subject token, requiring each present date claim to be a whole Unix second from 0 through year 9999.</summary>
+    /// <param name="rawToken">The raw compact serialization.</param>
+    /// <returns>True when the token is canonical and its date claims are within the supported range.</returns>
+    public static bool IsCanonicalSubjectToken(string rawToken) => IsCanonical(rawToken, (0, MaximumSubjectTokenNumericDate));
+
+    static bool IsCanonical(string rawToken, (long Minimum, long Maximum) numericDateRange)
     {
         var segments = rawToken.Split('.');
         if (segments.Length != 3 || segments[0].Length == 0 || segments[1].Length == 0)
@@ -40,7 +50,7 @@ internal static class CanonicalCompactToken
         }
 
         // The signature may be empty (the verifier refuses it) but never encoded two ways.
-        return TryDecode(segments[2], out _) && IsHeader(decoded[0]) && IsClaims(decoded[1]);
+        return TryDecode(segments[2], out _) && IsHeader(decoded[0]) && IsClaims(decoded[1], numericDateRange);
     }
 
     static bool TryDecode(string segment, out byte[] bytes)
@@ -64,11 +74,14 @@ internal static class CanonicalCompactToken
 
     static bool IsHeader(byte[] json) => TryParse(json, out var root) && !root.TryGetProperty("crit", out _);
 
-    static bool IsClaims(byte[] json) =>
+    static bool IsClaims(byte[] json, (long Minimum, long Maximum) numericDateRange) =>
         TryParse(json, out var root) &&
         _stringClaims.All(_ => !root.TryGetProperty(_, out var value) || value.ValueKind == JsonValueKind.String) &&
-        _numericClaims.All(_ => !root.TryGetProperty(_, out var value) || (value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var number))) &&
+        _numericClaims.All(_ => !root.TryGetProperty(_, out var value) || IsNumericDateInRange(value, numericDateRange)) &&
         (!root.TryGetProperty("aud", out var audience) || IsAudience(audience));
+
+    static bool IsNumericDateInRange(JsonElement value, (long Minimum, long Maximum) range) =>
+        value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var number) && number >= range.Minimum && number <= range.Maximum;
 
     static bool IsAudience(JsonElement audience) =>
         audience.ValueKind == JsonValueKind.String ||
