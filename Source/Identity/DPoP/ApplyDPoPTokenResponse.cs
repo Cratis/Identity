@@ -1,12 +1,14 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using OpenIddict.Abstractions;
 using OpenIddict.Server;
+using static OpenIddict.Abstractions.OpenIddictConstants;
 using static OpenIddict.Server.OpenIddictServerEvents;
 
 namespace Cratis.Identity.DPoP;
 
-/// <summary>Overrides only the successful response scheme, not the JWT token type.</summary>
+/// <summary>Advertises DPoP only when the access token was bound.</summary>
 /// <param name="binding">The admitted binding.</param>
 internal sealed class ApplyDPoPTokenResponse(DPoPBinding binding) : IOpenIddictServerHandler<ApplyTokenResponseContext>
 {
@@ -19,7 +21,21 @@ internal sealed class ApplyDPoPTokenResponse(DPoPBinding binding) : IOpenIddictS
     /// <inheritdoc/>
     public ValueTask HandleAsync(ApplyTokenResponseContext context)
     {
-        if (binding.Jkt is not null && string.IsNullOrEmpty(context.Response.Error) && !string.IsNullOrEmpty(context.Response.AccessToken)) context.Response.TokenType = "DPoP";
+        var response = context.Response;
+        if (binding.Jkt is null || !string.IsNullOrEmpty(response.Error) || string.IsNullOrEmpty(response.AccessToken))
+        {
+            return ValueTask.CompletedTask;
+        }
+
+        if (binding.ConfirmationAttached)
+        {
+            response.TokenType = "DPoP";
+        }
+        else
+        {
+            context.Response = new OpenIddictResponse { Error = Errors.ServerError };
+        }
+
         return ValueTask.CompletedTask;
     }
 }

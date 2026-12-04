@@ -65,11 +65,13 @@ descriptor|Cratis.Identity.ConsentFlow.IRevocationFence|Scoped|Cratis.Identity.C
 descriptor|Cratis.Identity.DPoP.ApplyDPoPTokenResponse|Scoped|Cratis.Identity.DPoP.ApplyDPoPTokenResponse
 descriptor|Cratis.Identity.DPoP.AttachDPoPConfirmation|Scoped|Cratis.Identity.DPoP.AttachDPoPConfirmation
 descriptor|Cratis.Identity.DPoP.AttachDPoPMetadata|Singleton|Cratis.Identity.DPoP.AttachDPoPMetadata
+descriptor|Cratis.Identity.DPoP.AttachExchangeDPoPConfirmation|Scoped|Cratis.Identity.DPoP.AttachExchangeDPoPConfirmation
 descriptor|Cratis.Identity.DPoP.DPoPAdmission|Scoped|Cratis.Identity.DPoP.DPoPAdmission
 descriptor|Cratis.Identity.DPoP.DPoPBinding|Scoped|Cratis.Identity.DPoP.DPoPBinding
 descriptor|Cratis.Identity.DPoP.DPoPNonce|Singleton|Cratis.Identity.DPoP.DPoPNonce
 descriptor|Cratis.Identity.DPoP.DPoPProofValidator|Singleton|Cratis.Identity.DPoP.DPoPProofValidator
 descriptor|Cratis.Identity.DPoP.IDPoPReplayStore|Singleton|Cratis.Identity.DPoP.Operational.MongoDPoPReplayStore
+descriptor|Cratis.Identity.DPoP.ValidateDPoPProof|Scoped|Cratis.Identity.DPoP.ValidateDPoPProof
 descriptor|Cratis.Identity.DPoP.ValidateDPoPProof|Scoped|Cratis.Identity.DPoP.ValidateDPoPProof
 descriptor|Cratis.Identity.Device.AttachDeviceAuthorization|Scoped|Cratis.Identity.Device.AttachDeviceAuthorization
 descriptor|Cratis.Identity.Device.BindDeviceAuthorization|Scoped|Cratis.Identity.Device.BindDeviceAuthorization
@@ -234,6 +236,8 @@ descriptor|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.A
 descriptor|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.AspNetCore.OpenIddictServerAspNetCoreOptions, OpenIddict.Server.AspNetCore, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
 descriptor|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.AspNetCore.OpenIddictServerAspNetCoreOptions, OpenIddict.Server.AspNetCore, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
 descriptor|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|OpenIddict.Server.AspNetCore.OpenIddictServerAspNetCoreConfiguration
+descriptor|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
+descriptor|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
 descriptor|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
 descriptor|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
 descriptor|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
@@ -823,6 +827,8 @@ repeated|Cratis.Identity.Authorization.RefuseIssuanceDuringRecovery|Scoped|Crati
 repeated|Cratis.Identity.Authorization.RefuseIssuanceDuringRecovery|Scoped|Cratis.Identity.Authorization.RefuseIssuanceDuringRecovery
 repeated|Cratis.Identity.Authorization.RejectFencedGrants|Scoped|Cratis.Identity.Authorization.RejectFencedGrants
 repeated|Cratis.Identity.Authorization.RejectFencedGrants|Scoped|Cratis.Identity.Authorization.RejectFencedGrants
+repeated|Cratis.Identity.DPoP.ValidateDPoPProof|Scoped|Cratis.Identity.DPoP.ValidateDPoPProof
+repeated|Cratis.Identity.DPoP.ValidateDPoPProof|Scoped|Cratis.Identity.DPoP.ValidateDPoPProof
 repeated|Cratis.Identity.Device.GuardDeviceIssuance|Scoped|Cratis.Identity.Device.GuardDeviceIssuance
 repeated|Cratis.Identity.Device.GuardDeviceIssuance|Scoped|Cratis.Identity.Device.GuardDeviceIssuance
 repeated|Microsoft.Extensions.Hosting.IHostedService|Singleton|Cratis.Arc.Chronicle.ReadModels.ProtectedReadModelKeyStartup
@@ -904,6 +910,8 @@ repeated|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.Ope
 repeated|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
 repeated|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
 repeated|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|OpenIddict.Server.AspNetCore.OpenIddictServerAspNetCoreConfiguration
+repeated|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
+repeated|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
 repeated|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
 repeated|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance
 repeated|Microsoft.Extensions.Options.IConfigureOptions`1[[OpenIddict.Server.OpenIddictServerOptions, OpenIddict.Server, Version=7.8.0.0, Culture=neutral, PublicKeyToken=35a561290d20de2f]]|Singleton|instance

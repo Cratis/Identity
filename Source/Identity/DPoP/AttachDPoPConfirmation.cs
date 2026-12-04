@@ -1,8 +1,6 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-using System.Text.Json;
-using OpenIddict.Abstractions;
 using OpenIddict.Server;
 using static OpenIddict.Server.OpenIddictServerEvents;
 
@@ -21,13 +19,7 @@ internal sealed class AttachDPoPConfirmation(DPoPBinding binding) : IOpenIddictS
     /// <inheritdoc/>
     public ValueTask HandleAsync(ProcessSignInContext context)
     {
-        if (context.AccessTokenPrincipal is { } principal)
-        {
-            // Never carry a previous cnf forward from an incoming principal.
-            principal.SetClaims("cnf", []);
-            if (binding.Jkt is { } jkt) principal.SetClaim("cnf", JsonSerializer.SerializeToElement(new { jkt }));
-        }
-
+        if (context.AccessTokenPrincipal is { } principal) binding.AttachConfirmation(principal);
         return ValueTask.CompletedTask;
     }
 }
