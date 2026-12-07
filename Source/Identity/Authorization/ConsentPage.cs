@@ -66,7 +66,7 @@ internal static class ConsentPage
         AppendTenants(html, consent);
 
         html.Append("<button class=\"identity-button identity-button-primary\" type=\"submit\" name=\"").Append(ConsentForm.Decision).Append("\" value=\"").Append(ConsentForm.Allow).Append("\">Allow</button>")
-            .Append("<button type=\"submit\" name=\"").Append(ConsentForm.Decision).Append("\" value=\"").Append(ConsentForm.Deny).Append("\" formnovalidate>Deny</button>")
+            .Append("<button class=\"identity-button\" type=\"submit\" name=\"").Append(ConsentForm.Decision).Append("\" value=\"").Append(ConsentForm.Deny).Append("\" formnovalidate>Deny</button>")
             .Append("</form>");
 
         return html.ToString();
