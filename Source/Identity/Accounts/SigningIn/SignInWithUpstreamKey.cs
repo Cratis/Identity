@@ -35,6 +35,7 @@ internal record SignInWithUpstreamKey(FactId OperationId)
     /// <param name="catchUp">The filtered projection progress fence.</param>
     /// <param name="timeProvider">The clock.</param>
     /// <returns>The guarded decision, or a refusal.</returns>
+    [Unprotected("The reservation and account views are read after the account guard is enrolled; the guard and the upstream key constraint decide.")]
     public async Task<Result<Decision, ValidationResult>> Provide(
         IVerifiedUpstreamSignIn verified,
         VerifiedKeyGate gate,
