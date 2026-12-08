@@ -29,6 +29,7 @@ internal record UnlinkUpstreamKey(LinkId LinkId)
     /// <param name="accounts">The passive account link-state reader.</param>
     /// <param name="time">The trusted clock.</param>
     /// <returns>The guarded owner decision and current time, or a refusal.</returns>
+    [Unprotected("Link state is read after the account guard is enrolled; the guard decides.")]
     public async Task<Result<Decision, ValidationResult>> Provide(ILinkCeremony ceremony, IDecisionReads decisions, AccountReader accounts, TimeProvider time)
     {
         var session = AccountSession.Verify(ceremony.Session, time);

@@ -30,6 +30,7 @@ internal record ConfirmLink(LinkProposalId ProposalId)
     /// <param name="options">The realm hold policy.</param>
     /// <param name="time">The trusted clock.</param>
     /// <returns>The guarded decision or a refusal.</returns>
+    [Unprotected("Link state and the reservation are read after the account guard is enrolled; the guard and the upstream key constraint decide.")]
     public async Task<Result<LinkConfirmation.Decision, ValidationResult>> Provide(ILinkCeremony ceremony, IDecisionReads decisions, AccountReader accounts, UpstreamLookups lookups, UpstreamKeyDigester digester, IOptions<IdentityOptions> options, TimeProvider time)
     {
         var session = AccountSession.Verify(ceremony.Session, time);

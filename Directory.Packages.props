@@ -11,15 +11,15 @@
     <!-- OpenIddict -->
     <PackageVersion Include="OpenIddict.AspNetCore" Version="7.9.0" />
     <PackageVersion Include="OpenIddict.MongoDb" Version="7.9.0" />
-    <!-- Keep the Chronicle family coherent until the core 19.182.0 package is published. -->
-    <PackageVersion Include="Cratis.Chronicle" Version="19.181.5" />
-    <PackageVersion Include="Cratis.Chronicle.AspNetCore" Version="19.181.5" />
-    <PackageVersion Include="Cratis.Chronicle.Testing" Version="19.181.5" />
-    <!-- Arc 23 changes security and contract semantics; retain the compatible 22.x family. -->
-    <PackageVersion Include="Cratis.Arc.Chronicle" Version="22.186.2" />
-    <PackageVersion Include="Cratis.Arc.Chronicle.Testing" Version="22.186.2" />
-    <PackageVersion Include="Cratis.Arc" Version="22.186.2" />
-    <PackageVersion Include="Cratis.Arc.ProxyGenerator.Build" Version="22.186.2" />
+    <!-- Keep the Chronicle family on one version. 19.212.18 and later reconnect without flooding the kernel after a lost session. -->
+    <PackageVersion Include="Cratis.Chronicle" Version="19.214.1" />
+    <PackageVersion Include="Cratis.Chronicle.AspNetCore" Version="19.214.1" />
+    <PackageVersion Include="Cratis.Chronicle.Testing" Version="19.214.1" />
+    <!-- Chronicle.Testing 19.214.1 needs Arc 25.5.0 or later, so the Arc family moves with the Chronicle family. -->
+    <PackageVersion Include="Cratis.Arc.Chronicle" Version="25.20.1" />
+    <PackageVersion Include="Cratis.Arc.Chronicle.Testing" Version="25.20.1" />
+    <PackageVersion Include="Cratis.Arc" Version="25.20.1" />
+    <PackageVersion Include="Cratis.Arc.ProxyGenerator.Build" Version="25.20.1" />
     <!-- MongoDB -->
     <PackageVersion Include="MongoDB.Driver" Version="3.14.1" />
     <!-- System -->

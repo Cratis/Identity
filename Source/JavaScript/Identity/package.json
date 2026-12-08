@@ -40,16 +40,16 @@
         "clean": "tsc -b --clean"
     },
     "devDependencies": {
-        "@cratis/arc": "22.186.2",
-        "@cratis/arc.react": "22.186.2",
-        "@cratis/fundamentals": "7.34.3",
+        "@cratis/arc": "25.20.1",
+        "@cratis/arc.react": "25.20.1",
+        "@cratis/fundamentals": "7.34.4",
         "@types/react": "19.3.0",
         "react": "19.3.1",
         "typescript": "6.0.3"
     },
     "peerDependencies": {
-        "@cratis/arc": "^22.155.0",
-        "@cratis/arc.react": "^22.155.0",
+        "@cratis/arc": "^25.20.1",
+        "@cratis/arc.react": "^25.20.1",
         "@cratis/fundamentals": "^7.27.0",
         "react": "^18.0.0 || ^19.0.0"
     }

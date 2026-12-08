@@ -38,9 +38,9 @@ not weaken either contract and is not permission to remove the assertion.
   then a real Chronicle kernel. It hosts Identity in-process; upstream sign-in and
   tenant callbacks are stubs, not live providers.
 - [`ChronicleKernel`](../../Source/Identity.Integration.Specs/given/ChronicleKernel.cs)
-  selects `IDENTITY_CHRONICLE_IMAGE`, defaulting to `cratis/chronicle:19.181.5-development`.
+  selects `IDENTITY_CHRONICLE_IMAGE`, defaulting to `cratis/chronicle:19.214.1-development`.
   [`Directory.Packages.props`](../../Directory.Packages.props) pins the Chronicle
-  client packages to `19.181.5`, Arc to `22.186.2` and OpenIddict to `7.9.0`.
+  client packages to `19.214.1`, Arc to `25.20.1` and OpenIddict to `7.9.0`.
   The default kernel image tag aligns with the Chronicle client package pin;
   `IDENTITY_CHRONICLE_IMAGE` can override it independently.
   The pin is a version-tag contract, not an image-digest guarantee. Changing a pin
