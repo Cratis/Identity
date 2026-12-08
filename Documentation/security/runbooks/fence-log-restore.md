@@ -14,7 +14,7 @@ The independent fence log is the one store that must survive the restore of both
 | `fence-custody` metadata document for a new realm, recorded `InstanceId` and `MinimumSequence` | operator, from independent evidence |
 | `RestoreId`, `RestoreKind`, `RestrictionsReestablished` declaration | operator, per restore |
 
-The log must run on a replica set with a different replica-set identity than the operational store. The host reads the identity with the `replSetGetConfig` command and refuses equal or unreadable identities. A second database, an alias or different connection text on the same deployment does not count as independent. The log is excluded from the operational and the Chronicle backup sets.
+The log must run on a replica set with a different replica-set identity than the operational store. The host reads the identity with the `replSetGetConfig` command and refuses equal or unreadable identities. It runs the command twice: once as the user in the operational connection string and once as the user in the fence-log connection string, so **both users** need a role that allows it. The built-in read-only `clusterMonitor` role on `admin` does; it grants no access to data. When one of them lacks it, `/readyz` stays at 503 with the health check `identity-restriction-recovery` reporting `Identity restriction recovery is unproven`, and the log shows a `MongoCommandException` whose text is withheld on purpose. The MongoDB server log names the cause: `not authorized on admin to execute command { replSetGetConfig: 1 }`. A second database, an alias or different connection text on the same deployment does not count as independent. The log is excluded from the operational and the Chronicle backup sets.
 
 ## Configuration
 
