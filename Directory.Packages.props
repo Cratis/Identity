@@ -20,6 +20,8 @@
     <PackageVersion Include="Cratis.Arc.Chronicle.Testing" Version="25.20.1" />
     <PackageVersion Include="Cratis.Arc" Version="25.20.1" />
     <PackageVersion Include="Cratis.Arc.ProxyGenerator.Build" Version="25.20.1" />
+    <!-- Contracts only, for the optional Box Office tenant source of access control. Never a Showrunner runtime package. -->
+    <PackageVersion Include="Cratis.Showrunner.BoxOffice.Contracts" Version="3.8.0" />
     <!-- MongoDB -->
     <PackageVersion Include="MongoDB.Driver" Version="3.14.1" />
     <!-- System -->
