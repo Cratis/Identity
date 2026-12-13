@@ -15,6 +15,9 @@ builder.Services.AddAccessControlAuthoring(options =>
 {
     // The stores whose outbox publishes AccessControlDeclared.
     options.DeclarationStores.Add("Studio");
+
+    // The environment whose declaration counts; Production by default.
+    options.Environment = "Production";
 });
 ```
 
@@ -25,6 +28,14 @@ declarations are recorded there.
 The outbox reactor publishes every decision to the outbox of the operator's store, in the default namespace, under the product
 id, addressed to the product (the `audience` tag). It is one reactor for every decision, so decisions are published in the
 order they were taken, and every publication carries an idempotency key, so a redelivery publishes nothing twice.
+
+## Environments
+
+A product reports what it declares per environment, and the latest declaration of every environment is kept. The one of the
+configured environment counts: `AccessControlAuthoringOptions.Environment` (default `Production`), or the product's entry in
+`AccessControlAuthoringOptions.Environments` when it runs in another environment. The guards (undeclared and operator-only roles,
+carried roles), the effective roles, `DeclaredRoles`, `DeclaredOperations` and `UndeclaredAssignments` use that declaration.
+`DeclaredRoles` and `DeclaredOperations` take an optional `environment` to read another environment's declaration.
 
 ## Policies
 
@@ -75,15 +86,15 @@ A decision about a tenant the product does not have is refused. `IKnownTenants` 
 | `RemoveGroup` | `Product`, `Tenant`, `Group` |
 | `AddMemberToGroup`, `RemoveMemberFromGroup` | `Product`, `Tenant`, `Group`, `Member` |
 | `AssignRoleToGroup`, `WithdrawRoleFromGroup` | `Product`, `Tenant`, `Group`, `Role` |
-| `AssignRoleToSystem`, `WithdrawRoleFromSystem` | `Product`, `Client` (empty: every machine caller), `Role` |
+| `AssignRoleToSystem`, `WithdrawRoleFromSystem` | `Product`, `Client` (empty, `ClientId.NotSet`: every machine caller), `Role` |
 
 | Query | Returns |
 |---|---|
 | `MembersOf(product, tenant)` | Members with their assigned and effective roles and groups |
 | `GroupsOf(product, tenant)` | Groups with their members and roles |
 | `SystemsOf(product)` | Roles of machine callers, by client |
-| `DeclaredRoles(product)` | The declared roles, then Cratis Identity's own |
-| `DeclaredOperations(product)` | What the product's operations require |
+| `DeclaredRoles(product, environment?)` | The declared roles, then Cratis Identity's own |
+| `DeclaredOperations(product, environment?)` | What the product's operations require |
 | `UndeclaredAssignments(product)` | Assigned roles the product does not declare |
 | `AccessHistory(product, tenant)` | The decisions about the tenant, newest first |
 | `KnownTenants(product)` | The tenants `IKnownTenants` lists |

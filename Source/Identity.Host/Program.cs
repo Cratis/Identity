@@ -27,11 +27,17 @@ builder.AddCratisIdentity();
 // Access control (Documentation/access-control): the role authority AuthProxy calls for the configured products, and the
 // standalone operator shell at /access/ for products that no other operator (such as Cratis Direct) operates.
 builder.Services.AddCratisIdentityAccessControl(builder.Configuration);
-builder.Services.AddAccessControlAuthoring(authoring => authoring.DeclarationStores = [.. builder.Configuration
-    .GetSection("Identity:AccessControl:Products").GetChildren()
-    .Select(product => product["EventStore"])
-    .Where(store => !string.IsNullOrWhiteSpace(store))
-    .Select(store => store!)]);
+var accessControlProducts = builder.Configuration.GetSection("Identity:AccessControl:Products").GetChildren()
+    .Select(product => product.Get<AccessControlProductOptions>() ?? new())
+    .ToArray();
+builder.Services.AddAccessControlAuthoring(authoring =>
+{
+    authoring.DeclarationStores = [.. accessControlProducts.Select(product => product.EventStore).Where(store => !string.IsNullOrWhiteSpace(store))];
+    foreach (var product in accessControlProducts.Where(product => product.Product != Guid.Empty))
+    {
+        authoring.Environments[product.Product] = product.EnvironmentOrDefault();
+    }
+});
 
 // The operators configured in Identity:AccessControl:Operators decide about every tenant and the machine callers.
 var accessControl = builder.Configuration.GetSection(AccessControlOptions.Section).Get<AccessControlOptions>() ?? new();

@@ -51,6 +51,10 @@ Entra groups) but had no place to take product roles from.
 - A decision about a tenant the product does not have is refused where the operator types it (known tenants) and skipped where
   the product receives it.
 - A role that is assigned but not declared is kept and never effective; it is listed so it can be withdrawn or declared.
+- Declarations are per environment. The operator and the product's Identity each count the latest declaration of one configured
+  environment (`Production` by default); other environments' declarations are kept and can be queried.
+- The system level is the empty client id (`ClientId.NotSet`): `RoleAssignedToSystem` and `RoleWithdrawnFromSystem` carry a
+  non-nullable `Client`.
 - The public events are outside the Identity event catalogue ([events §1.1](../specs/identity-events-v1.md)); their own schema
   snapshot guards them.
 - See [access control](../access-control/README.md) for the packages, configuration and endpoint.

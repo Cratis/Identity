@@ -23,7 +23,7 @@ public class a_registered_tenant : Specification
     /// </summary>
     protected IEnumerable<object> Decisions => _recorded.Select(recorded => DecisionEvents.PublicOf(recorded)!);
 
-    void Establish() => _access = ProductAccess.Empty(Examples.Product) with { Environment = "Production", DeclaredRoles = Examples.Declared };
+    void Establish() => _access = ProductAccess.Empty(Examples.Product).Declaring(new AccessControlDeclared("Production", Examples.Declared, []));
 
     /// <summary>
     /// Registers the tenant with the role its creator holds.

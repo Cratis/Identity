@@ -17,7 +17,7 @@ app.MapCratisIdentityAccessControl();
   "Identity": {
     "AccessControl": {
       "Products": {
-        "studio": { "Product": "8d6f4b0e-0000-0000-0000-000000000001", "EventStore": "Studio", "OperatorStores": [ "Direct" ] }
+        "studio": { "Product": "8d6f4b0e-0000-0000-0000-000000000001", "EventStore": "Studio", "OperatorStores": [ "Direct" ], "Environment": "Production" }
       }
     }
   }

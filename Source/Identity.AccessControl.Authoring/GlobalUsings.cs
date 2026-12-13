@@ -12,4 +12,5 @@ global using Cratis.Identity.AccessControl.Authoring.Tenancy;
 global using Cratis.Identity.AccessControl.Contracts;
 global using FluentValidation;
 global using Microsoft.AspNetCore.Authorization;
+global using Microsoft.Extensions.Options;
 global using AccessDecision = Cratis.Monads.Result<System.Collections.Generic.IEnumerable<object>, Cratis.Arc.Validation.ValidationResult>;

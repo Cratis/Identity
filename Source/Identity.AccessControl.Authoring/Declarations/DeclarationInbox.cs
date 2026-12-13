@@ -9,7 +9,6 @@ using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
 using Cratis.Chronicle.EventStoreSubscriptions;
 using Cratis.Chronicle.Reactors;
-using Microsoft.Extensions.Options;
 
 namespace Cratis.Identity.AccessControl.Authoring.Declarations;
 

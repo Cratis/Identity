@@ -10,7 +10,7 @@ public class and_the_product_has_not_declared_yet : given.an_access_administrato
 {
     void Establish()
     {
-        _access = _access with { Environment = string.Empty, DeclaredRoles = [] };
+        _access = _access with { Declarations = [] };
     }
 
     void Because() => _result = AccessDecisions.AssignRoleToMember(_access, _caller, Examples.Acme, Examples.Grace, "Ghost");

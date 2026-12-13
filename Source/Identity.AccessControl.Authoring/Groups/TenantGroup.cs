@@ -31,7 +31,7 @@ public record TenantGroup(GroupId Group, GroupName Name, IEnumerable<Member> Mem
             return [];
         }
 
-        var access = await ProductAccessReader.Read(readModels, product);
+        var access = await ProductAccessReader.Read(readModels, product, ProductAccess.DefaultEnvironment);
         return
         [
             .. access.Groups

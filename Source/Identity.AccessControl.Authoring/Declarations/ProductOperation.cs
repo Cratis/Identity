@@ -18,15 +18,17 @@ namespace Cratis.Identity.AccessControl.Authoring.Declarations;
 public record ProductOperation(string Kind, string Name, IEnumerable<RoleName> Roles, IEnumerable<string> Policies, IEnumerable<string> Scopes, bool AllowsAnonymous)
 {
     /// <summary>
-    /// Gets the operations a product declares.
+    /// Gets the operations a product declares in the environment configured for it, unless another environment is asked for.
     /// </summary>
     /// <param name="product">The product.</param>
+    /// <param name="environment">The environment to read the declaration of; the configured one when not given.</param>
     /// <param name="readModels">The <see cref="IReadModels"/> of the operator's namespace.</param>
+    /// <param name="options">The authoring options.</param>
     /// <returns>The operations, by kind and name.</returns>
     [Authorize(Policy = AccessControlPolicies.Read)]
-    public static async Task<IEnumerable<ProductOperation>> DeclaredOperations(AccessControlProductId product, IReadModels readModels)
+    public static async Task<IEnumerable<ProductOperation>> DeclaredOperations(AccessControlProductId product, string? environment, IReadModels readModels, IOptions<AccessControlAuthoringOptions> options)
     {
-        var access = await ProductAccessReader.Read(readModels, product);
+        var access = await ProductAccessReader.Read(readModels, product, string.IsNullOrWhiteSpace(environment) ? options.Value.EnvironmentOf(product) : environment);
         return
         [
             .. access.DeclaredOperations

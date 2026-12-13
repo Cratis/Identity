@@ -5,7 +5,6 @@ using Cratis.Chronicle;
 using Cratis.Identity.AccessControl.Authoring.Declarations;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 namespace Cratis.Identity.AccessControl.Authoring;
 

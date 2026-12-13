@@ -85,5 +85,9 @@ outbox and appends only when the new one differs. A restart, a second instance o
 nothing; two instances starting together report once. A product that declares no roles and has no authorized operations reports
 nothing until it does.
 
+The operator and the product's Cratis Identity each count the declaration of one environment, `Production` by default (see
+[Host the operator side](operator-hosting.md#environments) and [Configure a product](product-configuration.md#environments)).
+Declarations from other environments are kept but do not decide which roles exist.
+
 Starting the host never waits for the report. When Chronicle cannot be reached, the service logs a warning and tries again every
 `RetryInterval` until the declaration is reported or found reported already.

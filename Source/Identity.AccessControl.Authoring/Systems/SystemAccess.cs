@@ -22,7 +22,7 @@ public record SystemAccess(ClientId Client, IEnumerable<RoleName> Roles)
     [Authorize(Policy = AccessControlPolicies.Operate)]
     public static async Task<IEnumerable<SystemAccess>> SystemsOf(AccessControlProductId product, IReadModels readModels)
     {
-        var access = await ProductAccessReader.Read(readModels, product);
+        var access = await ProductAccessReader.Read(readModels, product, ProductAccess.DefaultEnvironment);
         return
         [
             .. access.SystemRoles

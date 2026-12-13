@@ -29,7 +29,7 @@ public interface IAccessControlRecords
     Task<MachineAccess> Machines(AccessControlProductOptions product, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Reads the roles the product declares: the latest declaration in its outbox.
+    /// Reads the roles the product declares: the latest declaration of its configured environment in its outbox.
     /// </summary>
     /// <param name="product">The product.</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/>.</param>

@@ -11,7 +11,7 @@ namespace Cratis.Identity.AccessControl.Authority;
 
 /// <summary>
 /// Represents an implementation of <see cref="IAccessControlRecords"/> that reads the decisions recorded in a product's
-/// event store and folds them, and reads the latest declaration from the product's outbox.
+/// event store and folds them, and reads the latest declaration of the product's environment from its outbox.
 /// </summary>
 /// <remarks>
 /// The decisions are read on every call, so a recorded decision takes effect on the next request. The declaration is kept
@@ -56,10 +56,19 @@ public class AccessControlRecords(IChronicleClient client, IOptionsMonitor<Acces
 
         var store = await Store(product, EventStoreNamespaceName.Default, cancellationToken);
         var declarations = await Decisions(store, store.GetEventSequence(EventSequenceId.Outbox), product, [typeof(AccessControlDeclared)]);
-        var roles = declarations.OfType<AccessControlDeclared>().LastOrDefault()?.Roles ?? [];
+        var roles = LatestIn(declarations, product.EnvironmentOrDefault())?.Roles ?? [];
         _declarations[product.Product] = (now, roles);
         return roles;
     }
+
+    /// <summary>
+    /// Gets the latest declaration a product reported from an environment.
+    /// </summary>
+    /// <param name="declarations">The declarations, in the order they were reported.</param>
+    /// <param name="environment">The environment.</param>
+    /// <returns>The latest declaration of the environment, or <see langword="null"/>.</returns>
+    internal static AccessControlDeclared? LatestIn(IEnumerable<object> declarations, string environment) =>
+        declarations.OfType<AccessControlDeclared>().LastOrDefault(declaration => string.Equals(declaration.Environment, environment, StringComparison.Ordinal));
 
     static string Product(AccessControlProductOptions product) => product.Product.ToString("D");
 

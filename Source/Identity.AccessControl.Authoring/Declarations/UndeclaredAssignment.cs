@@ -19,17 +19,18 @@ namespace Cratis.Identity.AccessControl.Authoring.Declarations;
 public record UndeclaredAssignment(TenantId Tenant, string Holder, Member? Member, GroupId? Group, ClientId? Client, RoleName Role)
 {
     /// <summary>
-    /// Gets the roles assigned for a product that it does not declare. Nothing is listed before the product declared.
+    /// Gets the roles assigned for a product that it does not declare. Nothing is listed before the product declared in the environment configured for it.
     /// </summary>
     /// <param name="product">The product.</param>
     /// <param name="readModels">The <see cref="IReadModels"/> of the operator's namespace.</param>
     /// <param name="caller">Who reads; the operator sees every tenant and the machine callers, anyone else the tenant of the request.</param>
+    /// <param name="options">The authoring options: which environment's declaration counts.</param>
     /// <returns>The undeclared assignments.</returns>
     [Authorize(Policy = AccessControlPolicies.Read)]
-    public static async Task<IEnumerable<UndeclaredAssignment>> UndeclaredAssignments(AccessControlProductId product, IReadModels readModels, IAccessControlCaller caller)
+    public static async Task<IEnumerable<UndeclaredAssignment>> UndeclaredAssignments(AccessControlProductId product, IReadModels readModels, IAccessControlCaller caller, IOptions<AccessControlAuthoringOptions> options)
     {
         var current = await caller.Current();
-        var all = global::Cratis.Identity.AccessControl.Authoring.Declarations.UndeclaredAssignments.Of(await ProductAccessReader.Read(readModels, product));
+        var all = global::Cratis.Identity.AccessControl.Authoring.Declarations.UndeclaredAssignments.Of(await ProductAccessReader.Read(readModels, product, options.Value.EnvironmentOf(product)));
         return current.IsOperator ? all : [.. all.Where(assignment => assignment.Holder != "system" && AccessDecisions.MayRead(current, assignment.Tenant))];
     }
 }

@@ -7,6 +7,7 @@ using Cratis.Chronicle.Events;
 using Cratis.Chronicle.EventSequences;
 using Cratis.Chronicle.Reactors;
 using Cratis.Chronicle.ReadModels;
+using Cratis.Identity.AccessControl.Authoring;
 using Cratis.Identity.AccessControl.Authoring.Access;
 using Cratis.Showrunner.BoxOffice.Contracts.Tenants;
 using Microsoft.Extensions.Logging;
@@ -26,11 +27,13 @@ namespace Cratis.Identity.AccessControl.BoxOffice;
 /// <param name="client">The Chronicle client.</param>
 /// <param name="chronicle">The Chronicle client options, which name the operator's store.</param>
 /// <param name="options">The Box Office tenant source options.</param>
+/// <param name="authoring">The authoring options: which environment's declaration says what the creator's role carries.</param>
 /// <param name="logger">The logger.</param>
 public partial class CreatorBootstrapReactor(
     IChronicleClient client,
     IOptions<ChronicleClientOptions> chronicle,
     IOptions<AccessControlBoxOfficeOptions> options,
+    IOptions<AccessControlAuthoringOptions> authoring,
     ILogger<CreatorBootstrapReactor> logger)
 {
     readonly HashSet<string> _observed = [];
@@ -86,7 +89,7 @@ public partial class CreatorBootstrapReactor(
 
         var eventStore = await client.GetEventStore(chronicle.Value.EventStore, EventStoreNamespaceName.Default);
         var key = new EventSourceId(product.ToString("D"));
-        var access = await eventStore.ReadModels.GetInstanceById<ProductAccess?>(new ReadModelKey(key.Value)) ?? ProductAccess.Empty(product);
+        var access = ProductAccessReader.Of(await eventStore.ReadModels.GetInstanceById<ProductAccess?>(new ReadModelKey(key.Value)), product, authoring.Value);
         var index = 0;
         foreach (var decision in CreatorBootstrap.Decide(access, registered, context.Occurred))
         {

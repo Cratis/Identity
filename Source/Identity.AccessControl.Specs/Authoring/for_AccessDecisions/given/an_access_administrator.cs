@@ -34,7 +34,7 @@ public class an_access_administrator : Specification
 
     void Establish()
     {
-        _access = ProductAccess.Empty(Examples.Product) with { Environment = "Production", DeclaredRoles = Examples.Declared };
+        _access = ProductAccess.Empty(Examples.Product).Declaring(new AccessControlDeclared("Production", Examples.Declared, []));
         _caller = new Caller(Examples.Ada, new Decider(Examples.Ada.Subject, "Ada", null), false, Examples.Acme, Examples.Monday);
         Seed(new RoleAssignedToMember(Examples.Acme, Examples.Ada, Examples.Administrator, Examples.Monday.AddDays(-1), Examples.Operator));
     }

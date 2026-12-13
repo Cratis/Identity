@@ -22,7 +22,30 @@ public class AccessControlAuthoringOptions
     public IList<string> DeclarationStores { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the environment whose declaration counts: a product reports what it declares per environment, and the
+    /// declared roles, the declared operations, the undeclared assignments and the guards use the latest declaration of this
+    /// environment. The declarations of other environments are kept and can be queried. Defaults to
+    /// <see cref="Access.ProductAccess.DefaultEnvironment"/>.
+    /// </summary>
+    public string Environment { get; set; } = Access.ProductAccess.DefaultEnvironment;
+
+    /// <summary>
+    /// Gets or sets, for each product that runs in another environment than <see cref="Environment"/>, the environment whose
+    /// declaration counts for it.
+    /// </summary>
+    public IDictionary<Guid, string> Environments { get; set; } = new Dictionary<Guid, string>();
+
+    /// <summary>
     /// Gets or sets how often the background work makes sure the subscriptions and observers are in place.
     /// </summary>
     public TimeSpan PollingInterval { get; set; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>
+    /// Gets the environment whose declaration counts for a product.
+    /// </summary>
+    /// <param name="product">The product.</param>
+    /// <returns>The environment configured for the product, otherwise <see cref="Environment"/>.</returns>
+    public string EnvironmentOf(AccessControlProductId product) =>
+        Environments.TryGetValue(product.Value, out var environment) && !string.IsNullOrWhiteSpace(environment) ? environment
+            : string.IsNullOrWhiteSpace(Environment) ? Access.ProductAccess.DefaultEnvironment : Environment;
 }

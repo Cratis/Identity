@@ -15,6 +15,11 @@ public class AccessControlProductOptions
     public const string DefaultOperatorStore = "Direct";
 
     /// <summary>
+    /// The environment whose declaration counts when none is configured.
+    /// </summary>
+    public const string DefaultEnvironment = "Production";
+
+    /// <summary>
     /// Gets or sets the identifier of the product: the one the operator uses for it.
     /// </summary>
     public Guid Product { get; set; }
@@ -32,9 +37,21 @@ public class AccessControlProductOptions
     public IList<string> OperatorStores { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the environment whose declaration counts. A product reports what it declares per environment; the latest
+    /// declaration of this environment restricts the effective roles. Defaults to <see cref="DefaultEnvironment"/>.
+    /// </summary>
+    public string Environment { get; set; } = DefaultEnvironment;
+
+    /// <summary>
     /// Gets or sets the Identity resource the product's tokens are for; optional.
     /// </summary>
     public string? Audience { get; set; }
+
+    /// <summary>
+    /// Gets the environment whose declaration counts.
+    /// </summary>
+    /// <returns>The configured environment, or <see cref="DefaultEnvironment"/>.</returns>
+    public string EnvironmentOrDefault() => string.IsNullOrWhiteSpace(Environment) ? DefaultEnvironment : Environment;
 
     /// <summary>
     /// Gets the operator stores to subscribe to.

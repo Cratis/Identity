@@ -23,7 +23,8 @@ public record RemoveMemberFromGroup(AccessControlProductId Product, TenantId Ten
     /// </summary>
     /// <param name="access">What is held for the product, read fresh from the event log.</param>
     /// <param name="caller">Who decides.</param>
+    /// <param name="options">The authoring options: which environment's declaration counts.</param>
     /// <returns>The decision.</returns>
-    public async Task<AccessDecision> Handle(ProductAccess? access, IAccessControlCaller caller) =>
-        AccessDecisions.RemoveMemberFromGroup(access ?? ProductAccess.Empty(Product), await caller.Current(), Tenant, Group, Member);
+    public async Task<AccessDecision> Handle(ProductAccess? access, IAccessControlCaller caller, IOptions<AccessControlAuthoringOptions> options) =>
+        AccessDecisions.RemoveMemberFromGroup(ProductAccessReader.Of(access, Product, options.Value), await caller.Current(), Tenant, Group, Member);
 }

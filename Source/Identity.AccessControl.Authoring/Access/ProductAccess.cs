@@ -14,14 +14,15 @@ namespace Cratis.Identity.AccessControl.Authoring.Access;
 /// nothing, so the commands do not decide twice.
 /// </para>
 /// <para>
-/// The declaration is the latest <see cref="AccessControlDeclared"/> the product reported. Until it reports, it declares
-/// nothing.
+/// A product reports what it declares per environment. The latest <see cref="AccessControlDeclared"/> of each environment
+/// is kept, and the one of <see cref="Environment"/> counts: the declared roles, the declared operations and the guards
+/// use it. Until the product reports from that environment, it declares nothing there. Select the environment with
+/// <see cref="In"/>.
 /// </para>
 /// </remarks>
 /// <param name="Product">The product.</param>
-/// <param name="Environment">The environment the latest declaration came from; empty before the product declared.</param>
-/// <param name="DeclaredRoles">The roles the product declares.</param>
-/// <param name="DeclaredOperations">The operations the product declares.</param>
+/// <param name="Environment">The environment whose declaration counts.</param>
+/// <param name="Declarations">The latest declaration of each environment the product reported from.</param>
 /// <param name="MemberRoles">The roles members hold directly.</param>
 /// <param name="Groups">The groups that exist.</param>
 /// <param name="GroupMembers">The members of the groups.</param>
@@ -30,8 +31,7 @@ namespace Cratis.Identity.AccessControl.Authoring.Access;
 public record ProductAccess(
     AccessControlProductId Product,
     string Environment,
-    IEnumerable<DeclaredRole> DeclaredRoles,
-    IEnumerable<DeclaredOperation> DeclaredOperations,
+    IEnumerable<ProductDeclaration> Declarations,
     IEnumerable<MemberRole> MemberRoles,
     IEnumerable<AccessGroup> Groups,
     IEnumerable<GroupMember> GroupMembers,
@@ -39,16 +39,44 @@ public record ProductAccess(
     IEnumerable<SystemRole> SystemRoles)
 {
     /// <summary>
-    /// Gets whether the product has declared what roles it has.
+    /// The environment whose declaration counts when none is configured.
     /// </summary>
-    public bool HasDeclared => !string.IsNullOrEmpty(Environment) || DeclaredRoles.Any();
+    public const string DefaultEnvironment = "Production";
 
     /// <summary>
-    /// Gets an empty <see cref="ProductAccess"/> for a product: nothing declared, nothing decided.
+    /// Gets the latest declaration of <see cref="Environment"/>, if the product reported from it.
+    /// </summary>
+    public ProductDeclaration? Declaration => Declarations.FirstOrDefault(declaration => string.Equals(declaration.Environment, Environment, StringComparison.Ordinal));
+
+    /// <summary>
+    /// Gets whether the product has declared what roles it has in <see cref="Environment"/>.
+    /// </summary>
+    public bool HasDeclared => Declaration is not null;
+
+    /// <summary>
+    /// Gets the roles the product declares in <see cref="Environment"/>.
+    /// </summary>
+    public IEnumerable<DeclaredRole> DeclaredRoles => Declaration?.Roles ?? [];
+
+    /// <summary>
+    /// Gets the operations the product declares in <see cref="Environment"/>.
+    /// </summary>
+    public IEnumerable<DeclaredOperation> DeclaredOperations => Declaration?.Operations ?? [];
+
+    /// <summary>
+    /// Gets an empty <see cref="ProductAccess"/> for a product: nothing declared, nothing decided, with the declaration of
+    /// <see cref="DefaultEnvironment"/> counting.
     /// </summary>
     /// <param name="product">The product.</param>
     /// <returns>The empty access.</returns>
-    public static ProductAccess Empty(AccessControlProductId product) => new(product, string.Empty, [], [], [], [], [], [], []);
+    public static ProductAccess Empty(AccessControlProductId product) => new(product, DefaultEnvironment, [], [], [], [], [], []);
+
+    /// <summary>
+    /// Gets the access of a product with the declaration of an environment counting.
+    /// </summary>
+    /// <param name="environment">The environment; <see cref="DefaultEnvironment"/> when empty.</param>
+    /// <returns>The access, with <see cref="Environment"/> selected.</returns>
+    public ProductAccess In(string? environment) => this with { Environment = string.IsNullOrWhiteSpace(environment) ? DefaultEnvironment : environment };
 
     /// <summary>
     /// Gets the declared role with a name, if the product declares it.
@@ -129,14 +157,28 @@ public record ProductAccess(
         MembersOf(tenant).Count(member => EffectiveFor(tenant, member).Contains(new RoleName(AccessControlRoles.AccessAdministrator)));
 
     /// <summary>
-    /// Records the latest declaration of the product.
+    /// Records the latest declaration of the product in the environment it reported from, keeping the other environments'.
     /// </summary>
     /// <param name="event">The event.</param>
     /// <param name="current">The current state.</param>
     /// <param name="context">The event context.</param>
     /// <returns>The next state.</returns>
     public static ProductAccess Reduce(AccessControlDeclaredReceived @event, ProductAccess? current, EventContext context) =>
-        StateOf(current, context) with { Environment = @event.Declaration.Environment, DeclaredRoles = [.. @event.Declaration.Roles], DeclaredOperations = [.. @event.Declaration.Operations] };
+        StateOf(current, context).Declaring(@event.Declaration);
+
+    /// <summary>
+    /// Records a declaration as the latest of its environment.
+    /// </summary>
+    /// <param name="declaration">The declaration the product reported.</param>
+    /// <returns>The next state.</returns>
+    public ProductAccess Declaring(AccessControlDeclared declaration) => this with
+    {
+        Declarations =
+        [
+            .. Declarations.Where(held => !string.Equals(held.Environment, declaration.Environment, StringComparison.Ordinal)),
+            new ProductDeclaration(declaration.Environment, [.. declaration.Roles], [.. declaration.Operations])
+        ]
+    };
 
     /// <summary>
     /// Holds a role for a member.
