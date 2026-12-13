@@ -1,0 +1,29 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+namespace Cratis.Identity.AccessControl.Authoring.Groups;
+
+/// <summary>
+/// Withdraws a role from a group of a tenant. Withdrawing a role the group does not hold records nothing; withdrawing what
+/// keeps the last access administrator of the tenant is refused.
+/// </summary>
+/// <param name="Product">The product.</param>
+/// <param name="Tenant">The tenant.</param>
+/// <param name="Group">The group.</param>
+/// <param name="Role">The role.</param>
+[Command]
+[Authorize(Policy = AccessControlPolicies.Manage)]
+public record WithdrawRoleFromGroup(AccessControlProductId Product, TenantId Tenant, GroupId Group, RoleName Role) : ITenantDecisionCommand
+{
+    /// <inheritdoc/>
+    public EventSourceId GetEventSourceId() => new(Product.Value.ToString());
+
+    /// <summary>
+    /// Handles the command.
+    /// </summary>
+    /// <param name="access">What is held for the product, read fresh from the event log.</param>
+    /// <param name="caller">Who decides.</param>
+    /// <returns>The decision.</returns>
+    public async Task<AccessDecision> Handle(ProductAccess? access, IAccessControlCaller caller) =>
+        AccessDecisions.WithdrawRoleFromGroup(access ?? ProductAccess.Empty(Product), await caller.Current(), Tenant, Group, Role);
+}
