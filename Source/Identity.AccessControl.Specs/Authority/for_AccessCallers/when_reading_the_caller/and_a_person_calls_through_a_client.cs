@@ -20,7 +20,7 @@ public class and_a_person_calls_through_a_client : Specification
             [AccessCallers.TenantHeader] = Examples.Acme.Value
         });
 
-    [Fact] void should_be_a_person() => _caller!.IsMachine.ShouldBeFalse();
+    [Fact] void should_be_a_person() => _caller.IsMachine.ShouldBeFalse();
 
-    [Fact] void should_be_the_member() => _caller!.Member.ShouldEqual(Examples.Ada);
+    [Fact] void should_be_the_member() => _caller.Member.ShouldEqual(Examples.Ada);
 }

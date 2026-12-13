@@ -20,7 +20,7 @@ public class an_access_administrator : Specification
     /// <summary>
     /// Gets the public decisions the decision records, or nothing when it is refused.
     /// </summary>
-    protected IReadOnlyList<object> Recorded => _result.TryGetResult(out var facts) ? [.. facts.Select(fact => DecisionEvents.PublicOf(fact)!)] : [];
+    protected IReadOnlyList<object> Recorded => _result.TryGetResult(out var facts) ? [.. facts.Select(DecisionEvents.PublicOf)] : [];
 
     /// <summary>
     /// Gets the reason the decision is refused, or an empty string when it is not.

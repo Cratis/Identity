@@ -46,16 +46,16 @@ public class and_comparing_the_snapshot : Specification
             .OrderBy(type => type.FullName, StringComparer.Ordinal)
             .ToDictionary(
                 type => $"{type.GetEventType().Id.Value}:{type.GetEventType().Generation.Value}",
-                type => JsonNode.Parse(generator.Generate(type).ToJson())!,
+                type => JsonNode.Parse(generator.Generate(type).ToJson()),
                 StringComparer.Ordinal);
 
         Assert.NotEmpty(schemas);
         var existing = File.Exists(path)
-            ? JsonSerializer.Deserialize<Dictionary<string, JsonNode>>(File.ReadAllText(path))!
+            ? JsonSerializer.Deserialize<Dictionary<string, JsonNode>>(File.ReadAllText(path))
             : new Dictionary<string, JsonNode>(StringComparer.Ordinal);
         var releasedPath = Path.Combine(directory.FullName, ReleasedName);
         Assert.True(File.Exists(releasedPath), $"Missing released-generation marker: {releasedPath}");
-        var released = JsonSerializer.Deserialize<string[]>(File.ReadAllText(releasedPath))!;
+        var released = JsonSerializer.Deserialize<string[]>(File.ReadAllText(releasedPath));
         var missingReleased = released.Where(key => !existing.ContainsKey(key) || !schemas.ContainsKey(key)).ToArray();
         Assert.True(missingReleased.Length == 0, $"Released event generations must remain in both the snapshot and code: {string.Join(", ", missingReleased)}.");
         var changedReleased = released.Where(key => existing.ContainsKey(key) && schemas.ContainsKey(key) && !JsonNode.DeepEquals(existing[key], schemas[key])).ToArray();
