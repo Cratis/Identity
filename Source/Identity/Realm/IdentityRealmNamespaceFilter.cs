@@ -23,7 +23,7 @@ internal sealed partial class IdentityRealmNamespaceFilter(ILogger<IdentityRealm
             ? new QueryResult { CorrelationId = context.CorrelationId, ExceptionMessages = [new IdentityRealmNamespaceMismatch().Message] }
             : QueryResult.Success(context.CorrelationId));
 
-    static bool IsIdentity(string? name) => name?.StartsWith("Cratis.Identity.", StringComparison.Ordinal) == true;
+    static bool IsIdentity(string? name) => IdentityRealmNamespaces.IsRealm(name);
 
     [LoggerMessage(LogLevel.Error, "Identity operation refused outside the realm namespace")]
     static partial void RefusedRealmNamespace(ILogger logger);

@@ -43,7 +43,7 @@ internal sealed class IdentityRealmMiddleware
     public async Task InvokeAsync(HttpContext context)
     {
         var type = context.GetEndpoint()?.Metadata.GetMetadata<EndpointMetadata>()?.RequestBodyType;
-        var identity = type?.Namespace?.StartsWith("Cratis.Identity.", StringComparison.Ordinal) == true || IsIdentityPath(context.Request.Path);
+        var identity = IdentityRealmNamespaces.IsRealm(type?.Namespace) || IsIdentityPath(context.Request.Path);
         if (!identity)
         {
             await _next(context);
