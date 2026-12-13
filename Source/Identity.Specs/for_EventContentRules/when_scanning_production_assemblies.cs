@@ -29,6 +29,14 @@ public class when_scanning_production_assemblies : Specification
     }
 
     [Fact]
+    public void should_neither_require_nor_scan_a_project_excluded_from_the_catalogue()
+    {
+        using var output = new StringWriter();
+        CheckRunner.Run([.. _production, Assembly.Load("Cratis.Identity.AccessControl"), Assembly.Load("Cratis.Identity.AccessControl.Contracts")], _solution, output).ShouldEqual(0);
+        output.ToString().Contains("; 0 violations", StringComparison.Ordinal).ShouldBeTrue();
+    }
+
+    [Fact]
     public void should_fail_when_the_hosted_server_is_not_scanned()
     {
         using var output = new StringWriter();

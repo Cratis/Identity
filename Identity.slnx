@@ -1,5 +1,10 @@
 <Solution>
   <Folder Name="/Source/">
+    <Project Path="Source/Identity.AccessControl.Authoring/Identity.AccessControl.Authoring.csproj" />
+    <Project Path="Source/Identity.AccessControl.BoxOffice/Identity.AccessControl.BoxOffice.csproj" />
+    <Project Path="Source/Identity.AccessControl.Contracts/Identity.AccessControl.Contracts.csproj" />
+    <Project Path="Source/Identity.AccessControl.Specs/Identity.AccessControl.Specs.csproj" />
+    <Project Path="Source/Identity.AccessControl/Identity.AccessControl.csproj" />
     <Project Path="Source/Identity.CratisId/Identity.CratisId.csproj" />
     <Project Path="Source/Identity.Contracts/Identity.Contracts.csproj" />
     <Project Path="Source/Identity.Contracts.Check/Identity.Contracts.Check.csproj" />

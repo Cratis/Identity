@@ -17,7 +17,8 @@ internal static class CheckRunner
     /// <returns>Zero for complete, valid schemas; one for violations.</returns>
     internal static int Run(IEnumerable<Assembly> assemblies, string solution, TextWriter output)
     {
-        var inputs = assemblies.ToArray();
+        var excluded = ProductionAssemblyGuard.ExcludedAssemblies(solution);
+        var inputs = assemblies.Where(assembly => !excluded.Contains(assembly.GetName().Name ?? string.Empty)).ToArray();
         var coverage = ProductionAssemblyGuard.Check(solution, inputs);
         foreach (var diagnostic in coverage) output.WriteLine(diagnostic);
         return coverage.Count == 0 ? Run(ReflectionShapeBuilder.Discover(inputs), output) : 1;

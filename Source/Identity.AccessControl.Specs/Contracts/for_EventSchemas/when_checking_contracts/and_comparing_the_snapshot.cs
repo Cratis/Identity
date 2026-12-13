@@ -1,0 +1,75 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Cratis.Chronicle.Compliance;
+using Cratis.Chronicle.Compliance.GDPR;
+using Cratis.Chronicle.Events;
+using Cratis.Chronicle.Schemas;
+using Cratis.Serialization;
+using Cratis.Types;
+
+namespace Cratis.Identity.AccessControl.Contracts.for_EventSchemas.when_checking_contracts;
+
+public class and_comparing_the_snapshot : Specification
+{
+    const string ProjectFolder = "Identity.AccessControl.Contracts";
+    const string ProjectFile = "Identity.AccessControl.Contracts.csproj";
+    const string SnapshotName = "EventSchemas.snapshot.json";
+    const string ReleasedName = "ReleasedEventSchemas.json";
+    const string UpdateVariable = "ACCESSCONTROL_UPDATE_EVENT_SCHEMA_SNAPSHOT";
+    static readonly JsonSerializerOptions _snapshotOptions = new() { WriteIndented = true };
+
+    [Fact]
+    void should_preserve_every_existing_generation()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, ProjectFolder, ProjectFile)))
+        {
+            directory = directory.Parent;
+        }
+
+        Assert.NotNull(directory);
+        directory = new DirectoryInfo(Path.Combine(directory.FullName, ProjectFolder));
+        var path = Path.Combine(directory.FullName, SnapshotName);
+        var pii = new PIIMetadataProvider();
+        var generator = new JsonSchemaGenerator(
+            new ComplianceMetadataResolver(
+                new KnownInstancesOf<ICanProvideComplianceMetadataForType>(pii),
+                new KnownInstancesOf<ICanProvideComplianceMetadataForProperty>(pii)),
+            new CamelCaseNamingPolicy(),
+            Substitute.For<IDerivedTypes>());
+
+        var schemas = typeof(RoleAssignedToMember).Assembly.GetTypes()
+            .Where(type => Attribute.IsDefined(type, typeof(EventTypeAttribute)))
+            .OrderBy(type => type.FullName, StringComparer.Ordinal)
+            .ToDictionary(
+                type => $"{type.GetEventType().Id.Value}:{type.GetEventType().Generation.Value}",
+                type => JsonNode.Parse(generator.Generate(type).ToJson())!,
+                StringComparer.Ordinal);
+
+        Assert.NotEmpty(schemas);
+        var existing = File.Exists(path)
+            ? JsonSerializer.Deserialize<Dictionary<string, JsonNode>>(File.ReadAllText(path))!
+            : new Dictionary<string, JsonNode>(StringComparer.Ordinal);
+        var releasedPath = Path.Combine(directory.FullName, ReleasedName);
+        Assert.True(File.Exists(releasedPath), $"Missing released-generation marker: {releasedPath}");
+        var released = JsonSerializer.Deserialize<string[]>(File.ReadAllText(releasedPath))!;
+        var missingReleased = released.Where(key => !existing.ContainsKey(key) || !schemas.ContainsKey(key)).ToArray();
+        Assert.True(missingReleased.Length == 0, $"Released event generations must remain in both the snapshot and code: {string.Join(", ", missingReleased)}.");
+        var changedReleased = released.Where(key => existing.ContainsKey(key) && schemas.ContainsKey(key) && !JsonNode.DeepEquals(existing[key], schemas[key])).ToArray();
+        Assert.True(changedReleased.Length == 0, $"Released event schemas changed: {string.Join(", ", changedReleased)}. Add a generation and a migration; never overwrite a released snapshot.");
+
+        if (Environment.GetEnvironmentVariable(UpdateVariable) == "1")
+        {
+            File.WriteAllText(path, JsonSerializer.Serialize(schemas, _snapshotOptions) + "\n");
+            return;
+        }
+
+        var outOfDate = existing.Keys.Union(schemas.Keys).Where(key =>
+            !existing.TryGetValue(key, out var previous) || !schemas.TryGetValue(key, out var current) ||
+            !JsonNode.DeepEquals(previous, current)).ToArray();
+        Assert.True(outOfDate.Length == 0, $"Event schema snapshot needs updating for: {string.Join(", ", outOfDate)}. Run {UpdateVariable}=1 with this specification, then commit the snapshot.");
+    }
+}
