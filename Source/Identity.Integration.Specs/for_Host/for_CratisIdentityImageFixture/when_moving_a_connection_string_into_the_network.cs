@@ -4,7 +4,7 @@
 using Cratis.Identity.Integration.for_Host.given;
 using MongoDB.Driver;
 
-namespace Cratis.Identity.Integration.for_Host.for_CratisIdImageFixture;
+namespace Cratis.Identity.Integration.for_Host.for_CratisIdentityImageFixture;
 
 public class when_moving_a_connection_string_into_the_network : Specification
 {
@@ -20,7 +20,7 @@ public class when_moving_a_connection_string_into_the_network : Specification
         DirectConnection = false
     }.ToMongoUrl().Url;
 
-    void Because() => _result = new MongoUrl(CratisIdImageFixture.InNetwork(_connectionString, "network-mongo"));
+    void Because() => _result = new MongoUrl(CratisIdentityImageFixture.InNetwork(_connectionString, "network-mongo"));
 
     [Fact] void should_preserve_the_username() => _result.Username.ShouldEqual("synthetic-user");
     [Fact] void should_preserve_the_password() => _result.Password.ShouldEqual("synthetic-password");

@@ -12,11 +12,11 @@ using Testcontainers.MongoDb;
 namespace Cratis.Identity.Integration.for_Host.given;
 
 /// <summary>
-/// Provisions everything a hosted-shared Cratis ID image needs to start: an operational MongoDB replica set, a separate
+/// Provisions everything a hosted-shared Cratis Identity image needs to start: an operational MongoDB replica set, a separate
 /// fence-log MongoDB, a Chronicle kernel, and a mounted secret store. Every key and secret is generated at run time and
 /// never leaves the temporary directory or the container environment.
 /// </summary>
-public sealed class CratisIdImageFixture : IAsyncDisposable
+public sealed class CratisIdentityImageFixture : IAsyncDisposable
 {
     const string MongoImage = "mongo:8.0.14";
     const string OperationalAlias = "operational-mongo";
@@ -34,8 +34,8 @@ public sealed class CratisIdImageFixture : IAsyncDisposable
     readonly SecretStoreDirectory _secrets = new();
     IContainer? _image;
 
-    /// <summary>Initializes a new instance of the <see cref="CratisIdImageFixture"/> class.</summary>
-    public CratisIdImageFixture()
+    /// <summary>Initializes a new instance of the <see cref="CratisIdentityImageFixture"/> class.</summary>
+    public CratisIdentityImageFixture()
     {
         _operational = new MongoDbBuilder(MongoImage).WithReplicaSet().WithNetwork(_network).WithNetworkAliases(OperationalAlias).Build();
         _fence = new MongoDbBuilder(MongoImage).WithReplicaSet().WithNetwork(_network).WithNetworkAliases(FenceAlias).Build();
@@ -72,7 +72,7 @@ public sealed class CratisIdImageFixture : IAsyncDisposable
         _secrets.WriteKey("encryption", "a", DateTimeOffset.UtcNow.AddHours(-2));
         _secrets.WriteDataProtectionKey();
 
-        var builder = new ContainerBuilder(CratisIdImage.Name)
+        var builder = new ContainerBuilder(CratisIdentityImage.Name)
             .WithNetwork(_network)
             .WithResourceMapping(DirectoryPath.Of(_secrets.Path), DirectoryPath.Of("/secrets"))
             .WithPortBinding(ImagePort, true)

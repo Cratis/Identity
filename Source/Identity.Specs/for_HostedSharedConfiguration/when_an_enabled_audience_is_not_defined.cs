@@ -15,7 +15,7 @@ public class when_an_enabled_audience_is_not_defined : Specification
 
     void Because()
     {
-        var configuration = new ConfigurationBuilder().SetBasePath(AppContext.BaseDirectory).AddJsonFile("CratisId.appsettings.json")
+        var configuration = new ConfigurationBuilder().SetBasePath(AppContext.BaseDirectory).AddJsonFile("Server.appsettings.json")
             .AddInMemoryCollection(new Dictionary<string, string?> { ["Identity:Hosting:EnabledAudiences:0"] = "typo-mcp" }).Build();
         var options = new IdentityOptions();
         configuration.GetSection("Identity").Bind(options);

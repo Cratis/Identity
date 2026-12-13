@@ -9,18 +9,18 @@ namespace Cratis.Identity.Integration.for_Host;
 /// <summary>
 /// CI-only container smoke: the image must refuse to start without its required configuration, and must not echo secrets while refusing.
 /// </summary>
-public class when_starting_the_cratis_id_image_without_configuration
+public class when_starting_the_cratis_identity_image_without_configuration
 {
     const string SensitiveValue = "synthetic-sensitive-value-for-smoke";
 
     /// <summary>Gets a value indicating whether CI explicitly opted into the container smoke.</summary>
-    public static bool ImageSmokeEnabled => CratisIdImage.SmokeEnabled;
+    public static bool ImageSmokeEnabled => CratisIdentityImage.SmokeEnabled;
 
-    [Fact(SkipUnless = nameof(ImageSmokeEnabled), Skip = "Container smoke is opt-in: set CI=true and CRATIS_ID_IMAGE_SMOKE_ENABLED=true with the image loaded locally.")]
+    [Fact(SkipUnless = nameof(ImageSmokeEnabled), Skip = "Container smoke is opt-in: set CI=true and CRATIS_IDENTITY_IMAGE_SMOKE_ENABLED=true with the image loaded locally.")]
     public async Task should_exit_non_zero_without_echoing_supplied_secrets()
     {
         var start = new ProcessStartInfo("docker") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var argument in new[] { "run", "--rm", "-e", "ASPNETCORE_ENVIRONMENT=Production", "-e", "Identity__GitHub__ClientSecret", "-e", "Identity__MongoDB__ConnectionString", CratisIdImage.Name })
+        foreach (var argument in new[] { "run", "--rm", "-e", "ASPNETCORE_ENVIRONMENT=Production", "-e", "Identity__GitHub__ClientSecret", "-e", "Identity__MongoDB__ConnectionString", CratisIdentityImage.Name })
         {
             start.ArgumentList.Add(argument);
         }

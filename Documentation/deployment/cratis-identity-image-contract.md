@@ -1,12 +1,12 @@
 ---
-title: Cratis ID image contract
-description: Configure the hosted-shared Cratis ID image, its storage and ingress boundaries, and its staging and production prerequisites.
+title: Cratis Identity image contract
+description: Configure the hosted-shared Cratis Identity image, its storage and ingress boundaries, and its staging and production prerequisites.
 ---
 
 <!-- Copyright (c) Cratis. All rights reserved. -->
 <!-- Licensed under the MIT license. See LICENSE file in the project root for full license information. -->
 
-Cratis ID is the hosted-shared Identity server for the products realm. `Source/Identity.CratisId` builds `Cratis.Id.Host.dll`; `Identity.Host` remains the development/reference host. This contract gives infrastructure owners the image, configuration and readiness boundary, not deployment manifests or permission to issue production credentials.
+The Cratis Identity server is the hosted-shared Identity server for the products realm. `Source/Identity.Server` builds `Cratis.Identity.Server.dll`; `Identity.Host` remains the development/reference host. This contract gives infrastructure owners the image, configuration and readiness boundary, not deployment manifests or permission to issue production credentials.
 
 The **same image serves staging and production**. Run both with `ASPNETCORE_ENVIRONMENT=Production`, distinct issuer origins, realm keys, accounts and stores. Do not use Development to bypass startup requirements in staging. The single `Identity:Hosting:Preset` is `hosted-shared`; per-application and self-hosted presets are deferred.
 
@@ -17,10 +17,15 @@ The image is published to Docker Hub as `cratis/identity` (`docker.io/cratis/ide
 Build the hosted image from the repository root:
 
 ```bash
-docker build -f Docker/Dockerfile --target cratis-id --build-arg HOST=Identity.CratisId -t cratis-id:local .
+docker build -f Docker/Dockerfile --target cratis-identity --build-arg HOST=Identity.Server -t cratis-identity:local .
 ```
 
-Both arguments matter: `HOST` selects the project to publish; `--target cratis-id` selects its entrypoint. Without them, the final `reference` target and `Identity.Host` project preserve local compose behavior.
+Both arguments matter: `HOST` selects the project to publish; `--target cratis-identity` selects its entrypoint. Without them, the final `reference` target and `Identity.Host` project preserve local compose behavior.
+
+> **Renamed.** The Dockerfile target was `cratis-id`, the build argument `HOST=Identity.CratisId` and the entrypoint
+> `Cratis.Id.Host.dll`. They are now `cratis-identity`, `HOST=Identity.Server` and `Cratis.Identity.Server.dll`. The container
+> smoke's opt-in variables moved from `CRATIS_ID_IMAGE_SMOKE_*` to `CRATIS_IDENTITY_IMAGE_SMOKE_*`. Update scripts that build the
+> image themselves. The published image is still `docker.io/cratis/identity`, and its configuration is unchanged.
 
 The runtime is .NET 11 ASP.NET Core, chiseled and non-root, listening on HTTP port `8080`. It has no shell or package manager and contains no realm keys, upstream credentials or provisioned databases. Mount secrets read-only with permissions readable by the image's non-root user. No Docker socket, privileged mode or container-managed MongoDB/Chronicle is part of the server contract.
 
@@ -59,7 +64,7 @@ The Chronicle client connects with TLS and client credentials in the connection 
 
 With `skipTlsValidation=false` the client validates the chain against the .NET default (operating-system) trust store. The client has no option for a custom CA file; the only other accepted case is a server certificate whose hash matches a configured client certificate, which is not a CA-trust mechanism. To trust a private CA with validation on, Linux .NET honors `SSL_CERT_FILE` or `SSL_CERT_DIR` (OpenSSL store): mount the internal CA PEM read-only and set the variable. Such a variable replaces the default roots for the whole process, so the bundle must also contain every public root the process needs, or use a hashed `SSL_CERT_DIR` that adds the CA. **Not verified in the image; prove it with a staging connect smoke.**
 
-Recommendation: in staging, the default is acceptable only while network policy restricts Chronicle ingress to the Cratis ID pods on its port; record it as an accepted risk. In production use `?skipTlsValidation=false` plus the CA bundle. The connection string is a secret: show only redacted templates and keep it in the secret mechanism.
+Recommendation: in staging, the default is acceptable only while network policy restricts Chronicle ingress to the Cratis Identity pods on its port; record it as an accepted risk. In production use `?skipTlsValidation=false` plus the CA bundle. The connection string is a secret: show only redacted templates and keep it in the secret mechanism.
 
 ### Indexed collections
 
@@ -164,7 +169,7 @@ Client and scope materialization reads configuration at each startup. The config
 | `/healthz` | Process liveness, independent of recovery readiness. | Liveness; do not restart a live process merely because reconciliation is incomplete. |
 | `/readyz` | Only the registered `identity-restriction-recovery` health check: HTTP 503 while the recovery barrier is closed or no matching check is registered, HTTP 200 after recovery is proven. | Readiness; do not route issuance traffic while unhealthy. |
 
-The Cratis ID host explicitly maps `/healthz` and `/readyz`; `MapCratisIdentity()` owns neither probe nor a root banner. The host calls `UseCratisIdentity()` for routing, realm scope, security headers and authentication, and opts in to the antiforgery-protected `/logout` form with `MapSignOut = true`. A configured `Identity:Endpoints:RoutePrefix` moves protocol and sign-out routes, not these probes, discovery/JWKS or `/signin-github`.
+The Cratis Identity server explicitly maps `/healthz` and `/readyz`; `MapCratisIdentity()` owns neither probe nor a root banner. The host calls `UseCratisIdentity()` for routing, realm scope, security headers and authentication, and opts in to the antiforgery-protected `/logout` form with `MapSignOut = true`. A configured `Identity:Endpoints:RoutePrefix` moves protocol and sign-out routes, not these probes, discovery/JWKS or `/signin-github`.
 
 Readiness is a protocol barrier, not a claim that production approval or D13 evidence exists. A healthy process can still deny individual operations. Offline access tokens remain bounded by their lifetime and verifier policy; closing readiness does not instantly revoke already issued JWTs.
 
@@ -191,18 +196,18 @@ Before a staging login/consent/token exercise, provision the issuer DNS/TLS and 
 
 ### Image smoke
 
-The integration project includes a container smoke, opt-in with `CI=true` and `CRATIS_ID_IMAGE_SMOKE_ENABLED=true`; without both it is skipped, so normal and local runs stay green. It needs a local Docker daemon and the image already loaded as `CRATIS_ID_IMAGE_SMOKE_IMAGE` (default `cratis-id:ci`). The `smoke` job in the image workflow runs it for every pull request and main push after `build` succeeds: it rebuilds the `cratis-id` image with `load: true` (no registry sign-in, no push, `contents: read` only) and runs the two specs below.
+The integration project includes a container smoke, opt-in with `CI=true` and `CRATIS_IDENTITY_IMAGE_SMOKE_ENABLED=true`; without both it is skipped, so normal and local runs stay green. It needs a local Docker daemon and the image already loaded as `CRATIS_IDENTITY_IMAGE_SMOKE_IMAGE` (default `cratis-identity:ci`). The `smoke` job in the image workflow runs it for every pull request and main push after `build` succeeds: it rebuilds the `cratis-identity` image with `load: true` (no registry sign-in, no push, `contents: read` only) and runs the two specs below.
 
-- `when_starting_the_cratis_id_image` provisions throwaway infrastructure on a private Docker network: an operational MongoDB replica set, a separate fence-log MongoDB with an empty custody document, a pinned Chronicle development kernel and a read-only secret-store mount with freshly generated realm keys and Data Protection key. All settings are injected as environment variables with run-time generated secrets and nothing is committed. It asserts `/healthz` and `/readyz` both return 200.
-- `when_starting_the_cratis_id_image_without_configuration` runs the image with no required settings except secret-bearing ones and asserts it exits non-zero without echoing the supplied secret or a connection string.
+- `when_starting_the_cratis_identity_image` provisions throwaway infrastructure on a private Docker network: an operational MongoDB replica set, a separate fence-log MongoDB with an empty custody document, a pinned Chronicle development kernel and a read-only secret-store mount with freshly generated realm keys and Data Protection key. All settings are injected as environment variables with run-time generated secrets and nothing is committed. It asserts `/healthz` and `/readyz` both return 200.
+- `when_starting_the_cratis_identity_image_without_configuration` runs the image with no required settings except secret-bearing ones and asserts it exits non-zero without echoing the supplied secret or a connection string.
 
 To run it locally, on a machine with Docker:
 
 ```bash
-docker build -f Docker/Dockerfile --target cratis-id --build-arg HOST=Identity.CratisId -t cratis-id:ci .
-CI=true CRATIS_ID_IMAGE_SMOKE_ENABLED=true ./Source/Identity.Integration.Specs/bin/Release/net11.0/Cratis.Identity.Integration.Specs \
-  -class Cratis.Identity.Integration.for_Host.when_starting_the_cratis_id_image \
-  -class Cratis.Identity.Integration.for_Host.when_starting_the_cratis_id_image_without_configuration
+docker build -f Docker/Dockerfile --target cratis-identity --build-arg HOST=Identity.Server -t cratis-identity:ci .
+CI=true CRATIS_IDENTITY_IMAGE_SMOKE_ENABLED=true ./Source/Identity.Integration.Specs/bin/Release/net11.0/Cratis.Identity.Integration.Specs \
+  -class Cratis.Identity.Integration.for_Host.when_starting_the_cratis_identity_image \
+  -class Cratis.Identity.Integration.for_Host.when_starting_the_cratis_identity_image_without_configuration
 ```
 
 Set `IDENTITY_CHRONICLE_IMAGE` to override the pinned Chronicle image. The smoke proves the image starts, reconciles and answers its probes against real stores; it does not prove GitHub sign-in, since the upstream credentials are placeholders.

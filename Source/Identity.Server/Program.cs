@@ -19,7 +19,7 @@ try
 }
 catch (OptionsValidationException exception)
 {
-    await Console.Error.WriteLineAsync("CratisId hosted-shared configuration is incomplete:");
+    await Console.Error.WriteLineAsync("Cratis Identity hosted-shared configuration is incomplete:");
     foreach (var failure in exception.Failures)
     {
         await Console.Error.WriteLineAsync($"- {failure}");

@@ -24,7 +24,7 @@ because its method name is not repeated here.
 | Security | Identity's authorization, isolation, credential lifecycle, privacy or fail-closed policy, including the configuration that enables it. |
 | Migration | Existing stores, revision changes, schema baselines and recovery state remain safe to open or upgrade. |
 | Pinned-version | Behavior with the dependencies in `Directory.Packages.props` and the images selected by the fixtures. A candidate dependency run is separate evidence, not proof for the pin. |
-| Deploy image | The built `cratis-id` Docker target starts, becomes ready and refuses unsafe configuration. |
+| Deploy image | The built `cratis-identity` Docker target starts, becomes ready and refuses unsafe configuration. |
 | Platform behavior (Arc/Chronicle) | A potentially upstream-owned primitive, such as keyed append, concurrency or projection progress. **Candidate** means keep it until a specific upstream repository/path and assertion prove equivalent coverage. |
 
 Multiple classifications are intentional. A security assertion can also expose a
@@ -49,9 +49,9 @@ not weaken either contract and is not permission to remove the assertion.
   that real-store boundary with their own profiles and collections. The outage
   collection deliberately interrupts it. Grant-fence and legacy-store scenarios
   also exercise MongoDB directly; they are not Arc/Chronicle re-tests.
-- [`CratisIdImageFixture`](../../Source/Identity.Integration.Specs/for_Host/given/CratisIdImageFixture.cs)
+- [`CratisIdentityImageFixture`](../../Source/Identity.Integration.Specs/for_Host/given/CratisIdentityImageFixture.cs)
   exercises the locally built image, separately from the in-process host. Its
-  facts require `CI=true` and `CRATIS_ID_IMAGE_SMOKE_ENABLED=true`.
+  facts require `CI=true` and `CRATIS_IDENTITY_IMAGE_SMOKE_ENABLED=true`.
 - `Identity.Specs` does not start Testcontainers or a real kernel. The conformance
   catalog checks below are container-free, but remain in the integration assembly
   and its existing CI lane. This inventory does not move or duplicate them.
@@ -219,8 +219,8 @@ HTTP status assertion. For parameterized methods it includes every data row.
 | Suite / scenario | Assertion scope | Specific protection |
 | --- | --- | --- |
 | `for_Host/when_starting_the_host` | All | Health returns `ok`; `nosniff` and frame denial remain installed. |
-| `for_Host/when_starting_the_cratis_id_image` | `should_serve_liveness_and_reconciled_readiness` (all contained assertions) | **Deploy image**: real built image serves liveness and reconciled readiness. |
-| `for_Host/when_starting_the_cratis_id_image_without_configuration` | `should_exit_non_zero_without_echoing_supplied_secrets` (all contained assertions) | **Deploy image; security**: incomplete configuration exits nonzero and logs do not echo supplied synthetic secret material. |
+| `for_Host/when_starting_the_cratis_identity_image` | `should_serve_liveness_and_reconciled_readiness` (all contained assertions) | **Deploy image**: real built image serves liveness and reconciled readiness. |
+| `for_Host/when_starting_the_cratis_identity_image_without_configuration` | `should_exit_non_zero_without_echoing_supplied_secrets` (all contained assertions) | **Deploy image; security**: incomplete configuration exits nonzero and logs do not echo supplied synthetic secret material. |
 | `for_LegacyAccountStoreGuard/when_a_legacy_account_exists` | All | No startup or mutation without acknowledgement; explicit operator confirmation permits startup. |
 | `for_LegacyAccountStoreGuard/when_no_legacy_account_exists` | All | Absent collection remains absent; empty collection permits startup. |
 | `for_LegacyAccountStoreGuard/when_the_store_is_unreachable` | All | Startup fails within probe bounds. |
@@ -277,7 +277,7 @@ label-only contract lanes and no added per-push heavy jobs.
 | --- | --- | --- |
 | [`build.yml`](../../.github/workflows/build.yml), `build` | Release solution build; Identity unit specs; integration executable with `-notrait "Category=Conformance"`; Node artifact/baseline specs; committed vector checks | Existing main pushes; reusable PR call selected by the `build` path set below; nightly at **05:23 UTC**. The existing Chronicle-down release-gate step also explicitly selects `for_Revocation.when_chronicle_is_unavailable`; that repetition is unchanged. |
 | `build.yml`, `Protocol conformance (RFCs)` step | Integration executable with `-trait "Category=Conformance"` after non-conformance specs | Same events; a separate selection within the build job, not the full assembly repeated. Includes class/requirement traits across suites, not just `for_Conformance`. |
-| [`image.yml`](../../.github/workflows/image.yml) | Build `cratis-id`; smoke selects exactly `when_starting_the_cratis_id_image` and `when_starting_the_cratis_id_image_without_configuration`, with image opt-in enabled | Existing main pushes; reusable PR call selected by the `image` path set; nightly at **06:43 UTC**. Image is loaded locally, never published by this workflow. |
+| [`image.yml`](../../.github/workflows/image.yml) | Build `cratis-identity`; smoke selects exactly `when_starting_the_cratis_identity_image` and `when_starting_the_cratis_identity_image_without_configuration`, with image opt-in enabled | Existing main pushes; reusable PR call selected by the `image` path set; nightly at **06:43 UTC**. Image is loaded locally, never published by this workflow. |
 | [`runner-guard.yml`](../../.github/workflows/runner-guard.yml) | Workflow runner placement and upload retention checks, **not** container/kernel assertions | Workflow changes through existing PR filter; dispatch; existing nightly **04:17 UTC**. |
 | [`authorization-vectors.yml`](../../.github/workflows/authorization-vectors.yml) | Deterministic archive, vector baseline immutability, checksum and reviewed artifact packaging, **not** container/kernel assertions | Intentionally manual dispatch. The automatic build already runs its Node specs and baseline/vector checks. Packaging is not a missing integration lane. |
 | [`openiddict-compat.yml`](../../.github/workflows/openiddict-compat.yml) | Disposable candidate OpenIddict build, unit specs and `Category=Conformance` | Intentionally manual dispatch. It tests the configured/latest stable candidate without changing the committed pin; the pinned contracts run automatically in `build.yml`. Do not add a nightly duplicate candidate/platform re-test here. |

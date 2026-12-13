@@ -70,7 +70,7 @@ jobs:
           version: ${{ github.event.inputs.version }}
           release-notes: ${{ github.event.inputs.release-notes }}
 
-  # Every release publishes the hosted-shared image to Docker Hub as cratis/identity (see Documentation/deployment/cratis-id-image-contract.md).
+  # Every release publishes the hosted-shared image to Docker Hub as cratis/identity (see Documentation/deployment/cratis-identity-image-contract.md).
   # The image carries no hostname or secret; deployment pins the published digest.
   publish-image:
     name: Publish hosted-shared image
@@ -115,8 +115,8 @@ jobs:
         with:
           context: .
           file: Docker/Dockerfile
-          target: cratis-id
-          build-args: HOST=Identity.CratisId
+          target: cratis-identity
+          build-args: HOST=Identity.Server
           push: true
           tags: ${{ steps.tags.outputs.tags }}
 
