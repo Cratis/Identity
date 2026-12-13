@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework />
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <AssemblyName>Cratis.Identity.AccessControl.Declaration</AssemblyName>
+    <RootNamespace>Cratis.Identity.AccessControl.Declaration</RootNamespace>
+    <PackageId>Cratis.Identity.AccessControl.Declaration</PackageId>
+    <Description>Cratis Identity access control, product side: reports the roles an Arc application declares and what its commands and queries require, as AccessControlDeclared in the product's outbox, once per change.</Description>
+    <PackageTags>cratis;identity;access-control;roles;declaration;arc;chronicle</PackageTags>
+    <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IdentityEventCatalogue>Excluded</IdentityEventCatalogue>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Cratis.Arc.Core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Identity.AccessControl.Contracts/Identity.AccessControl.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+</Project>

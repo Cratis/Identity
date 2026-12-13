@@ -8,6 +8,8 @@ Cratis Identity access control lets an operator manage who holds which role in e
 building pages or storage for it. The product says which roles exist; the operator assigns them; AuthProxy forwards them.
 
 - [Concepts](#concepts): roles, members, groups, machine callers, and who decides what.
+- [Declare roles from a product](declare-roles.md): declare roles with Arc and report them with
+  `Cratis.Identity.AccessControl.Declaration`.
 - [Host the operator side](operator-hosting.md): add the commands, queries and outbox to an Arc and Chronicle application.
 - [Configure a product](product-configuration.md): make a product's Identity receive decisions and answer for its roles.
 - [Role authority endpoint](authority-endpoint.md): the reference of `GET /.cratis/access/{product}/me`.

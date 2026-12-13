@@ -1,0 +1,89 @@
+---
+description: "Declare a product's roles in its Arc application and report them to the operator with Cratis.Identity.AccessControl.Declaration."
+---
+
+# Declare roles from a product
+
+A product says which roles exist; Cratis Identity and the operator never invent one. The product declares its roles in its Arc
+application, and `Cratis.Identity.AccessControl.Declaration` reports them, with what each command and query requires, as
+`AccessControlDeclared` to the product's outbox. The operator receives it from there (see [host the operator side](operator-hosting.md)),
+and the product's Cratis Identity reads it to know which roles can be effective (see [configure a product](product-configuration.md)).
+
+## Declare the roles
+
+Declare the roles with Arc, in an assembly that holds commands or queries, or in the entry assembly:
+
+```csharp
+using Cratis.Arc.Authorization;
+
+[assembly: DeclareRole("Maintainer", Description = "Runs the workspace", Carries = ["cratis-identity:access-administrator"])]
+[assembly: DeclareRole("Reader", Description = "Reads the workspace")]
+[assembly: DeclareRole("Support", Description = "Helps customers on the operator's behalf", OperatorOnly = true)]
+```
+
+| Value | Meaning in access control |
+|---|---|
+| Name | The role, as `[Roles]` names it. Case-sensitive. |
+| `Description` | What the role is for, shown to whoever assigns it. |
+| `Carries` | Roles a holder of this role also holds. Carry `cratis-identity:access-administrator` or `cratis-identity:access-reader` to let the role's holders manage or read access in their tenant. |
+| `OperatorOnly` | Only the operator can assign the role. |
+
+A role that a command or query names in `[Roles]` without a declaration is reported too, with an empty description. Arc's
+[declaring roles](https://github.com/Cratis/Arc/blob/main/Documentation/backend/csharp/declaring-roles.md) page describes the
+attribute, the builder form and the authorization manifest. It requires `Cratis.Arc` 25.61.0 or later.
+
+## Report them
+
+Add the package and register it beside Arc and Chronicle:
+
+```shell
+dotnet add package Cratis.Identity.AccessControl.Declaration
+```
+
+```csharp
+builder.AddCratisArc();
+builder.AddCratisChronicle();
+builder.Services.AddAccessControlDeclaration();
+```
+
+```json
+{
+  "Cratis": {
+    "Identity": {
+      "AccessControl": {
+        "Declaration": {
+          "Product": "6b1c1a43-4a0e-4c8a-9d55-3a1d2b8e7f10"
+        }
+      }
+    }
+  }
+}
+```
+
+| Setting | Meaning |
+|---|---|
+| `Product` | Required. The product id: the same Guid the operator uses for the product. The host refuses to start without it. |
+| `Environment` | The environment the product reports from. Defaults to the host's environment name, such as `Production`. |
+| `EventStore` | The event store whose outbox receives the declaration. Defaults to the event store the Chronicle client is configured for. |
+| `RetryInterval` | How long to wait before trying again when Chronicle cannot be reached. Default 30 seconds. |
+
+`AddAccessControlDeclaration(options => ...)` configures the same options in code, after the configuration is bound.
+
+## What is reported
+
+When the host starts, a background service reads Arc's authorization manifest and appends `AccessControlDeclared` to the outbox,
+under the product id as event source:
+
+- `Environment`, then `Roles`: each role's name, description, the roles it carries and whether it is operator only.
+- `Operations`: each command and query with its kind (`Command` or `Query`), its name, and the roles, policies and scopes it requires,
+  and whether it allows anonymous callers.
+
+Everything is in a fixed order, so declaring the same roles in another order is the same declaration.
+
+The declaration is reported once per change. The service reads the last declaration it reported for the environment back from the
+outbox and appends only when the new one differs. A restart, a second instance or a new build that declares the same reports
+nothing; two instances starting together report once. A product that declares no roles and has no authorized operations reports
+nothing until it does.
+
+Starting the host never waits for the report. When Chronicle cannot be reached, the service logs a warning and tries again every
+`RetryInterval` until the declaration is reported or found reported already.
