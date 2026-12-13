@@ -14,6 +14,8 @@ Sign-off issue: https://github.com/Cratis/Identity/issues/14
 Supersedes: None
 ```
 
+> **Amended 2026-12-13 by [Identity access control](../design/identity-access-control-v1.md):** the role clause of D5 = A is superseded. Cratis Identity AccessControl records role assignments, groups and machine-caller roles for products; the product still declares which roles exist, and still owns membership beyond roles and business authorization. Access stays organisation-only: an organisation still MUST NOT hold membership or roles.
+
 ## Terms
 
 The [Terms of identity-contract-v1](identity-contract-v1.md#terms) apply **verbatim**; this document does not redefine them. It adds only the names below.
@@ -52,7 +54,9 @@ Signed off in [Identity #14](https://github.com/Cratis/Identity/issues/14) on 20
 | Fact | Sole writer | Readers |
 |---|---|---|
 | Organisation identity, verified domains, connections, organisation policies, policy epoch, tenant bindings | Access ([events §8](identity-events-v1.md#8-event-catalogue-v1)) | Identity, AuthProxy, products through public events |
-| Tenant existence, membership, roles, business authorization | The product | The product; Identity and AuthProxy through the callback in §5 |
+| Tenant existence, membership, business authorization | The product | The product; Identity and AuthProxy through the callback in §5 |
+| Roles the product declares | The product | Identity AccessControl, through `AccessControlDeclared` |
+| Role assignments, groups and machine-caller roles in a tenant | Identity AccessControl, decided by the operator ([access control](../design/identity-access-control-v1.md)) | The product; AuthProxy through the role authority |
 | Account and person key | Identity ([contract §2](identity-contract-v1.md#2-person-account-and-identifiers)) | All |
 | Namespace mapping | The product installation | The product |
 
@@ -127,6 +131,6 @@ These are **data only**. They add no C# tests or project configuration and do no
 
 ## 10. Decisions recorded at sign-off
 
-- **D5 = A** (Identity #23): Access owns organisation identity, verified domains, connections, policies and confirmed tenant bindings; products are the only authority for membership, roles and business authorization. Option (c) is rejected because it would create a second membership writer.
+- **D5 = A** (Identity #23): Access owns organisation identity, verified domains, connections, policies and confirmed tenant bindings; products are the only authority for membership, roles and business authorization. Option (c) is rejected because it would create a second membership writer. *The role clause is superseded by [Identity access control](../design/identity-access-control-v1.md) (2026-12-13): Identity AccessControl writes role assignments; products declare their roles. Access still writes no membership or roles.*
 - **D2 = product callback.**
 - **Lock:** Identity #14, 2026-11-05.

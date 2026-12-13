@@ -16,6 +16,10 @@ Supersedes: None
 
 Keywords follow [the specification conventions](README.md). The [Terms of identity-contract-v1](identity-contract-v1.md#terms) apply **verbatim**; this document does not redefine them. Its identifier, linking, quarantine and tombstone rules remain prerequisites. This specification defines the initial event contract, not deployed behavior. einari owns the event rules; the choices in §9 were decided at the Identity #14 sign-off, as recorded there.
 
+### 1.1 Outside this catalogue
+
+*Added 2026-12-13 by [Identity access control](../design/identity-access-control-v1.md).* The events of the AccessControl module (`Cratis.Identity.AccessControl.Contracts`: `AccessControlDeclared`, `RoleAssignedToMember`, `RoleWithdrawnFromMember`, `GroupDefined`, `GroupRenamed`, `GroupRemoved`, `MemberAddedToGroup`, `MemberRemovedFromGroup`, `RoleAssignedToGroup`, `RoleWithdrawnFromGroup`, `RoleAssignedToSystem`, `RoleWithdrawnFromSystem`), and the events its packages record them as, are outside this catalogue. They are not realm facts: their event-source id is a product id, they live in the operator's and the products' event stores, not a realm's, and they carry no account subject. Their projects declare `<IdentityEventCatalogue>Excluded</IdentityEventCatalogue>`, which the build-time contract check honours; their own schema snapshot (`Identity.AccessControl.Contracts/EventSchemas.snapshot.json`, with released generations in `ReleasedEventSchemas.json`) guards them under the same never-overwrite rule as §3.
+
 Design A §§4.9–4.11 and D18, and Design B §§6.1 and 7.9, require past-tense facts, stable ids, generations, public/internal separation, first-release PII protection and no redeemable content. Chronicle mechanics below were checked against its .NET client source and event-modeling, event-type-migration and compliance skills. Identity-specific policy stricter than Chronicle is identified as Identity policy, not attributed to Chronicle.
 
 ## 2. Names, streams and type identity
