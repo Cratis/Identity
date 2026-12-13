@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework />
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <AssemblyName>Cratis.Identity.AccessControl</AssemblyName>
+    <RootNamespace>Cratis.Identity.AccessControl</RootNamespace>
+    <PackageId>Cratis.Identity.AccessControl</PackageId>
+    <Description>Cratis Identity access control, receiving side: records the operator's decisions in each product's event store and answers which roles a caller holds through the role authority endpoint AuthProxy calls.</Description>
+    <PackageTags>cratis;identity;access-control;roles;authority;authproxy;chronicle</PackageTags>
+    <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IdentityEventCatalogue>Excluded</IdentityEventCatalogue>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Cratis.Arc" />
+    <PackageReference Include="Cratis.Arc.Chronicle" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Identity.AccessControl.Contracts/Identity.AccessControl.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Cratis.Identity.AccessControl.Specs" />
+  </ItemGroup>
+
+</Project>

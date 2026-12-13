@@ -16,7 +16,7 @@ public class when_reading_the_shipped_resource_order : Specification
 
     void Establish()
     {
-        var configuration = new ConfigurationBuilder().SetBasePath(AppContext.BaseDirectory).AddJsonFile("CratisId.appsettings.json").Build();
+        var configuration = new ConfigurationBuilder().SetBasePath(AppContext.BaseDirectory).AddJsonFile("Server.appsettings.json").Build();
         _options = new IdentityOptions();
         configuration.GetSection("Identity").Bind(_options);
     }

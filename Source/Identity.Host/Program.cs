@@ -2,6 +2,8 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Chronicle;
+using Cratis.Identity.AccessControl.Authoring;
+using Cratis.Identity.AccessControl.Configuration;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Host.UseDefaultServiceProvider(options =>
@@ -22,9 +24,32 @@ builder.AddCratisChronicle(options =>
 
 builder.AddCratisIdentity();
 
+// Access control (Documentation/access-control): the role authority AuthProxy calls for the configured products, and the
+// standalone operator shell at /access/ for products that no other operator (such as Cratis Direct) operates.
+builder.Services.AddCratisIdentityAccessControl(builder.Configuration);
+var accessControlProducts = builder.Configuration.GetSection("Identity:AccessControl:Products").GetChildren()
+    .Select(product => product.Get<AccessControlProductOptions>() ?? new())
+    .ToArray();
+builder.Services.AddAccessControlAuthoring(authoring =>
+{
+    authoring.DeclarationStores = [.. accessControlProducts.Select(product => product.EventStore).Where(store => !string.IsNullOrWhiteSpace(store))];
+    foreach (var product in accessControlProducts.Where(product => product.Product != Guid.Empty))
+    {
+        authoring.Environments[product.Product] = product.EnvironmentOrDefault();
+    }
+});
+
+// The operators configured in Identity:AccessControl:Operators decide about every tenant and the machine callers.
+var accessControl = builder.Configuration.GetSection(AccessControlOptions.Section).Get<AccessControlOptions>() ?? new();
+builder.Services.AddAuthorizationBuilder().AddPolicy(
+    AccessControlPolicies.Operate,
+    policy => policy.RequireAuthenticatedUser().RequireAssertion(context => AccessControlServiceCollectionExtensions.IsOperator(context.User, accessControl)));
+
 var app = builder.Build();
 app.UseCratisIdentity();
 app.MapCratisIdentity(options => options.MapSignOut = true);
+app.MapCratisIdentityAccessControl();
+app.MapCratisIdentityAccessControlShell();
 app.MapGet("/healthz", () => Results.Text("ok"));
 app.UseCratisArc();
 app.UseCratisChronicle();

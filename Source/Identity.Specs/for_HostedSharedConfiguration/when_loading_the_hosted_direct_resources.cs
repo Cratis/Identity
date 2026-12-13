@@ -25,7 +25,7 @@ public class when_loading_the_hosted_direct_resources : Specification
 
     void Establish()
     {
-        _configuration = new ConfigurationBuilder().SetBasePath(AppContext.BaseDirectory).AddJsonFile("CratisId.appsettings.json")
+        _configuration = new ConfigurationBuilder().SetBasePath(AppContext.BaseDirectory).AddJsonFile("Server.appsettings.json")
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Identity:Issuer"] = "https://identity.example/",

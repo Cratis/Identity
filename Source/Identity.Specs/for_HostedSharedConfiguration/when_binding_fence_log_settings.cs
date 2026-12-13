@@ -15,7 +15,7 @@ public class when_binding_fence_log_settings : Specification
     [Fact]
     void should_ship_the_runtime_fence_log_section()
     {
-        var configuration = new ConfigurationBuilder().SetBasePath(AppContext.BaseDirectory).AddJsonFile("CratisId.appsettings.json").Build();
+        var configuration = new ConfigurationBuilder().SetBasePath(AppContext.BaseDirectory).AddJsonFile("Server.appsettings.json").Build();
         configuration.GetSection("Identity:FenceLog").Exists().ShouldBeTrue();
         configuration.GetSection("Identity:Revocation:FenceLog").Exists().ShouldBeFalse();
     }

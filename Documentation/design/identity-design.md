@@ -42,7 +42,9 @@ One authoritative writer per fact; everyone else asks or reacts.
 |---|---|---|
 | Account, linked upstream identities, grants, consent | Identity | Linking is immutable once confirmed; changes are new facts |
 | Organisation identity, organisation policy, tenant bindings | Access (logical module, hosted in Identity for now) | Bindings need confirmation from both sides (§5.4) |
-| Workspace (tenant) membership and roles | The product | Checked live on every request |
+| Workspace (tenant) membership | The product | Checked live on every request |
+| Roles a product declares | The product | Published as `AccessControlDeclared`; only declared roles become effective ([access control](identity-access-control-v1.md)) |
+| Role assignments, groups and machine-caller roles in a tenant | Identity AccessControl, decided by the operator | Supersedes the role clause of D5 = A ([access control](identity-access-control-v1.md)); Access stays organisation-only |
 | Invitation issued, accepted; organisation requested | Ante | Acceptance is neither membership nor readiness (§5.3) |
 | Provisioning readiness | The product, reconciled against Ante's facts | Durable, retried reconciliation |
 | Delegations, grants for agents, approvals | The product (Arc building blocks) | §6.5 |
