@@ -31,3 +31,6 @@ Artifacts/
 ## Local secrets
 *.pfx
 .env
+
+## Access control shell build output (built by CI and the host build)
+Source/Identity.Host/wwwroot/access/
