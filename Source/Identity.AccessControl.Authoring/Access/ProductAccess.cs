@@ -276,11 +276,11 @@ public record ProductAccess(
     };
 
     /// <summary>
-    /// Gets the client a system decision is about, with no client and an empty client both meaning every machine caller.
+    /// Gets the client a system decision is about, with an empty or blank client meaning every machine caller.
     /// </summary>
     /// <param name="client">The client of the decision.</param>
     /// <returns>The client.</returns>
-    internal static ClientId ClientOf(ClientId? client) => string.IsNullOrWhiteSpace(client?.Value) ? ClientId.NotSet : client;
+    internal static ClientId ClientOf(ClientId client) => string.IsNullOrWhiteSpace(client.Value) ? ClientId.NotSet : client;
 
     static ProductAccess StateOf(ProductAccess? current, EventContext context) =>
         current ?? Empty(new AccessControlProductId(Guid.Parse(context.EventSourceId.Value)));

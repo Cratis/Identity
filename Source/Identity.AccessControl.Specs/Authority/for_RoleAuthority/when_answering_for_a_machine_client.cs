@@ -20,7 +20,7 @@ public class when_answering_for_a_machine_client : Specification
         _records.Tenant(_product, Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(TenantAccess.Empty(product));
         _records.Machines(_product, Arg.Any<CancellationToken>()).Returns(MachineAccess.Of(product,
         [
-            new RoleAssignedToSystem(null, Examples.Viewer, Examples.Monday, Examples.Operator),
+            new RoleAssignedToSystem(ClientId.NotSet, Examples.Viewer, Examples.Monday, Examples.Operator),
             new RoleAssignedToSystem(Examples.Ci, Examples.Owner, Examples.Monday, Examples.Operator),
             new RoleAssignedToSystem(Examples.Ci, "Ghost", Examples.Monday, Examples.Operator)
         ]));

@@ -52,7 +52,7 @@ export const labels = {
     },
     systems: {
         title: 'Systems',
-        description: 'Roles of machine callers. Without a client the role is held by every machine caller.',
+        description: 'Roles of machine callers. Leave the client id empty to give the role to every machine caller.',
         client: 'Client id',
         everyCaller: 'Every machine caller',
         empty: 'No machine caller holds a role.'

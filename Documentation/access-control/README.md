@@ -85,6 +85,6 @@ a payload field.
 | `GroupRemoved` | Operator | `Tenant`, `Group` |
 | `MemberAddedToGroup`, `MemberRemovedFromGroup` | Operator | `Tenant`, `Group`, `Member` |
 | `RoleAssignedToGroup`, `RoleWithdrawnFromGroup` | Operator | `Tenant`, `Group`, `Role` |
-| `RoleAssignedToSystem`, `RoleWithdrawnFromSystem` | Operator | `Client` (null or empty: every machine caller), `Role` |
+| `RoleAssignedToSystem`, `RoleWithdrawnFromSystem` | Operator | `Client` (`ClientId.NotSet`, the empty client id: every machine caller), `Role` |
 
 Every operator event also carries `DecidedAt` and `DecidedBy`.

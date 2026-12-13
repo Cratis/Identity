@@ -475,8 +475,7 @@
     "type": "object",
     "properties": {
       "client": {
-        "type": "string",
-        "format": "?"
+        "type": "string"
       },
       "role": {
         "type": "string"
@@ -633,8 +632,7 @@
     "type": "object",
     "properties": {
       "client": {
-        "type": "string",
-        "format": "?"
+        "type": "string"
       },
       "role": {
         "type": "string"

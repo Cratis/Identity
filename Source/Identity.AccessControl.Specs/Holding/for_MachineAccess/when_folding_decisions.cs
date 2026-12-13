@@ -12,16 +12,16 @@ public class when_folding_decisions : Specification
     void Because() => _access = MachineAccess.Of(
         Examples.Product.Value.ToString("D"),
         [
-            new RoleAssignedToSystem(null, Examples.Viewer, Examples.Monday, Examples.Operator),
+            new RoleAssignedToSystem(ClientId.NotSet, Examples.Viewer, Examples.Monday, Examples.Operator),
             new RoleAssignedToSystem(Examples.Ci, Examples.Maintainer, Examples.Monday, Examples.Operator),
             new RoleAssignedToSystem("other", Examples.Owner, Examples.Monday, Examples.Operator),
             new RoleAssignedToSystem(string.Empty, Examples.Billing, Examples.Monday, Examples.Operator),
-            new RoleWithdrawnFromSystem(null, Examples.Billing, Examples.Monday.AddMinutes(1), Examples.Operator)
+            new RoleWithdrawnFromSystem(ClientId.NotSet, Examples.Billing, Examples.Monday.AddMinutes(1), Examples.Operator)
         ]);
 
     [Fact] void should_give_a_named_client_the_system_roles_and_its_own() => _access.HeldBy(Examples.Ci).ShouldContainOnly(Examples.Viewer, Examples.Maintainer);
 
     [Fact] void should_give_another_client_only_the_system_roles_and_its_own() => _access.HeldBy("unknown").ShouldContainOnly(Examples.Viewer);
 
-    [Fact] void should_treat_no_client_and_an_empty_client_as_the_system_level() => _access.HeldBy("unknown").ShouldNotContain(Examples.Billing);
+    [Fact] void should_treat_an_empty_client_as_the_system_level() => _access.HeldBy("unknown").ShouldNotContain(Examples.Billing);
 }

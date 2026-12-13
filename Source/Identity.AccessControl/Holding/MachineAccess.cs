@@ -53,9 +53,9 @@ public record MachineAccess(string Product, IEnumerable<MachineRoleDecision> Rol
         _ => this
     };
 
-    MachineAccess Decide(ClientId? client, RoleName role, Decision decision)
+    MachineAccess Decide(ClientId client, RoleName role, Decision decision)
     {
-        var target = string.IsNullOrWhiteSpace(client?.Value) ? ClientId.NotSet : client;
+        var target = string.IsNullOrWhiteSpace(client.Value) ? ClientId.NotSet : client;
         var existing = Roles.FirstOrDefault(held => held.Client == target && held.Role == role);
         if (existing?.Decision.IsReplacedBy(decision.DecidedAt) == false) return this;
         return this with { Roles = [.. Roles.Where(held => held != existing), new MachineRoleDecision(target, role, decision)] };
