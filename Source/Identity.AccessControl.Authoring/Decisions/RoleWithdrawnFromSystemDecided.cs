@@ -8,5 +8,5 @@ namespace Cratis.Identity.AccessControl.Authoring.Decisions;
 /// to the product's outbox as the public event it carries.
 /// </summary>
 /// <param name="Decision">The public decision.</param>
-[EventType]
+[EventType("AccessControlRoleWithdrawnFromSystemDecided")]
 public record RoleWithdrawnFromSystemDecided(RoleWithdrawnFromSystem Decision);

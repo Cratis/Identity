@@ -7,5 +7,5 @@ namespace Cratis.Identity.AccessControl.Receiving;
 /// The product received the operator's <see cref="RoleWithdrawnFromSystem"/>: recorded in the product's event log, under the product.
 /// </summary>
 /// <param name="Decision">The public decision.</param>
-[EventType]
+[EventType("AccessControlRoleWithdrawnFromSystemReceived")]
 public record RoleWithdrawnFromSystemReceived(RoleWithdrawnFromSystem Decision);

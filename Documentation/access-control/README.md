@@ -88,3 +88,7 @@ a payload field.
 | `RoleAssignedToSystem`, `RoleWithdrawnFromSystem` | Operator | `Client` (`ClientId.NotSet`, the empty client id: every machine caller), `Role` |
 
 Every operator event also carries `DecidedAt` and `DecidedBy`.
+
+Every access control event type has an explicit event type id prefixed `AccessControl`, for example `AccessControlGroupRemoved`
+for `GroupRemoved`, so it can live in a product's event store beside the product's own event types without sharing an id with
+one of them. `AccessControlDeclared` keeps its name as its id.
