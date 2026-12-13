@@ -12,5 +12,5 @@ namespace Cratis.Identity.AccessControl.Contracts;
 /// <param name="Group">The group.</param>
 /// <param name="DecidedAt">When the operator decided; the newest decision about the group wins.</param>
 /// <param name="DecidedBy">Who decided.</param>
-[EventType, Public]
+[EventType("AccessControlGroupRemoved"), Public]
 public record GroupRemoved(TenantId Tenant, GroupId Group, DateTimeOffset DecidedAt, Decider DecidedBy);

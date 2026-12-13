@@ -13,5 +13,5 @@ namespace Cratis.Identity.AccessControl.Contracts;
 /// <param name="Name">The new name of the group.</param>
 /// <param name="DecidedAt">When the operator decided.</param>
 /// <param name="DecidedBy">Who decided.</param>
-[EventType, Public]
+[EventType("AccessControlGroupRenamed"), Public]
 public record GroupRenamed(TenantId Tenant, GroupId Group, GroupName Name, DateTimeOffset DecidedAt, Decider DecidedBy);

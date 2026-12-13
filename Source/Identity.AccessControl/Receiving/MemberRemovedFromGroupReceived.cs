@@ -7,5 +7,5 @@ namespace Cratis.Identity.AccessControl.Receiving;
 /// The product received the operator's <see cref="MemberRemovedFromGroup"/>: recorded in the product's event log, under the product.
 /// </summary>
 /// <param name="Decision">The public decision.</param>
-[EventType]
+[EventType("AccessControlMemberRemovedFromGroupReceived")]
 public record MemberRemovedFromGroupReceived(MemberRemovedFromGroup Decision);

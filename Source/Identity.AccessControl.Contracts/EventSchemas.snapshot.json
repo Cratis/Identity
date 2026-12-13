@@ -87,7 +87,7 @@
     ],
     "title": "AccessControlDeclared"
   },
-  "GroupDefined:1": {
+  "AccessControlGroupDefined:1": {
     "type": "object",
     "properties": {
       "tenant": {
@@ -137,7 +137,7 @@
     ],
     "title": "GroupDefined"
   },
-  "GroupRemoved:1": {
+  "AccessControlGroupRemoved:1": {
     "type": "object",
     "properties": {
       "tenant": {
@@ -183,7 +183,7 @@
     ],
     "title": "GroupRemoved"
   },
-  "GroupRenamed:1": {
+  "AccessControlGroupRenamed:1": {
     "type": "object",
     "properties": {
       "tenant": {
@@ -233,7 +233,7 @@
     ],
     "title": "GroupRenamed"
   },
-  "MemberAddedToGroup:1": {
+  "AccessControlMemberAddedToGroup:1": {
     "type": "object",
     "properties": {
       "tenant": {
@@ -296,7 +296,7 @@
     ],
     "title": "MemberAddedToGroup"
   },
-  "MemberRemovedFromGroup:1": {
+  "AccessControlMemberRemovedFromGroup:1": {
     "type": "object",
     "properties": {
       "tenant": {
@@ -359,7 +359,7 @@
     ],
     "title": "MemberRemovedFromGroup"
   },
-  "RoleAssignedToGroup:1": {
+  "AccessControlRoleAssignedToGroup:1": {
     "type": "object",
     "properties": {
       "tenant": {
@@ -409,7 +409,7 @@
     ],
     "title": "RoleAssignedToGroup"
   },
-  "RoleAssignedToMember:1": {
+  "AccessControlRoleAssignedToMember:1": {
     "type": "object",
     "properties": {
       "tenant": {
@@ -471,7 +471,7 @@
     ],
     "title": "RoleAssignedToMember"
   },
-  "RoleAssignedToSystem:1": {
+  "AccessControlRoleAssignedToSystem:1": {
     "type": "object",
     "properties": {
       "client": {
@@ -516,7 +516,7 @@
     ],
     "title": "RoleAssignedToSystem"
   },
-  "RoleWithdrawnFromGroup:1": {
+  "AccessControlRoleWithdrawnFromGroup:1": {
     "type": "object",
     "properties": {
       "tenant": {
@@ -566,7 +566,7 @@
     ],
     "title": "RoleWithdrawnFromGroup"
   },
-  "RoleWithdrawnFromMember:1": {
+  "AccessControlRoleWithdrawnFromMember:1": {
     "type": "object",
     "properties": {
       "tenant": {
@@ -628,7 +628,7 @@
     ],
     "title": "RoleWithdrawnFromMember"
   },
-  "RoleWithdrawnFromSystem:1": {
+  "AccessControlRoleWithdrawnFromSystem:1": {
     "type": "object",
     "properties": {
       "client": {

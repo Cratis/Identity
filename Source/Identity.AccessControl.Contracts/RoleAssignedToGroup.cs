@@ -13,5 +13,5 @@ namespace Cratis.Identity.AccessControl.Contracts;
 /// <param name="Role">The role.</param>
 /// <param name="DecidedAt">When the operator decided; the newest decision about the group and role wins.</param>
 /// <param name="DecidedBy">Who decided.</param>
-[EventType, Public]
+[EventType("AccessControlRoleAssignedToGroup"), Public]
 public record RoleAssignedToGroup(TenantId Tenant, GroupId Group, RoleName Role, DateTimeOffset DecidedAt, Decider DecidedBy);
