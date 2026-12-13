@@ -11,7 +11,7 @@ public class AccessControlAuthoringOptions
     /// <summary>
     /// Gets or sets, for each product, the tenants it has, as the host knows them from configuration. When a product is in
     /// the dictionary, a decision about a tenant that is not in its list is refused. It is the source of the default
-    /// <see cref="Tenancy.IKnownTenants"/>; a host with a register of tenants replaces that instead.
+    /// <see cref="IKnownTenants"/>; a host with a register of tenants replaces that instead.
     /// </summary>
     public IDictionary<Guid, IEnumerable<string>> Tenants { get; set; } = new Dictionary<Guid, IEnumerable<string>>();
 
@@ -25,9 +25,9 @@ public class AccessControlAuthoringOptions
     /// Gets or sets the environment whose declaration counts: a product reports what it declares per environment, and the
     /// declared roles, the declared operations, the undeclared assignments and the guards use the latest declaration of this
     /// environment. The declarations of other environments are kept and can be queried. Defaults to
-    /// <see cref="Access.ProductAccess.DefaultEnvironment"/>.
+    /// <see cref="ProductAccess.DefaultEnvironment"/>.
     /// </summary>
-    public string Environment { get; set; } = Access.ProductAccess.DefaultEnvironment;
+    public string Environment { get; set; } = ProductAccess.DefaultEnvironment;
 
     /// <summary>
     /// Gets or sets, for each product that runs in another environment than <see cref="Environment"/>, the environment whose
@@ -47,5 +47,5 @@ public class AccessControlAuthoringOptions
     /// <returns>The environment configured for the product, otherwise <see cref="Environment"/>.</returns>
     public string EnvironmentOf(AccessControlProductId product) =>
         Environments.TryGetValue(product.Value, out var environment) && !string.IsNullOrWhiteSpace(environment) ? environment
-            : string.IsNullOrWhiteSpace(Environment) ? Access.ProductAccess.DefaultEnvironment : Environment;
+            : string.IsNullOrWhiteSpace(Environment) ? ProductAccess.DefaultEnvironment : Environment;
 }

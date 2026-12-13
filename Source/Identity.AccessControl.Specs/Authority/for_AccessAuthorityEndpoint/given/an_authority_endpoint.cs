@@ -65,7 +65,7 @@ public class an_authority_endpoint : Specification
     /// <returns>The principal.</returns>
     protected static ClaimsPrincipal PrincipalOf(Member member, Member? actor = null)
     {
-        var identity = new ClaimsIdentity([new Claim("sub", member.Subject), new Claim(Cratis.Arc.Identity.MicrosoftIdentityPlatformClaims.IdentityProvider, member.IdentityProvider)], "forwarded");
+        var identity = new ClaimsIdentity([new Claim("sub", member.Subject), new Claim(Arc.Identity.MicrosoftIdentityPlatformClaims.IdentityProvider, member.IdentityProvider)], "forwarded");
         if (actor is not null)
         {
             identity.Actor = new ClaimsIdentity([new Claim("sub", actor.Subject)], "forwarded");

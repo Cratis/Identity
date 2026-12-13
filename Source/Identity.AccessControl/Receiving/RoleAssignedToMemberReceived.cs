@@ -4,7 +4,7 @@
 namespace Cratis.Identity.AccessControl.Receiving;
 
 /// <summary>
-/// The product received the operator's <see cref="Contracts.RoleAssignedToMember"/>: recorded in the product's event log, under the product.
+/// The product received the operator's <see cref="RoleAssignedToMember"/>: recorded in the product's event log, under the product.
 /// </summary>
 /// <param name="Decision">The public decision.</param>
 [EventType]

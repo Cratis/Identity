@@ -29,6 +29,7 @@ public class when_answering_for_a_machine_client : Specification
 
     async Task Because() => _roles = await new RoleAuthority(_records).RolesFor(_product, new AccessCaller(new(string.Empty, Examples.Ci.Value), TenantId.NotSet, Examples.Ci));
 
-    [Fact] void should_give_the_system_roles_the_client_roles_and_what_they_carry_but_not_undeclared_ones() =>
+    [Fact]
+    void should_give_the_system_roles_the_client_roles_and_what_they_carry_but_not_undeclared_ones() =>
         _roles.ShouldContainOnly(Examples.Viewer, Examples.Owner, Examples.Maintainer, Examples.Administrator);
 }

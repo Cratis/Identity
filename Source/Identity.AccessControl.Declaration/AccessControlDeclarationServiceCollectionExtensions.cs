@@ -16,7 +16,7 @@ public static class AccessControlDeclarationServiceCollectionExtensions
 {
     /// <summary>
     /// Reports the roles the Arc application declares, and what its commands and queries require, to the product's outbox as
-    /// <see cref="Cratis.Identity.AccessControl.Contracts.AccessControlDeclared"/> when the host starts, once per change.
+    /// <see cref="AccessControlDeclared"/> when the host starts, once per change.
     /// The options are bound from <see cref="AccessControlDeclarationOptions.Section"/>; <paramref name="configure"/> runs after.
     /// </summary>
     /// <param name="services">The <see cref="IServiceCollection"/> to add to.</param>

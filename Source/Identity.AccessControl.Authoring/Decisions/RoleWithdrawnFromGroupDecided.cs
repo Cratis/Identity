@@ -4,7 +4,7 @@
 namespace Cratis.Identity.AccessControl.Authoring.Decisions;
 
 /// <summary>
-/// The operator decided <see cref="Contracts.RoleWithdrawnFromGroup"/>: recorded in the operator's event log, under the product, and published
+/// The operator decided <see cref="RoleWithdrawnFromGroup"/>: recorded in the operator's event log, under the product, and published
 /// to the product's outbox as the public event it carries.
 /// </summary>
 /// <param name="Decision">The public decision.</param>

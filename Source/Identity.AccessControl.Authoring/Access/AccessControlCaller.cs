@@ -86,8 +86,8 @@ public class AccessControlCaller(ICurrentPrincipalAccessor principals, IServiceP
 
     TenantId RequestTenant()
     {
-        var tenant = services.GetService<Cratis.Arc.Tenancy.ITenantIdAccessor>()?.Current;
-        return tenant is null || tenant == Cratis.Arc.Tenancy.TenantId.NotSet || tenant == Cratis.Arc.Tenancy.TenantId.Default || string.IsNullOrWhiteSpace(tenant.Value)
+        var tenant = services.GetService<Arc.Tenancy.ITenantIdAccessor>()?.Current;
+        return tenant is null || tenant == Arc.Tenancy.TenantId.NotSet || tenant == Arc.Tenancy.TenantId.Default || string.IsNullOrWhiteSpace(tenant.Value)
             ? TenantId.NotSet
             : new TenantId(tenant.Value);
     }

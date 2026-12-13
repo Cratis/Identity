@@ -19,7 +19,8 @@ public class and_someone_acts_on_behalf_of_a_member : given.an_authority_endpoin
 
     [Fact] void should_answer() => _status.ShouldEqual(200);
 
-    [Fact] void should_give_the_roles_of_the_represented_member() =>
+    [Fact]
+    void should_give_the_roles_of_the_represented_member() =>
         _body!.Value.GetProperty("roles").EnumerateArray().Select(role => role.GetString()).ShouldContainOnly(Examples.Maintainer.Value, Examples.Viewer.Value);
 
     [Fact] void should_never_deny() => _body!.Value.GetProperty("isAuthorized").GetBoolean().ShouldBeTrue();

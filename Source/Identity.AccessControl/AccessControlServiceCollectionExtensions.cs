@@ -21,7 +21,7 @@ public static class AccessControlServiceCollectionExtensions
     /// <summary>
     /// Adds the receiving side of access control: the inbox that records the operator's decisions in each configured
     /// product's event store, and the role authority. Map the endpoint with
-    /// <see cref="Microsoft.AspNetCore.Builder.AccessControlEndpointRouteBuilderExtensions.MapCratisIdentityAccessControl"/>.
+    /// <see cref="AspNetCore.Builder.AccessControlEndpointRouteBuilderExtensions.MapCratisIdentityAccessControl"/>.
     /// </summary>
     /// <remarks>
     /// <para>

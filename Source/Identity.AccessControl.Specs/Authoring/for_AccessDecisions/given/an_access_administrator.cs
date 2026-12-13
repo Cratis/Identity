@@ -15,7 +15,7 @@ public class an_access_administrator : Specification
 {
     protected ProductAccess _access;
     protected Caller _caller;
-    protected Cratis.Monads.Result<IEnumerable<object>, ValidationResult> _result;
+    protected Monads.Result<IEnumerable<object>, ValidationResult> _result;
 
     /// <summary>
     /// Gets the public decisions the decision records, or nothing when it is refused.

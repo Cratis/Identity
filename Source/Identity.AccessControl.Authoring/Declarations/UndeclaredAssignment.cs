@@ -30,7 +30,7 @@ public record UndeclaredAssignment(TenantId Tenant, string Holder, Member? Membe
     public static async Task<IEnumerable<UndeclaredAssignment>> UndeclaredAssignments(AccessControlProductId product, IReadModels readModels, IAccessControlCaller caller, IOptions<AccessControlAuthoringOptions> options)
     {
         var current = await caller.Current();
-        var all = global::Cratis.Identity.AccessControl.Authoring.Declarations.UndeclaredAssignments.Of(await ProductAccessReader.Read(readModels, product, options.Value.EnvironmentOf(product)));
+        var all = Declarations.UndeclaredAssignments.Of(await ProductAccessReader.Read(readModels, product, options.Value.EnvironmentOf(product)));
         return current.IsOperator ? all : [.. all.Where(assignment => assignment.Holder != "system" && AccessDecisions.MayRead(current, assignment.Tenant))];
     }
 }

@@ -52,7 +52,7 @@ public static class CreatorBootstrap
         return decisions;
     }
 
-    static void Collect(Cratis.Monads.Result<IEnumerable<object>, Cratis.Arc.Validation.ValidationResult> decision, List<object> decisions, ref ProductAccess access)
+    static void Collect(Monads.Result<IEnumerable<object>, Arc.Validation.ValidationResult> decision, List<object> decisions, ref ProductAccess access)
     {
         if (!decision.TryGetResult(out var recorded))
         {
