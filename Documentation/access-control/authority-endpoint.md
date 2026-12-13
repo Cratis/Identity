@@ -15,10 +15,11 @@ authority and unions the answer with the identity provider's roles.
 | `x-ms-client-principal`, `-id`, `-idp`, `-name` | The forwarded principal AuthProxy sends to `/.cratis/me`. |
 | `Tenant-ID` (or the legacy `x-cratis-tenant-id`) | The tenant of the request. Without it, a person holds no tenant roles. |
 | On-behalf headers | When someone acts on behalf of a person, the roles are the **represented** person's. |
-| `x-cratis-client-id` | The client id of a bearer caller. The caller is a machine client when the token's subject is that client (or absent). |
+| `x-cratis-client-id` | The client id of a bearer caller, which AuthProxy sends on bearer routes. The caller is a machine client when the token's subject is that client (or absent). |
 
 The forwarded identity is verified the way Arc verifies it for `/.cratis/me`: signed forwarded identity when Arc's
 `ForwardedIdentity` is enabled, otherwise the forwarded headers only when Arc trusts them (`TrustForwardedIdentityHeaders`).
+[Configure AuthProxy](authproxy.md#signed-calls) describes how AuthProxy signs its calls to the endpoint.
 
 ## Response
 
