@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework />
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <!-- AssemblyName must match PackageId: type discovery resolves a referenced project by the library name in deps.json. -->
+    <AssemblyName>Cratis.Identity.AccessControl.Contracts</AssemblyName>
+    <RootNamespace>Cratis.Identity.AccessControl.Contracts</RootNamespace>
+    <PackageId>Cratis.Identity.AccessControl.Contracts</PackageId>
+    <Description>The public contracts of Cratis Identity access control: the events an operator assigns and withdraws roles and groups through, the declaration a product reports, and their concepts.</Description>
+    <PackageTags>cratis;identity;access-control;roles;groups;contracts;chronicle</PackageTags>
+    <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Not part of the Identity event catalogue (identity-events-v1 section 1.1): the schema snapshot in
+         Identity.AccessControl.Specs guards these public events instead. -->
+    <IdentityEventCatalogue>Excluded</IdentityEventCatalogue>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Cratis.Chronicle" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+</Project>
