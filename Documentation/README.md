@@ -5,6 +5,7 @@ description: "Cratis Identity documentation: connected apps, client metadata, co
 # Identity documentation
 
 - [Connected apps](connected-apps.md): account-owned grant listing/revocation and the optional React UI.
+- [Access control](access-control/README.md): roles, groups and machine-caller roles for products, the role authority AuthProxy calls, and the UI packages.
 
 - [Pair devices that have no browser](device-clients.md): configure a device client for phone shortcuts, scripts and appliances, with one revocable credential per device.
 - [Customize screens](customization.md): logo, custom CSS and replaceable HTML templates for every screen Identity renders.
