@@ -4,6 +4,9 @@
   "packageManager": "yarn@4.19.0",
   "workspaces": [
     "Identity",
-    "Identity.React"
+    "Identity.React",
+    "Identity.AccessControl",
+    "Identity.AccessControl.React",
+    "Identity.AccessControl.Shell"
   ]
 }

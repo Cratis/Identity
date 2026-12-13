@@ -45,7 +45,7 @@ public class when_one_product_is_enabled : Specification
             ["Identity:Resources:3:TenantsCallback:Url"] = "https://app.example/api/internal/assistants/tenants",
             ["Identity:Resources:3:TenantsCallback:Secret"] = new string('z', 32)
         };
-        _configuration = new ConfigurationBuilder().SetBasePath(AppContext.BaseDirectory).AddJsonFile("CratisId.appsettings.json")
+        _configuration = new ConfigurationBuilder().SetBasePath(AppContext.BaseDirectory).AddJsonFile("Server.appsettings.json")
             .AddInMemoryCollection(settings).Build();
     }
 

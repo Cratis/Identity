@@ -1,11 +1,11 @@
 # Resource token validation
 
-Cratis ID access tokens are checked in two places: each resource server verifies the JWT locally, and AuthProxy, the edge, introspects at Identity so a revoked token is denied quickly. This page records the decided contract (Cratis/Identity issue 69, decision D20, L0, 2026-11-08) and states what the code shows today.
+Cratis Identity access tokens are checked in two places: each resource server verifies the JWT locally, and AuthProxy, the edge, introspects at Identity so a revoked token is denied quickly. This page records the decided contract (Cratis/Identity issue 69, decision D20, L0, 2026-11-08) and states what the code shows today.
 
 ## The contract
 
 1. **Resource servers do not introspect.** Direct, Studio and Arc-based services validate the JWT signature, issuer and audience locally against the Identity JWKS. They hold no introspection client.
-2. **AuthProxy introspects at the edge.** For Cratis ID bearer routes, AuthProxy calls Identity's `connect/introspect`.
+2. **AuthProxy introspects at the edge.** For Cratis Identity bearer routes, AuthProxy calls Identity's `connect/introspect`.
    - It keeps a short positive cache, 30 seconds or less, configurable.
    - It never caches a negative result.
    - It fails closed on `/mcp` when introspection is unavailable.
@@ -25,7 +25,7 @@ Consequence: a revoked token is denied at the edge within the cache window, not 
 | AuthProxy introspection, positive cache and `/mcp` fail-closed | Decided, pending delivery | AuthProxy issue 255 |
 | `Authorization` pass-through opt-in for anonymous routes | Decided, pending delivery | AuthProxy issue 283 |
 
-The shipped `Identity:IntrospectionClients` list is empty in `Source/Identity.Host/appsettings.json` and `Source/Identity.CratisId/appsettings.json`. AuthProxy needs an entry there before it can introspect; the entry fields and the audience rule are in [Gateway introspection client registration](../specs/identity-credential-record-v1.md#4a-gateway-introspection-client-registration). No caller of `connect/introspect` exists in Direct, Studio, AuthProxy or Arc today.
+The shipped `Identity:IntrospectionClients` list is empty in `Source/Identity.Host/appsettings.json` and `Source/Identity.Server/appsettings.json`. AuthProxy needs an entry there before it can introspect; the entry fields and the audience rule are in [Gateway introspection client registration](../specs/identity-credential-record-v1.md#4a-gateway-introspection-client-registration). No caller of `connect/introspect` exists in Direct, Studio, AuthProxy or Arc today.
 
 ## Revocation fence and introspection
 

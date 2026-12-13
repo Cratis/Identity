@@ -20,13 +20,13 @@ Identity previously registered the Direct indicators on the bare `cratis.direct`
 
 ## Consequences
 
-- The shipped Cratis ID configuration uses the `app.cratis.direct` indicators.
+- The shipped Cratis Identity server configuration uses the `app.cratis.direct` indicators.
 - `direct-mcp` and `direct-v1` stay separate audiences with separate scope sets; a token for one is refused by the other.
 - Direct owns the per-call membership check; Identity does not replace it.
 
 ## Required specs and acceptance
 
-- The shipped Cratis ID resources `direct-mcp` and `direct-v1` use the `app.cratis.direct` indicators and explicit scopes without `*`.
+- The shipped Cratis Identity server resources `direct-mcp` and `direct-v1` use the `app.cratis.direct` indicators and explicit scopes without `*`.
 - No resource named `direct-api` exists.
 - A request for a Studio or any other unregistered indicator never yields a Direct audience.
 - Direct (in its own repository) rejects: `direct-api`, a Studio audience, a wildcard scope, an origin mismatch, and a non-member with a valid `tid`.

@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework />
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <AssemblyName>Cratis.Identity.AccessControl.Authoring</AssemblyName>
+    <RootNamespace>Cratis.Identity.AccessControl.Authoring</RootNamespace>
+    <PackageId>Cratis.Identity.AccessControl.Authoring</PackageId>
+    <Description>Cratis Identity access control, operator side: the commands, queries and outbox for assigning roles, managing groups and the roles of machine callers for products, built on Cratis Arc and Chronicle. Hostable in any Arc and Chronicle application.</Description>
+    <PackageTags>cratis;identity;access-control;roles;groups;authoring;arc;chronicle</PackageTags>
+    <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IdentityEventCatalogue>Excluded</IdentityEventCatalogue>
+    <!-- The Arc proxy generator resolves referenced assemblies from the library output. -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+
+    <!-- Read models a command's Handle() takes as parameters are read fresh from the event log and guard the append. -->
+    <CratisReadProtection>On</CratisReadProtection>
+
+    <!-- The TypeScript proxies of the commands and queries are generated into the @cratis/identity.access-control npm package.
+         Release builds of the host image clear CratisProxiesOutputPath (-p:CratisProxiesOutputPath=). -->
+    <CratisProxiesOutputPath>$(MSBuildThisFileDirectory)../JavaScript/Identity.AccessControl</CratisProxiesOutputPath>
+    <!-- Folders start below Cratis.Identity.AccessControl.Authoring; routes are the ones a host that skips two segments
+         (Cratis.Identity), like the Cratis Identity host and Cratis Direct, serves. -->
+    <CratisProxiesSegmentsToSkip>4</CratisProxiesSegmentsToSkip>
+    <CratisProxiesApiPrefix>api/access-control/authoring</CratisProxiesApiPrefix>
+    <CratisProxiesSkipOutputDeletion>true</CratisProxiesSkipOutputDeletion>
+    <CratisProxiesUseSourceFileAsOutputFile>true</CratisProxiesUseSourceFileAsOutputFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Cratis.Arc" />
+    <PackageReference Include="Cratis.Arc.Chronicle" />
+    <PackageReference Include="Cratis.Arc.ProxyGenerator.Build">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Identity.AccessControl.Contracts/Identity.AccessControl.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Cratis.Identity.AccessControl.Specs" />
+  </ItemGroup>
+
+</Project>

@@ -5,6 +5,15 @@
 # Build: docker build -f Docker/Dockerfile -t cratis/identity .
 ####################################
 
+# The access control shell the reference host serves at /access/.
+FROM node:22-alpine AS shell
+WORKDIR /src/Source/JavaScript
+COPY Source/JavaScript/ ./
+RUN corepack enable && yarn install --immutable && \
+    yarn workspace @cratis/identity.access-control build && \
+    yarn workspace @cratis/identity.access-control.react compile && \
+    yarn workspace @cratis/identity.access-control.shell compile
+
 FROM mcr.microsoft.com/dotnet/sdk:11.0-resolute AS build
 WORKDIR /src
 
@@ -14,18 +23,25 @@ ARG HOST=Identity.Host
 COPY global.json Directory.Build.props Directory.Packages.props .editorconfig .globalconfig ./
 COPY Source/Identity/Identity.csproj Source/Identity/
 COPY Source/Identity.Contracts/Identity.Contracts.csproj Source/Identity.Contracts/
+COPY Source/Identity.AccessControl/Identity.AccessControl.csproj Source/Identity.AccessControl/
+COPY Source/Identity.AccessControl.Authoring/Identity.AccessControl.Authoring.csproj Source/Identity.AccessControl.Authoring/
+COPY Source/Identity.AccessControl.Contracts/Identity.AccessControl.Contracts.csproj Source/Identity.AccessControl.Contracts/
 COPY Source/Identity.FenceLog/Identity.FenceLog.csproj Source/Identity.FenceLog/
 COPY Source/Identity.FenceLog.Mongo/Identity.FenceLog.Mongo.csproj Source/Identity.FenceLog.Mongo/
 COPY Source/Identity.Host/Identity.Host.csproj Source/Identity.Host/
-COPY Source/Identity.CratisId/Identity.CratisId.csproj Source/Identity.CratisId/
+COPY Source/Identity.Server/Identity.Server.csproj Source/Identity.Server/
 RUN dotnet restore Source/${HOST}/${HOST}.csproj
 
 COPY Source/Identity/ Source/Identity/
 COPY Source/Identity.Contracts/ Source/Identity.Contracts/
+COPY Source/Identity.AccessControl/ Source/Identity.AccessControl/
+COPY Source/Identity.AccessControl.Authoring/ Source/Identity.AccessControl.Authoring/
+COPY Source/Identity.AccessControl.Contracts/ Source/Identity.AccessControl.Contracts/
 COPY Source/Identity.FenceLog/ Source/Identity.FenceLog/
 COPY Source/Identity.FenceLog.Mongo/ Source/Identity.FenceLog.Mongo/
 COPY Source/Identity.Host/ Source/Identity.Host/
-COPY Source/Identity.CratisId/ Source/Identity.CratisId/
+COPY Source/Identity.Server/ Source/Identity.Server/
+COPY --from=shell /src/Source/Identity.Host/wwwroot/access/ Source/Identity.Host/wwwroot/access/
 RUN dotnet publish Source/${HOST}/${HOST}.csproj -c Release -f net11.0 -o /app --no-restore -p:CratisProxiesOutputPath=
 
 # Chiseled: no shell or package manager, runs as a non-root user by default.
@@ -36,8 +52,10 @@ COPY --from=build /app ./
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
 
-FROM runtime AS cratis-id
-ENTRYPOINT ["dotnet", "/app/Cratis.Id.Host.dll"]
+# The hosted-shared Cratis Identity server: --target cratis-identity --build-arg HOST=Identity.Server.
+# This target was named cratis-id before; see Documentation/deployment/cratis-identity-image-contract.md.
+FROM runtime AS cratis-identity
+ENTRYPOINT ["dotnet", "/app/Cratis.Identity.Server.dll"]
 
 # Last target remains the reference host so docker-compose.yml is unchanged.
 FROM runtime AS reference

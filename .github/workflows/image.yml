@@ -1,7 +1,7 @@
 # Copyright (c) Cratis. All rights reserved.
 # Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-name: CratisId image
+name: Cratis Identity image
 
 # Called from pull-requests.yml; the PR triggers and path filters live there.
 on:
@@ -18,7 +18,7 @@ jobs:
   build:
     name: Build hosted-shared image
     concurrency:
-      group: cratis-id-image-build-${{ github.event_name }}-${{ github.ref }}
+      group: cratis-identity-image-build-${{ github.event_name }}-${{ github.ref }}
       cancel-in-progress: true
     runs-on: ${{ vars.RUNNER_FORCE || 'cratis-arc' }}
     timeout-minutes: 15
@@ -34,15 +34,15 @@ jobs:
         with:
           context: .
           file: Docker/Dockerfile
-          target: cratis-id
-          build-args: HOST=Identity.CratisId
+          target: cratis-identity
+          build-args: HOST=Identity.Server
           push: false
-          tags: cratis-id:ci
+          tags: cratis-identity:ci
 
   smoke:
     name: Smoke hosted-shared image
     concurrency:
-      group: cratis-id-image-smoke-${{ github.event_name }}-${{ github.ref }}
+      group: cratis-identity-image-smoke-${{ github.event_name }}-${{ github.ref }}
       cancel-in-progress: true
     needs: build
     runs-on: ${{ vars.RUNNER_FORCE || 'cratis-arc' }}
@@ -79,20 +79,20 @@ jobs:
         with:
           context: .
           file: Docker/Dockerfile
-          target: cratis-id
-          build-args: HOST=Identity.CratisId
+          target: cratis-identity
+          build-args: HOST=Identity.Server
           load: true
           push: false
-          tags: cratis-id:ci
+          tags: cratis-identity:ci
 
       - name: Build the integration specs
         run: dotnet build Source/Identity.Integration.Specs/Identity.Integration.Specs.csproj --configuration Release --framework net11.0 -p:CratisProxiesSkip=true -p:CratisProxiesOutputPath=
 
       - name: Run the image smoke
         env:
-          CRATIS_ID_IMAGE_SMOKE_ENABLED: 'true'
-          CRATIS_ID_IMAGE_SMOKE_IMAGE: cratis-id:ci
+          CRATIS_IDENTITY_IMAGE_SMOKE_ENABLED: 'true'
+          CRATIS_IDENTITY_IMAGE_SMOKE_IMAGE: cratis-identity:ci
         run: >-
           ./Source/Identity.Integration.Specs/bin/Release/net11.0/Cratis.Identity.Integration.Specs
-          -class Cratis.Identity.Integration.for_Host.when_starting_the_cratis_id_image
-          -class Cratis.Identity.Integration.for_Host.when_starting_the_cratis_id_image_without_configuration
+          -class Cratis.Identity.Integration.for_Host.when_starting_the_cratis_identity_image
+          -class Cratis.Identity.Integration.for_Host.when_starting_the_cratis_identity_image_without_configuration

@@ -49,7 +49,7 @@ public class a_hosted_studio_configuration : Specification
             settings["Identity:Resources:2:Indicators:0"] = StudioIndicator;
         }
 
-        _configuration = new ConfigurationBuilder().SetBasePath(AppContext.BaseDirectory).AddJsonFile("CratisId.appsettings.json")
+        _configuration = new ConfigurationBuilder().SetBasePath(AppContext.BaseDirectory).AddJsonFile("Server.appsettings.json")
             .AddInMemoryCollection(settings).Build();
     }
 
