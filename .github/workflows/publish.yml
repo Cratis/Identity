@@ -140,6 +140,13 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # The runner image's SDK does not follow global.json; install the pinned SDK into the job's temp, as build.yml does.
+      - name: Setup .NET
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
+        with:
+          global-json-file: global.json
       - name: Pack Identity.Contracts
         env:
           VERSION: ${{ needs.release.outputs.version }}
