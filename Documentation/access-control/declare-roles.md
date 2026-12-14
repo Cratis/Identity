@@ -11,7 +11,21 @@ and the product's Cratis Identity reads it to know which roles can be effective 
 
 ## Declare the roles
 
-Declare the roles with Arc, in an assembly that holds commands or queries, or in the entry assembly:
+Declare each role as a type, the way Arc declares an audience, and use it in `[Roles<T>]`:
+
+```csharp
+using Cratis.Arc.Authorization;
+
+/// <summary>Runs the workspace.</summary>
+[Carries("cratis-identity:access-administrator")]
+public class Maintainer : Role;
+
+[Command]
+[Roles<Maintainer>]
+public record RenameWorkspace(string Name);
+```
+
+The name of the role is the name of the type; `[Role(Name = "...")]` pins the claim value. Roles declared as types need `Cratis.Arc` 25.62.0 or later. The earlier forms keep working: declare the roles in an assembly that holds commands or queries, or in the entry assembly:
 
 ```csharp
 using Cratis.Arc.Authorization;
@@ -30,7 +44,7 @@ using Cratis.Arc.Authorization;
 
 A role that a command or query names in `[Roles]` without a declaration is reported too, with an empty description. Arc's
 [declaring roles](https://github.com/Cratis/Arc/blob/main/Documentation/backend/csharp/declaring-roles.md) page describes the
-attribute, the builder form and the authorization manifest. It requires `Cratis.Arc` 25.61.0 or later.
+attribute, the builder form and the authorization manifest. The attribute and builder forms require `Cratis.Arc` 25.61.0 or later.
 
 ## Report them
 
