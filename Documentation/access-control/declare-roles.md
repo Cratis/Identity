@@ -46,7 +46,15 @@ A role that a command or query names in `[Roles]` without a declaration is repor
 [declaring roles](https://github.com/Cratis/Arc/blob/main/Documentation/backend/csharp/declaring-roles.md) page describes the
 attribute, the builder form and the authorization manifest. The attribute and builder forms require `Cratis.Arc` 25.61.0 or later.
 
-## Report them
+## Report them to Cratis Direct
+
+When Cratis Direct operates the product, report the roles the way every other fact about the product reaches Direct: add
+`AddGuestListRoles()` from Cratis Showrunner's GuestList. It reads the same Arc authorization manifest and reports each role and
+what each command and query requires, one fact per change, from the event store the product's lobby already reports from. Direct
+turns the facts into the declaration this page describes. Direct no longer listens for `AccessControlDeclared`, so a product that
+Direct operates and reports only that way has to add `AddGuestListRoles()`; the declarations Direct received before are kept.
+
+## Report them to an operator you host yourself
 
 Add the package and register it beside Arc and Chronicle:
 
