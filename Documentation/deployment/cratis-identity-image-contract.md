@@ -84,6 +84,17 @@ No key-per-file configuration provider is registered. Secrets reach settings thr
 
 Before normal storage setup, the legacy-account guard lists collections named `accounts` in `Identity:MongoDB:Database` and reads at most one `_id`. The operational user therefore needs at least `listCollections` and `find` (the built-in `read` role) on that database from the first start. Normal operation additionally needs write access and index creation there (`readWrite` covers both; startup creates the unique and TTL indexes) and a replica set for transactions. If the read is refused (MongoDB error 13 or 18), the guard fails closed as an authentication failure; do not set `ConfirmNoLegacyMongoStore` as a workaround. The fence-log connection is separate and uses its own credentials and database.
 
+### Fence-log and deployment-identity permissions
+
+Restriction recovery proves that the fence log lives in a separate deployment by running `replSetGetConfig` on the `admin` database through both the operational and the fence-log connection. Each connection's user therefore needs:
+
+| Connection | Required roles |
+| --- | --- |
+| Operational (`Identity:MongoDB`) | `readWrite` on the operational database, plus `clusterMonitor` on `admin` (or a custom role granting `replSetGetConfig`). |
+| Fence log (`Identity:FenceLog`) | `readWrite` on the fence-log database, plus `clusterMonitor` on `admin` (or a custom role granting `replSetGetConfig`). |
+
+Without the privilege, recovery never completes: `identity-restriction-recovery` stays Unhealthy and readiness answers 503. The log then names the failing probe (`operational` or `fence-log`) and the MongoDB error code and code name (for example `13 (Unauthorized)`); connection strings, hosts and credentials stay withheld.
+
 ### Lookup key encoding
 
 `Identity:Accounts:LookupKey` must be **standard base64** that decodes to at least 32 bytes. Outside Development, options validation rejects a value that is not base64 or decodes to fewer bytes, with the value-free message "Account lookup key must be base64 with at least 256 bits of key material." A plain password is not accepted: a 32-character password decodes to 24 bytes, and base64url input is not standard base64. Generate 32 random bytes, encode them with standard base64 without a newline, and give every replica the same value; keep `Identity__Accounts__LookupKeyRevision` at `1`.

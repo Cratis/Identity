@@ -17,7 +17,7 @@ internal static class RecoveryFailureDiagnostics
     internal static void Warn(ILogger logger, Exception exception)
     {
         // Only these sealed domain exceptions have fixed, payload-free messages.
-        var safe = exception is RevocationPending or FenceLogConflict or OutboxContentConflict;
+        var safe = exception is RevocationPending or FenceLogConflict or OutboxContentConflict or DeploymentProbeFailed;
         _failure(
             logger,
             exception.GetType().FullName!,

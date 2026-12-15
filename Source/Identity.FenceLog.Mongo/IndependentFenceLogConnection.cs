@@ -44,8 +44,8 @@ public sealed class IndependentFenceLogConnection : IDisposable
     /// <exception cref="RevocationPending">The deployment or custody proof failed.</exception>
     public async Task Verify(CancellationToken cancellationToken)
     {
-        var operational = await Deployment(_operational, cancellationToken);
-        var independent = await Deployment(Database, cancellationToken);
+        var operational = await Deployment(DeploymentProbeFailed.Operational, _operational, cancellationToken);
+        var independent = await Deployment(DeploymentProbeFailed.FenceLog, Database, cancellationToken);
         if (FenceLogBoundary.Refuses(operational, independent, _options))
         {
             throw new RevocationPending();
@@ -101,12 +101,20 @@ public sealed class IndependentFenceLogConnection : IDisposable
         }
     }
 
-    static async Task<string> Deployment(IMongoDatabase database, CancellationToken cancellationToken)
+    static async Task<string> Deployment(string probe, IMongoDatabase database, CancellationToken cancellationToken)
     {
         // Aliased hosts and different database names do not make separate restore boundaries.
         // Replica-set identity must be readable. Standalone or unverifiable deployments are refused.
-        var configuration = await database.Client.GetDatabase("admin").RunCommandAsync<BsonDocument>(
-            new BsonDocument("replSetGetConfig", 1), cancellationToken: cancellationToken);
-        return configuration["config"]["settings"]["replicaSetId"].AsObjectId.ToString();
+        try
+        {
+            var configuration = await database.Client.GetDatabase("admin").RunCommandAsync<BsonDocument>(
+                new BsonDocument("replSetGetConfig", 1), cancellationToken: cancellationToken);
+            return configuration["config"]["settings"]["replicaSetId"].AsObjectId.ToString();
+        }
+        catch (MongoCommandException exception)
+        {
+            // Only the numeric code is kept; the message may carry hosts or submitted values.
+            throw new DeploymentProbeFailed(probe, exception.Code);
+        }
     }
 }
