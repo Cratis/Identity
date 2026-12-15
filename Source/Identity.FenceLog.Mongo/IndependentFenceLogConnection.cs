@@ -44,8 +44,8 @@ public sealed class IndependentFenceLogConnection : IDisposable
     /// <exception cref="RevocationPending">The deployment or custody proof failed.</exception>
     public async Task Verify(CancellationToken cancellationToken)
     {
-        var operational = await Deployment("operational", _operational, cancellationToken);
-        var independent = await Deployment("fence-log", Database, cancellationToken);
+        var operational = await Deployment(DeploymentProbeFailed.Operational, _operational, cancellationToken);
+        var independent = await Deployment(DeploymentProbeFailed.FenceLog, Database, cancellationToken);
         if (FenceLogBoundary.Refuses(operational, independent, _options))
         {
             throw new RevocationPending();
@@ -113,8 +113,8 @@ public sealed class IndependentFenceLogConnection : IDisposable
         }
         catch (MongoCommandException exception)
         {
-            // Only the numeric code and code name are kept; the message may carry hosts or submitted values.
-            throw new DeploymentProbeFailed(probe, exception.Code, exception.CodeName ?? "Unknown");
+            // Only the numeric code is kept; the message may carry hosts or submitted values.
+            throw new DeploymentProbeFailed(probe, exception.Code);
         }
     }
 }
