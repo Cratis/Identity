@@ -23,6 +23,12 @@ export interface MemberRow {
 
     /** The roles that are effective for the member. */
     effectiveRoles: readonly string[];
+
+    /** The name the member is shown by, when one was recorded. */
+    name?: string;
+
+    /** The email address of the member, when one was recorded. */
+    email?: string;
 }
 
 /**
@@ -71,7 +77,14 @@ export const MembersView = ({ members, roles, isBusy, onAssign, onWithdraw, ...s
                 loadingMessage={labels.common.loading}
                 failureMessage={labels.common.failed}
                 unauthorizedMessage={labels.common.unauthorized}>
-                <Column<MemberRow> header={labels.members.member} body={row => describeMember(row.member)} />
+                <Column<MemberRow> header={labels.members.member} body={row => (
+                    <span className='access-control-member'>
+                        {row.name ? <strong>{row.name}</strong> : null}
+                        {row.name ? ' ' : null}
+                        <span>{row.name ? `(${describeMember(row.member)})` : describeMember(row.member)}</span>
+                        {row.email ? <span className='access-control-member__email'> {row.email}</span> : null}
+                    </span>
+                )} />
                 <Column<MemberRow>
                     header={labels.members.direct}
                     body={row => (

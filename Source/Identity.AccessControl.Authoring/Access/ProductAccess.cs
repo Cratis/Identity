@@ -28,6 +28,7 @@ namespace Cratis.Identity.AccessControl.Authoring.Access;
 /// <param name="GroupMembers">The members of the groups.</param>
 /// <param name="GroupRoles">The roles the groups hold.</param>
 /// <param name="SystemRoles">The roles machine callers hold.</param>
+/// <param name="Members">The members the operator recorded as belonging to a tenant, whether or not they hold a role.</param>
 public record ProductAccess(
     AccessControlProductId Product,
     string Environment,
@@ -36,7 +37,8 @@ public record ProductAccess(
     IEnumerable<AccessGroup> Groups,
     IEnumerable<GroupMember> GroupMembers,
     IEnumerable<GroupRole> GroupRoles,
-    IEnumerable<SystemRole> SystemRoles)
+    IEnumerable<SystemRole> SystemRoles,
+    IEnumerable<KnownMember>? Members = null)
 {
     /// <summary>
     /// The environment whose declaration counts when none is configured.
@@ -73,7 +75,7 @@ public record ProductAccess(
     /// </summary>
     /// <param name="product">The product.</param>
     /// <returns>The empty access.</returns>
-    public static ProductAccess Empty(AccessControlProductId product) => new(product, DefaultEnvironment, [], [], [], [], [], []);
+    public static ProductAccess Empty(AccessControlProductId product) => new(product, DefaultEnvironment, [], [], [], [], [], [], []);
 
     /// <summary>
     /// Gets the access of a product with the declaration of an environment counting.
@@ -143,12 +145,21 @@ public record ProductAccess(
     public IReadOnlyList<RoleName> EffectiveFor(TenantId tenant, Member member) => EffectiveRoles.Of(HeldBy(tenant, member), DeclaredRoles);
 
     /// <summary>
-    /// Gets every member of a tenant: everyone holding a role directly or in a group.
+    /// Gets whether a member is listed in a tenant: recorded as belonging to it, or holding a role directly or in a group.
+    /// </summary>
+    /// <param name="tenant">The tenant.</param>
+    /// <param name="member">The member.</param>
+    /// <returns><see langword="true"/> when they are listed; otherwise <see langword="false"/>.</returns>
+    public bool IsListed(TenantId tenant, Member member) => MembersOf(tenant).Contains(member);
+
+    /// <summary>
+    /// Gets every member of a tenant: everyone recorded as belonging to it and everyone holding a role directly or in a group.
     /// </summary>
     /// <param name="tenant">The tenant.</param>
     /// <returns>The members.</returns>
     public IEnumerable<Member> MembersOf(TenantId tenant) =>
-        MemberRoles.Where(held => held.Tenant == tenant).Select(held => held.Member)
+        (Members ?? []).Where(held => held.Tenant == tenant).Select(held => held.Member)
+            .Concat(MemberRoles.Where(held => held.Tenant == tenant).Select(held => held.Member))
             .Concat(GroupMembers.Where(held => held.Tenant == tenant && HasGroup(tenant, held.Group)).Select(held => held.Member))
             .Distinct();
 
@@ -183,6 +194,20 @@ public record ProductAccess(
             new ProductDeclaration(declaration.Environment, [.. declaration.Roles], [.. declaration.Operations])
         ]
     };
+
+    /// <summary>
+    /// Lists a member in a tenant.
+    /// </summary>
+    /// <param name="event">The event.</param>
+    /// <param name="current">The current state.</param>
+    /// <param name="context">The event context.</param>
+    /// <returns>The next state.</returns>
+    public static ProductAccess Reduce(MemberJoinedTenantRecorded @event, ProductAccess? current, EventContext context)
+    {
+        var state = StateOf(current, context);
+        var known = new KnownMember(@event.Tenant, @event.Member);
+        return state with { Members = Held(state.Members ?? [], known) };
+    }
 
     /// <summary>
     /// Holds a role for a member.

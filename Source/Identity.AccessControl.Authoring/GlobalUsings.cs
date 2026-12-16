@@ -8,6 +8,7 @@ global using Cratis.Arc.Validation;
 global using Cratis.Chronicle.Events;
 global using Cratis.Identity.AccessControl.Authoring.Access;
 global using Cratis.Identity.AccessControl.Authoring.Decisions;
+global using Cratis.Identity.AccessControl.Authoring.Members;
 global using Cratis.Identity.AccessControl.Authoring.Tenancy;
 global using Cratis.Identity.AccessControl.Contracts;
 global using FluentValidation;
