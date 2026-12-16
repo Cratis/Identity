@@ -48,6 +48,36 @@ public static class AccessDecisions
     }
 
     /// <summary>
+    /// Decides recording that a member belongs to a tenant.
+    /// </summary>
+    /// <param name="access">What is held for the product.</param>
+    /// <param name="caller">Who decides.</param>
+    /// <param name="tenant">The tenant.</param>
+    /// <param name="member">The member.</param>
+    /// <returns>The decision.</returns>
+    public static AccessDecision RecordMemberJoined(ProductAccess access, Caller caller, TenantId tenant, Member member)
+    {
+        if (RefusedForTenant(caller, tenant) is { } refused) return refused;
+        if (access.IsListed(tenant, member)) return Nothing;
+        return AccessDecision.Success([new MemberJoinedTenantRecorded(tenant, member)]);
+    }
+
+    /// <summary>
+    /// Decides recording how a member is shown.
+    /// </summary>
+    /// <param name="caller">Who decides.</param>
+    /// <param name="tenant">The tenant the member belongs to.</param>
+    /// <param name="current">The profile held now.</param>
+    /// <param name="recorded">The profile to record.</param>
+    /// <returns>The decision.</returns>
+    public static AccessDecision RecordMemberProfile(Caller caller, TenantId tenant, MemberProfile? current, MemberProfileRecorded recorded)
+    {
+        if (RefusedForTenant(caller, tenant) is { } refused) return refused;
+        if (current is not null && current.Name == recorded.Name && current.Email == recorded.Email) return Nothing;
+        return AccessDecision.Success([recorded]);
+    }
+
+    /// <summary>
     /// Decides withdrawing a role from a member.
     /// </summary>
     /// <param name="access">What is held for the product.</param>

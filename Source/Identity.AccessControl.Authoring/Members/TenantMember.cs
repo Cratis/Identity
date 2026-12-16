@@ -12,8 +12,10 @@ namespace Cratis.Identity.AccessControl.Authoring.Members;
 /// <param name="Roles">The roles the member holds directly.</param>
 /// <param name="Groups">The groups the member is in.</param>
 /// <param name="EffectiveRoles">The roles that are effective for the member: direct, through groups and carried, declared only.</param>
+/// <param name="Name">The name the member is shown by; empty when none was recorded or it was erased.</param>
+/// <param name="Email">The email address of the member; empty when none was recorded or it was erased.</param>
 [ReadModel]
-public record TenantMember(Member Member, IEnumerable<RoleName> Roles, IEnumerable<GroupId> Groups, IEnumerable<RoleName> EffectiveRoles)
+public record TenantMember(Member Member, IEnumerable<RoleName> Roles, IEnumerable<GroupId> Groups, IEnumerable<RoleName> EffectiveRoles, string Name = "", string Email = "")
 {
     /// <summary>
     /// Gets the members of a tenant of a product.
@@ -25,6 +27,14 @@ public record TenantMember(Member Member, IEnumerable<RoleName> Roles, IEnumerab
     /// <param name="options">The authoring options: which environment's declaration gives the effective roles.</param>
     /// <returns>The members, ordered by identity provider and subject.</returns>
     [Authorize(Policy = AccessControlPolicies.Read)]
-    public static async Task<IEnumerable<TenantMember>> MembersOf(AccessControlProductId product, TenantId tenant, IReadModels readModels, IAccessControlCaller caller, IOptions<AccessControlAuthoringOptions> options) =>
-        AccessDecisions.MayRead(await caller.Current(), tenant) ? TenantMembers.Of(await ProductAccessReader.Read(readModels, product, options.Value.EnvironmentOf(product)), tenant) : [];
+    public static async Task<IEnumerable<TenantMember>> MembersOf(AccessControlProductId product, TenantId tenant, IReadModels readModels, IAccessControlCaller caller, IOptions<AccessControlAuthoringOptions> options)
+    {
+        if (!AccessDecisions.MayRead(await caller.Current(), tenant))
+        {
+            return [];
+        }
+
+        var access = await ProductAccessReader.Read(readModels, product, options.Value.EnvironmentOf(product));
+        return TenantMembers.Of(access, tenant, await MemberProfile.Read(readModels, product, access.MembersOf(tenant)));
+    }
 }

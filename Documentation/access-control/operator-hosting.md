@@ -87,10 +87,12 @@ A decision about a tenant the product does not have is refused. `IKnownTenants` 
 | `AddMemberToGroup`, `RemoveMemberFromGroup` | `Product`, `Tenant`, `Group`, `Member` |
 | `AssignRoleToGroup`, `WithdrawRoleFromGroup` | `Product`, `Tenant`, `Group`, `Role` |
 | `AssignRoleToSystem`, `WithdrawRoleFromSystem` | `Product`, `Client` (empty, `ClientId.NotSet`: every machine caller), `Role` |
+| `RecordMemberJoined` | `Product`, `Tenant`, `Member`: lists the member in the tenant without giving them a role |
+| `RecordMemberProfile` | `Product`, `Tenant`, `Member`, `Name`, `Email`: how the member is shown |
 
 | Query | Returns |
 |---|---|
-| `MembersOf(product, tenant)` | Members with their assigned and effective roles and groups |
+| `MembersOf(product, tenant)` | Members with their assigned and effective roles and groups, and their name and email where recorded; includes members recorded with `RecordMemberJoined` who hold no role |
 | `GroupsOf(product, tenant)` | Groups with their members and roles |
 | `SystemsOf(product)` | Roles of machine callers, by client |
 | `DeclaredRoles(product, environment?)` | The declared roles, then Cratis Identity's own |
@@ -98,6 +100,17 @@ A decision about a tenant the product does not have is refused. `IKnownTenants` 
 | `UndeclaredAssignments(product)` | Assigned roles the product does not declare |
 | `AccessHistory(product, tenant)` | The decisions about the tenant, newest first |
 | `KnownTenants(product)` | The tenants `IKnownTenants` lists |
+
+### Listing people who hold no role
+
+A member is listed when they hold a role or sit in a group, or when the operator recorded them with `RecordMemberJoined`. An
+operator such as Cratis Direct records every person who accepted an invitation, so they can be found and given roles. These two
+commands are the operator's own bookkeeping: they are recorded in the operator's store and never published to the product,
+which needs roles, not a list of people.
+
+Name and email are personal data. `RecordMemberProfile` records them as protected (`[PII]`) fields in a stream of their own per
+member and product, so erasing a person erases their profile and nobody else's. A member whose profile was erased is still
+listed, with an empty name and email.
 
 A refused command answers with a validation result that says why. The routes are under `/api/access-control/authoring/` when the
 host skips the first two namespace segments for generated routes (`Cratis.Identity`), as the Cratis Identity host and Cratis

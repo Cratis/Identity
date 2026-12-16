@@ -28,6 +28,13 @@ describe('when rendering the members', () => {
         expect(screen.getAllByRole('cell').some(cell => cell.textContent === 'MaintainerViewer')).toBe(true);
     });
 
+    it('shows the name and email of a member who has a profile, and a member with no role', () => {
+        renderMembers({ members: [{ member: ada, roles: [], effectiveRoles: [], name: 'Ada Lovelace', email: 'ada@example.org' }] });
+        expect(screen.getByText('Ada Lovelace')).toBeDefined();
+        expect(screen.getByText('ada@example.org')).toBeDefined();
+        expect(screen.getByText('(ada (github))')).toBeDefined();
+    });
+
     it('withdraws the assigned role clicked', () => {
         const props = renderMembers();
         fireEvent.click(screen.getByRole('button', { name: 'Withdraw Maintainer from ada (github)' }));
