@@ -46,21 +46,25 @@ public record ProductAccess(
     /// <summary>
     /// Gets the latest declaration of <see cref="Environment"/>, if the product reported from it.
     /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
     public ProductDeclaration? Declaration => Declarations.FirstOrDefault(declaration => string.Equals(declaration.Environment, Environment, StringComparison.Ordinal));
 
     /// <summary>
     /// Gets whether the product has declared what roles it has in <see cref="Environment"/>.
     /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
     public bool HasDeclared => Declaration is not null;
 
     /// <summary>
     /// Gets the roles the product declares in <see cref="Environment"/>.
     /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
     public IEnumerable<DeclaredRole> DeclaredRoles => Declaration?.Roles ?? [];
 
     /// <summary>
     /// Gets the operations the product declares in <see cref="Environment"/>.
     /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
     public IEnumerable<DeclaredOperation> DeclaredOperations => Declaration?.Operations ?? [];
 
     /// <summary>
