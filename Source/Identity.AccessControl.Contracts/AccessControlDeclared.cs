@@ -12,5 +12,5 @@ namespace Cratis.Identity.AccessControl.Contracts;
 /// <param name="Environment">The environment the product runs in, such as <c language="text">Production</c>.</param>
 /// <param name="Roles">The roles the product declares.</param>
 /// <param name="Operations">The operations of the product and what they require.</param>
-[EventType, Public]
+[EventType(generation: 2), Public]
 public record AccessControlDeclared(string Environment, IReadOnlyList<DeclaredRole> Roles, IReadOnlyList<DeclaredOperation> Operations);

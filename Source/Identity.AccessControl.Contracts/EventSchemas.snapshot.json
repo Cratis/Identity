@@ -24,6 +24,94 @@
             },
             "operatorOnly": {
               "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "description",
+            "carries",
+            "operatorOnly"
+          ],
+          "title": "DeclaredRole"
+        }
+      },
+      "operations": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "roles": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "policies": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "scopes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "allowsAnonymous": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "name",
+            "roles",
+            "policies",
+            "scopes",
+            "allowsAnonymous"
+          ],
+          "title": "DeclaredOperation"
+        }
+      }
+    },
+    "required": [
+      "environment",
+      "roles",
+      "operations"
+    ],
+    "title": "AccessControlDeclared"
+  },
+  "AccessControlDeclared:2": {
+    "type": "object",
+    "properties": {
+      "environment": {
+        "type": "string"
+      },
+      "roles": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "carries": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "operatorOnly": {
+              "type": "boolean"
             },
             "systemOwner": {
               "type": "boolean",
@@ -90,6 +178,204 @@
       "operations"
     ],
     "title": "AccessControlDeclared"
+  },
+  "AccessControlDeclaredReceived:1": {
+    "type": "object",
+    "properties": {
+      "declaration": {
+        "type": "object",
+        "properties": {
+          "environment": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "carries": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "operatorOnly": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "name",
+                "description",
+                "carries",
+                "operatorOnly"
+              ],
+              "title": "DeclaredRole"
+            }
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "roles": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "policies": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "scopes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "allowsAnonymous": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "kind",
+                "name",
+                "roles",
+                "policies",
+                "scopes",
+                "allowsAnonymous"
+              ],
+              "title": "DeclaredOperation"
+            }
+          }
+        },
+        "required": [
+          "environment",
+          "roles",
+          "operations"
+        ],
+        "title": "AccessControlDeclared"
+      }
+    },
+    "required": [
+      "declaration"
+    ],
+    "title": "AccessControlDeclaredReceived"
+  },
+  "AccessControlDeclaredReceived:2": {
+    "type": "object",
+    "properties": {
+      "declaration": {
+        "type": "object",
+        "properties": {
+          "environment": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "carries": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "operatorOnly": {
+                  "type": "boolean"
+                },
+                "systemOwner": {
+                  "type": "boolean",
+                  "default": false
+                }
+              },
+              "required": [
+                "name",
+                "description",
+                "carries",
+                "operatorOnly"
+              ],
+              "title": "DeclaredRole"
+            }
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "roles": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "policies": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "scopes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "allowsAnonymous": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "kind",
+                "name",
+                "roles",
+                "policies",
+                "scopes",
+                "allowsAnonymous"
+              ],
+              "title": "DeclaredOperation"
+            }
+          }
+        },
+        "required": [
+          "environment",
+          "roles",
+          "operations"
+        ],
+        "title": "AccessControlDeclared"
+      }
+    },
+    "required": [
+      "declaration"
+    ],
+    "title": "AccessControlDeclaredReceived"
   },
   "AccessControlGroupDefined:1": {
     "type": "object",

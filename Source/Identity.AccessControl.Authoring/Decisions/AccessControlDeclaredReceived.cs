@@ -7,5 +7,5 @@ namespace Cratis.Identity.AccessControl.Authoring.Decisions;
 /// The operator received what a product declares about access: recorded in the operator's event log, under the product.
 /// </summary>
 /// <param name="Declaration">The declaration the product published.</param>
-[EventType]
+[EventType(generation: 2)]
 public record AccessControlDeclaredReceived(AccessControlDeclared Declaration);

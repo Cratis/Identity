@@ -18,6 +18,8 @@
 
   <ItemGroup>
     <PackageReference Include="Cratis.Chronicle" />
+    <InternalsVisibleTo Include="Cratis.Identity.AccessControl.Authoring" />
+    <InternalsVisibleTo Include="Cratis.Identity.AccessControl.Specs" />
   </ItemGroup>
 
   <ItemGroup>
