@@ -49,15 +49,16 @@ public class AccessControlProductOptions
 
     /// <summary>
     /// Gets or sets the tenant of the organization that owns the solution, for example the company running a service for its
-    /// customers. It is fixed at startup, never decided at runtime. Every role a person holds in this tenant is carried with
-    /// them into every tenant they have access to, together with the roles they hold there. Empty when the product has no
-    /// owner tenant.
+    /// customers. It is fixed at startup, never decided at runtime. The system owner roles a person holds in this tenant are
+    /// carried with them into every tenant they have access to, together with the roles they hold there; every other role
+    /// stays in this tenant. Empty when the product has no owner tenant.
     /// </summary>
     public string? OwnerTenant { get; set; }
 
     /// <summary>
-    /// Gets or sets whether the people who hold a role in the <see cref="OwnerTenant"/> may enter every other tenant without
-    /// having been invited to it. Off unless configured.
+    /// Gets or sets whether the people who hold a system owner role in the <see cref="OwnerTenant"/>, directly or through a
+    /// group, may enter every other tenant without having been invited to it. Any other role in the owner tenant gives a place
+    /// in the owner tenant only. Off unless configured.
     /// </summary>
     public bool OwnerMembersMayEnterAnyTenant { get; set; }
 

@@ -34,8 +34,8 @@ event store, and answers AuthProxy with the product's [effective roles](README.m
 | `OperatorStores` | The operator stores whose outbox publishes decisions for the product. Default `["Direct"]`. |
 | `Environment` | The environment whose declaration counts. Default `Production`. See [Environments](#environments). |
 | `Audience` | Optional: the Identity resource the product's tokens are for. |
-| `OwnerTenant` | Optional: the tenant of the organization that owns the solution. Fixed at startup. Every role a person holds in it goes with them into every tenant they enter, together with the roles they hold there. See [The owner tenant](#the-owner-tenant). |
-| `OwnerMembersMayEnterAnyTenant` | Whether people who have a place in the owner tenant may enter every other tenant without an invitation. Default `false`. |
+| `OwnerTenant` | Optional: the tenant of the organization that owns the solution. Fixed at startup. The system owner roles a person holds in it go with them into every tenant they enter, together with the roles they hold there; every other role stays in the owner tenant. See [The owner tenant](#the-owner-tenant). |
+| `OwnerMembersMayEnterAnyTenant` | Whether people who hold a system owner role in the owner tenant may enter every other tenant without an invitation. Default `false`. |
 | `Identity:AccessControl:Operators` | Subjects that operate from the [standalone shell](ui-packages.md#the-standalone-shell). Empty by default. |
 
 The background work subscribes the product's store to each operator store's outbox, for the decisions addressed to the product,
@@ -54,9 +54,10 @@ A solution that serves its customers from one deployment has one tenant that bel
   the owner tenant: a role such as `Administrator` of the company's own organization is not an administrator of its customers.
   A system owner role held anywhere else, or by machine callers, is never effective, and a product without an owner tenant
   has no effective system owner roles.
-- **Entering tenants.** With `OwnerMembersMayEnterAnyTenant` on, a person with a place in the owner tenant (a role held
-  directly, or a membership of a group) may choose any tenant of the product. Off, they choose only the tenants they were
-  given a place in, as everyone else does.
+- **Entering tenants.** With `OwnerMembersMayEnterAnyTenant` on, a person who holds a system owner role in the owner tenant
+  (directly, or through a group) may choose any tenant of the product. A role that only carries a system owner role does not count. Any other role there, or a membership of a group
+  that carries no system owner role, gives a place in the owner tenant only. Off, everyone chooses only the tenants they
+  were given a place in.
 - **Choosing a tenant.** A proxy that offers the choice asks `GET /.cratis/access/{product}/tenants`, verified like the
   [role authority](authority-endpoint.md), and reads an array of `{ "id", "name" }`. `401` for a caller that is not a verified
   person; an empty array when they have no place anywhere.
