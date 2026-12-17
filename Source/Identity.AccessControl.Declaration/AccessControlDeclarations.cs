@@ -25,7 +25,7 @@ public static class AccessControlDeclarations
         new(
             environment,
             [.. manifest.Roles
-                .Select(role => new DeclaredRole(role.Name, role.Description, Names(role.Carries), role.OperatorOnly))
+                .Select(role => new DeclaredRole(role.Name, role.Description, Names(role.Carries), role.OperatorOnly, role.SystemOwner))
                 .OrderBy(role => role.Name.Value, StringComparer.Ordinal)],
             [.. manifest.Operations
                 .Select(operation => new DeclaredOperation(
