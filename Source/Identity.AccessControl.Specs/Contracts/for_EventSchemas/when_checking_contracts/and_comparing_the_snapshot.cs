@@ -7,6 +7,7 @@ using Cratis.Chronicle.Compliance;
 using Cratis.Chronicle.Compliance.GDPR;
 using Cratis.Chronicle.Events;
 using Cratis.Chronicle.Schemas;
+using Cratis.Identity.AccessControl.Authoring.Decisions;
 using Cratis.Serialization;
 using Cratis.Types;
 
@@ -41,12 +42,17 @@ public class and_comparing_the_snapshot : Specification
             new CamelCaseNamingPolicy(),
             Substitute.For<IDerivedTypes>());
 
+        var receiptId = typeof(AccessControlDeclaredReceived).GetEventType().Id;
         var schemas = typeof(RoleAssignedToMember).Assembly.GetTypes()
-            .Where(type => Attribute.IsDefined(type, typeof(EventTypeAttribute)))
-            .OrderBy(type => type.FullName, StringComparer.Ordinal)
+            .Where(IsEventType)
+            .Concat(typeof(AccessControlDeclaredReceived).Assembly.GetTypes()
+                .Where(type => IsEventType(type) && type.GetEventType().Id == receiptId))
+            .Select(type => (Type: type, EventType: type.GetEventType()))
+            .OrderBy(entry => entry.EventType.Id.Value, StringComparer.Ordinal)
+            .ThenBy(entry => entry.EventType.Generation.Value)
             .ToDictionary(
-                type => $"{type.GetEventType().Id.Value}:{type.GetEventType().Generation.Value}",
-                type => JsonNode.Parse(generator.Generate(type).ToJson()),
+                entry => $"{entry.EventType.Id.Value}:{entry.EventType.Generation.Value}",
+                entry => JsonNode.Parse(generator.Generate(entry.Type).ToJson()),
                 StringComparer.Ordinal);
 
         Assert.NotEmpty(schemas);
@@ -72,4 +78,7 @@ public class and_comparing_the_snapshot : Specification
             !JsonNode.DeepEquals(previous, current)).ToArray();
         Assert.True(outOfDate.Length == 0, $"Event schema snapshot needs updating for: {string.Join(", ", outOfDate)}. Run {UpdateVariable}=1 with this specification, then commit the snapshot.");
     }
+
+    static bool IsEventType(Type type) =>
+        Attribute.IsDefined(type, typeof(EventTypeAttribute)) || Attribute.IsDefined(type, typeof(EventTypeGenerationForAttribute));
 }

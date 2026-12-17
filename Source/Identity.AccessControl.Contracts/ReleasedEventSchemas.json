@@ -1,1 +1,6 @@
-[]
+[
+  "AccessControlDeclared:1",
+  "AccessControlDeclared:2",
+  "AccessControlDeclaredReceived:1",
+  "AccessControlDeclaredReceived:2"
+]
