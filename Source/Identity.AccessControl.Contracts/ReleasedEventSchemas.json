@@ -2,5 +2,16 @@
   "AccessControlDeclared:1",
   "AccessControlDeclared:2",
   "AccessControlDeclaredReceived:1",
-  "AccessControlDeclaredReceived:2"
+  "AccessControlDeclaredReceived:2",
+  "AccessControlGroupDefined:1",
+  "AccessControlGroupRemoved:1",
+  "AccessControlGroupRenamed:1",
+  "AccessControlMemberAddedToGroup:1",
+  "AccessControlMemberRemovedFromGroup:1",
+  "AccessControlRoleAssignedToGroup:1",
+  "AccessControlRoleAssignedToMember:1",
+  "AccessControlRoleAssignedToSystem:1",
+  "AccessControlRoleWithdrawnFromGroup:1",
+  "AccessControlRoleWithdrawnFromMember:1",
+  "AccessControlRoleWithdrawnFromSystem:1"
 ]

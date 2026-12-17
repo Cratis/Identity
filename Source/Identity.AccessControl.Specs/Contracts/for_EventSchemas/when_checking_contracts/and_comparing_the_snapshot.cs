@@ -23,7 +23,7 @@ public class and_comparing_the_snapshot : Specification
     static readonly JsonSerializerOptions _snapshotOptions = new() { WriteIndented = true };
 
     [Fact]
-    void should_preserve_every_existing_generation()
+    void should_require_a_released_marker_for_every_snapshot_generation_and_preserve_its_schema()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null && !File.Exists(Path.Combine(directory.FullName, ProjectFolder, ProjectFile)))
@@ -66,6 +66,9 @@ public class and_comparing_the_snapshot : Specification
         Assert.True(missingReleased.Length == 0, $"Released event generations must remain in both the snapshot and code: {string.Join(", ", missingReleased)}.");
         var changedReleased = released.Where(key => existing.ContainsKey(key) && schemas.ContainsKey(key) && !JsonNode.DeepEquals(existing[key], schemas[key])).ToArray();
         Assert.True(changedReleased.Length == 0, $"Released event schemas changed: {string.Join(", ", changedReleased)}. Add a generation and a migration; never overwrite a released snapshot.");
+
+        var unmarked = existing.Keys.Except(released, StringComparer.Ordinal).ToArray();
+        Assert.True(unmarked.Length == 0, $"Every snapshot generation needs a released marker in {ReleasedName}: {string.Join(", ", unmarked)}.");
 
         if (Environment.GetEnvironmentVariable(UpdateVariable) == "1")
         {
