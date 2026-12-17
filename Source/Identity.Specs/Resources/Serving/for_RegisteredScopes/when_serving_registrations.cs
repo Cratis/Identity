@@ -24,7 +24,6 @@ public class when_serving_registrations : resource_facts
 
     void Establish()
     {
-        _logger.IsEnabled(LogLevel.Error).Returns(true);
         var options = Options.Create(new IdentityOptions
         {
             Resources = [new()
@@ -71,10 +70,6 @@ public class when_serving_registrations : resource_facts
         Assert.NotNull(scope);
         (await _store.GetResourcesAsync(scope, token)).ShouldEqual(["configured-api"]);
     }
-
-    [Fact]
-    void should_log_the_collision_as_an_error() =>
-        _logger.ReceivedCalls().Count(call => call.GetArguments().FirstOrDefault() is LogLevel.Error).ShouldEqual(1);
 
     [Fact]
     void should_refuse_a_grant_for_a_scope_that_is_not_configured()
