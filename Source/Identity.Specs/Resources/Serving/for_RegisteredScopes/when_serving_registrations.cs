@@ -39,7 +39,8 @@ public class when_serving_registrations : resource_facts
         var registered = Substitute.For<IRegisteredScopes>();
         var retired = new HashSet<(Guid, string)> { (registration.Id.Value, Retired) };
         var configuredNames = new HashSet<string>([Configured], StringComparer.Ordinal);
-        registered.Scopes.Returns(RegisteredScopes.Serve([registration], retired, configuredNames, _logger));
+        var served = RegisteredScopes.Serve([registration], retired, configuredNames, _logger);
+        registered.Scopes.Returns(served);
         _store = new(new ServedProtocolCatalog(configured, Substitute.For<IRegisteredClients>(), registered));
     }
 
@@ -50,7 +51,7 @@ public class when_serving_registrations : resource_facts
         var scope = await _store.FindByNameAsync(Active, token);
         Assert.NotNull(scope);
         (await _store.GetDescriptionAsync(scope, token)).ShouldEqual("Read API");
-        (await _store.GetResourcesAsync(scope, token)).ShouldEqual(["api"]);
+        (await _store.GetResourcesAsync(scope, token)).ToArray().ShouldEqual(["api"]);
     }
 
     [Fact]
@@ -68,7 +69,7 @@ public class when_serving_registrations : resource_facts
         (await Names(_store.FindByNamesAsync([Active, Configured], token))).ShouldEqual([Configured, Active]);
         var scope = await _store.FindByNameAsync(Configured, token);
         Assert.NotNull(scope);
-        (await _store.GetResourcesAsync(scope, token)).ShouldEqual(["configured-api"]);
+        (await _store.GetResourcesAsync(scope, token)).ToArray().ShouldEqual(["configured-api"]);
     }
 
     [Fact]
