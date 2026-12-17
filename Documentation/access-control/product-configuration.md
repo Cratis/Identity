@@ -47,9 +47,13 @@ positions live in Chronicle, so a restart loses nothing.
 A solution that serves its customers from one deployment has one tenant that belongs to the organization running it. Name it in
 `OwnerTenant` and Cratis Identity treats the people of that tenant as the solution's own:
 
-- **Roles carry.** The roles a person holds in the owner tenant, directly or through a group, are added to what they hold in
-  the tenant they work in. Roles are roles: nothing is special, and what is held in the tenant itself is united with them.
-  A request that names no tenant gets the owner tenant's roles too, so a person's roles are known before they choose a tenant.
+- **System owner roles carry.** A role the product [declares as a system owner role](declare-roles.md) is for the owner's own
+  people. It is surfaced and assigned only in the owner tenant, and a person who holds it there, directly or through a group,
+  holds it in every tenant they enter, united with the roles they hold in that tenant. A request that names no tenant gets those
+  roles too, so they are known before a person chooses a tenant. Every other role a person holds in the owner tenant stays in
+  the owner tenant: a role such as `Administrator` of the company's own organization is not an administrator of its customers.
+  A system owner role held anywhere else, or by machine callers, is never effective, and a product without an owner tenant
+  has no effective system owner roles.
 - **Entering tenants.** With `OwnerMembersMayEnterAnyTenant` on, a person with a place in the owner tenant (a role held
   directly, or a membership of a group) may choose any tenant of the product. Off, they choose only the tenants they were
   given a place in, as everyone else does.

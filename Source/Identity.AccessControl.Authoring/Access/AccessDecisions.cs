@@ -239,6 +239,11 @@ public static class AccessDecisions
     public static AccessDecision AssignRoleToSystem(ProductAccess access, Caller caller, ClientId client, RoleName role)
     {
         if (RefusedForRole(access, role) is { } refused) return refused;
+        if (access.DeclarationOf(role)?.SystemOwner == true)
+        {
+            return Refused($"The role '{role.Value}' is for the system owner and is assigned only to people in the system owner tenant.");
+        }
+
         client = ProductAccess.ClientOf(client);
         if (access.SystemRoles.Contains(new SystemRole(client, role))) return Nothing;
         return Record(new RoleAssignedToSystem(client, role, caller.Now, caller.Decider));
@@ -285,6 +290,11 @@ public static class AccessDecisions
     {
         if (RefusedForTenant(caller, tenant) is { } refused) return refused;
         if (RefusedForRole(access, role) is { } undeclared) return undeclared;
+        if (access.DeclarationOf(role)?.SystemOwner == true && (access.OwnerTenant is not { } owner || owner != tenant))
+        {
+            return Refused($"The role '{role.Value}' is for the system owner and is assigned only in the system owner tenant.");
+        }
+
         return !caller.IsOperator && access.DeclarationOf(role)?.OperatorOnly == true
             ? Refused($"Only the operator assigns the role '{role.Value}'.")
             : null;

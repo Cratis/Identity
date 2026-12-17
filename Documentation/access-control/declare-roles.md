@@ -42,6 +42,10 @@ using Cratis.Arc.Authorization;
 | `Carries` | Roles a holder of this role also holds. Carry `cratis-identity:access-administrator` or `cratis-identity:access-reader` to let the role's holders manage or read access in their tenant. |
 | `OperatorOnly` | Only the operator can assign the role. |
 
+A role for the organization that owns the solution, such as its support staff, is a system owner role: use `[SystemOwnerRole]`
+on a role type or `[assembly: DeclareSystemOwnerRole("Support", ...)]`. It needs an Arc release that has `SystemOwner` on the role
+declaration. See [The owner tenant](product-configuration.md#the-owner-tenant) for what that does.
+
 A role that a command or query names in `[Roles]` without a declaration is reported too, with an empty description. Arc's
 [declaring roles](https://github.com/Cratis/Arc/blob/main/Documentation/backend/csharp/declaring-roles.md) page describes the
 attribute, the builder form and the authorization manifest. The attribute and builder forms require `Cratis.Arc` 25.61.0 or later.
@@ -96,7 +100,7 @@ builder.Services.AddAccessControlDeclaration();
 When the host starts, a background service reads Arc's authorization manifest and appends `AccessControlDeclared` to the outbox,
 under the product id as event source:
 
-- `Environment`, then `Roles`: each role's name, description, the roles it carries and whether it is operator only.
+- `Environment`, then `Roles`: each role's name, description, the roles it carries and whether it is operator only and whether it is for the system owner.
 - `Operations`: each command and query with its kind (`Command` or `Query`), its name, and the roles, policies and scopes it requires,
   and whether it allows anonymous callers.
 

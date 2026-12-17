@@ -41,6 +41,7 @@ export const labels = {
         about: 'Description',
         carries: 'Carries',
         operatorOnly: 'Operator only',
+        systemOwner: 'System owner',
         identityRole: 'Cratis Identity',
         operations: 'Operations',
         operation: 'Operation',

@@ -19,7 +19,7 @@ public static class ProductAccessReader
     /// <param name="options">The authoring options.</param>
     /// <returns>The <see cref="ProductAccess"/>.</returns>
     public static ProductAccess Of(ProductAccess? access, AccessControlProductId product, AccessControlAuthoringOptions options) =>
-        (access ?? ProductAccess.Empty(product)).In(options.EnvironmentOf(product));
+        (access ?? ProductAccess.Empty(product)).In(options.EnvironmentOf(product)) with { OwnerTenant = options.OwnerTenantOf(product) };
 
     /// <summary>
     /// Reads what is held for a product; empty when nothing is.
@@ -27,7 +27,8 @@ public static class ProductAccessReader
     /// <param name="readModels">The <see cref="IReadModels"/> of the operator's namespace.</param>
     /// <param name="product">The product.</param>
     /// <param name="environment">The environment whose declaration counts.</param>
+    /// <param name="ownerTenant">The system owner tenant of the product, if it has one.</param>
     /// <returns>The <see cref="ProductAccess"/>.</returns>
-    public static async Task<ProductAccess> Read(IReadModels readModels, AccessControlProductId product, string environment) =>
-        (await readModels.GetInstanceById<ProductAccess?>(new ReadModelKey(product.Value.ToString())) ?? ProductAccess.Empty(product)).In(environment);
+    public static async Task<ProductAccess> Read(IReadModels readModels, AccessControlProductId product, string environment, TenantId? ownerTenant = null) =>
+        (await readModels.GetInstanceById<ProductAccess?>(new ReadModelKey(product.Value.ToString())) ?? ProductAccess.Empty(product)).In(environment) with { OwnerTenant = ownerTenant };
 }

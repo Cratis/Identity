@@ -24,7 +24,7 @@ import { GroupRow, GroupsView } from './GroupsView.js';
 export const GroupsPage = ({ product, tenant }: AccessControlProps) => {
     const id = productOf(product);
     const [groups, refresh] = GroupsOf.use({ product: id, tenant });
-    const roles = useAssignableRoles(product);
+    const roles = useAssignableRoles(product, tenant);
     const [define] = DefineGroup.use();
     const [remove] = RemoveGroup.use();
     const [addMember] = AddMemberToGroup.use();

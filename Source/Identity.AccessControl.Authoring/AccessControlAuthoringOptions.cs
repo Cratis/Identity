@@ -36,9 +36,24 @@ public class AccessControlAuthoringOptions
     public IDictionary<Guid, string> Environments { get; set; } = new Dictionary<Guid, string>();
 
     /// <summary>
+    /// Gets or sets, for each product, the tenant of the organization that owns the solution. A role the product declares as a
+    /// system owner role is assigned only in this tenant; for a product without one, it is assigned nowhere. It is the same
+    /// tenant the product's Identity host has as its <c language="text">OwnerTenant</c>.
+    /// </summary>
+    public IDictionary<Guid, string> OwnerTenants { get; set; } = new Dictionary<Guid, string>();
+
+    /// <summary>
     /// Gets or sets how often the background work makes sure the subscriptions and observers are in place.
     /// </summary>
     public TimeSpan PollingInterval { get; set; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>
+    /// Gets the system owner tenant of a product.
+    /// </summary>
+    /// <param name="product">The product.</param>
+    /// <returns>The tenant, or <see langword="null"/> when the product has none.</returns>
+    public TenantId? OwnerTenantOf(AccessControlProductId product) =>
+        OwnerTenants.TryGetValue(product.Value, out var tenant) && !string.IsNullOrWhiteSpace(tenant) ? new TenantId(tenant.Trim()) : null;
 
     /// <summary>
     /// Gets the environment whose declaration counts for a product.

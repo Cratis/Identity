@@ -14,7 +14,7 @@ import { SystemsView } from './SystemsView.js';
 export const SystemsPage = ({ product }: AccessControlProps) => {
     const id = productOf(product);
     const [systems, refresh] = SystemsOf.use({ product: id });
-    const roles = useAssignableRoles(product);
+    const roles = useAssignableRoles(product, undefined, true);
     const [assign] = AssignRoleToSystem.use();
     const [withdraw] = WithdrawRoleFromSystem.use();
     const [isBusy, setIsBusy] = useState(false);

@@ -24,6 +24,9 @@ export interface RoleRow {
 
     /** Whether it is one of Cratis Identity's own roles. */
     isAccessControlRole: boolean;
+
+    /** Whether it is for the organization that owns the solution. */
+    systemOwner: boolean;
 }
 
 /**
@@ -77,6 +80,7 @@ export const RolesView = ({ roles, operations, ...state }: RolesViewProps) => (
                 body={row => (
                     <span className='access-control-roles'>
                         {row.operatorOnly && <Tag severity='warn' value={labels.roles.operatorOnly} />}
+                        {row.systemOwner && <Tag severity='contrast' value={labels.roles.systemOwner} />}
                         {row.isAccessControlRole && <Tag severity='info' value={labels.roles.identityRole} />}
                     </span>
                 )} />

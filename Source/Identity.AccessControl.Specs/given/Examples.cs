@@ -18,6 +18,7 @@ public static class Examples
     public static readonly RoleName Viewer = "Viewer";
     public static readonly RoleName Owner = "Owner";
     public static readonly RoleName Billing = "Billing";
+    public static readonly RoleName Support = "Support";
     public static readonly RoleName Administrator = AccessControlRoles.AccessAdministrator;
     public static readonly RoleName Reader = AccessControlRoles.AccessReader;
     public static readonly GroupId Engineers = new(Guid.Parse("0f0b7c56-1d0c-4f9a-8a61-6f2b4d9c1e01"));
@@ -37,4 +38,9 @@ public static class Examples
         new(Viewer, "Views", [], false),
         new(Billing, "Pays", [], true)
     ];
+
+    /// <summary>
+    /// Gets the roles the product declares, and Support, which is for the system owner.
+    /// </summary>
+    public static IReadOnlyList<DeclaredRole> DeclaredWithSupport { get; } = [.. Declared, new(Support, "Helps customers", [], false, true)];
 }
