@@ -10,6 +10,7 @@ using Cratis.Chronicle.Reducers;
 using Cratis.Identity.Contracts.Clients;
 using Cratis.Identity.Contracts.Clients.Events;
 using Cratis.Identity.Protocol.Stores;
+using Cratis.Identity.Resources.Serving;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -54,8 +55,10 @@ public class when_a_runtime_snapshot_can_no_longer_be_verified : given.client_co
         _second = new(_services, _descriptors, NullLogger<RegisteredClients>.Instance, _time);
         var configured = Substitute.For<IProtocolCatalog>();
         configured.Applications.Returns([new ClientApplication(_descriptors.All().First())]);
-        _firstStore = new(new ServedProtocolCatalog(configured, _first));
-        _secondStore = new(new ServedProtocolCatalog(configured, _second));
+        var registeredScopes = Substitute.For<IRegisteredScopes>();
+        registeredScopes.Scopes.Returns([]);
+        _firstStore = new(new ServedProtocolCatalog(configured, _first, registeredScopes));
+        _secondStore = new(new ServedProtocolCatalog(configured, _second, registeredScopes));
     }
 
     [Fact]

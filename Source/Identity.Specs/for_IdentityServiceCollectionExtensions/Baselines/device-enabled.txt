@@ -97,6 +97,7 @@ descriptor|Cratis.Identity.Clients.Serving.IRegisteredClients|Singleton|Cratis.I
 descriptor|Cratis.Identity.Protocol.Stores.ConfigurationProtocolCatalog|Singleton|Cratis.Identity.Protocol.Stores.ConfigurationProtocolCatalog
 descriptor|Cratis.Identity.Protocol.Stores.IProtocolCatalog|Singleton|factory
 descriptor|Cratis.Identity.Resources.IResourceCatalog|Singleton|Cratis.Identity.Resources.ResourceCatalog
+descriptor|Cratis.Identity.Resources.Serving.IRegisteredScopes|Singleton|Cratis.Identity.Resources.Serving.RegisteredScopes
 descriptor|Cratis.Identity.Revocation.ConfirmFenceLog|Scoped|Cratis.Identity.Revocation.ConfirmFenceLog
 descriptor|Cratis.Identity.Revocation.DispatchRevocationOutbox|Scoped|Cratis.Identity.Revocation.DispatchRevocationOutbox
 descriptor|Cratis.Identity.Revocation.FenceLogOptions|Singleton|instance
@@ -178,6 +179,7 @@ descriptor|Microsoft.Extensions.Hosting.IHostedService|Singleton|Cratis.Identity
 descriptor|Microsoft.Extensions.Hosting.IHostedService|Singleton|Cratis.Identity.Hosting.StorageIndexInitialization
 descriptor|Microsoft.Extensions.Hosting.IHostedService|Singleton|Cratis.Identity.Operational.LegacyAccountStoreGuard
 descriptor|Microsoft.Extensions.Hosting.IHostedService|Singleton|Cratis.Identity.Operational.LookupRevisionGuard
+descriptor|Microsoft.Extensions.Hosting.IHostedService|Singleton|Cratis.Identity.Resources.Serving.RegisteredScopesRefresher
 descriptor|Microsoft.Extensions.Hosting.IHostedService|Singleton|Cratis.Identity.Revocation.RevocationOutboxWorker
 descriptor|Microsoft.Extensions.Hosting.IHostedService|Singleton|Cratis.Identity.Storage.TokenPruning
 descriptor|Microsoft.Extensions.Hosting.IHostedService|Singleton|Microsoft.AspNetCore.DataProtection.Internal.DataProtectionHostedService
@@ -843,6 +845,7 @@ repeated|Microsoft.Extensions.Hosting.IHostedService|Singleton|Cratis.Identity.R
 repeated|Microsoft.Extensions.Hosting.IHostedService|Singleton|Cratis.Identity.Operational.LookupRevisionGuard
 repeated|Microsoft.Extensions.Hosting.IHostedService|Singleton|Cratis.Identity.ConsentFlow.ConsentReconciler
 repeated|Microsoft.Extensions.Hosting.IHostedService|Singleton|Cratis.Identity.Clients.Serving.RegisteredClientsRefresher
+repeated|Microsoft.Extensions.Hosting.IHostedService|Singleton|Cratis.Identity.Resources.Serving.RegisteredScopesRefresher
 repeated|Microsoft.Extensions.Hosting.IHostedService|Singleton|Cratis.Identity.Clients.Requests.ProductClientRequests
 repeated|Microsoft.Extensions.Http.IHttpMessageHandlerBuilderFilter|Singleton|Microsoft.Extensions.Http.LoggingHttpMessageHandlerBuilderFilter
 repeated|Microsoft.Extensions.Http.IHttpMessageHandlerBuilderFilter|Singleton|Microsoft.Extensions.Http.MetricsFactoryHttpMessageHandlerFilter
@@ -957,5 +960,6 @@ hosted|Microsoft.Extensions.Hosting.IHostedService|Singleton|Cratis.Identity.Rev
 hosted|Microsoft.Extensions.Hosting.IHostedService|Singleton|Cratis.Identity.Operational.LookupRevisionGuard
 hosted|Microsoft.Extensions.Hosting.IHostedService|Singleton|Cratis.Identity.ConsentFlow.ConsentReconciler
 hosted|Microsoft.Extensions.Hosting.IHostedService|Singleton|Cratis.Identity.Clients.Serving.RegisteredClientsRefresher
+hosted|Microsoft.Extensions.Hosting.IHostedService|Singleton|Cratis.Identity.Resources.Serving.RegisteredScopesRefresher
 hosted|Microsoft.Extensions.Hosting.IHostedService|Singleton|Cratis.Identity.Clients.Requests.ProductClientRequests
 health|identity-restriction-recovery

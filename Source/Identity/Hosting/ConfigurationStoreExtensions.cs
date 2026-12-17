@@ -3,6 +3,7 @@
 
 using Cratis.Identity.Clients.Serving;
 using Cratis.Identity.Protocol.Stores;
+using Cratis.Identity.Resources.Serving;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Cratis.Identity.Hosting;
@@ -19,10 +20,13 @@ internal static class ConfigurationStoreExtensions
         _ = metadataEnabled;
         builder.Services.TryAddSingleton<ConfigurationProtocolCatalog>();
         builder.Services.TryAddSingleton<IRegisteredClients, RegisteredClients>();
+        builder.Services.TryAddSingleton<IRegisteredScopes, RegisteredScopes>();
         builder.Services.TryAddSingleton<IProtocolCatalog>(services => new ServedProtocolCatalog(
             services.GetRequiredService<ConfigurationProtocolCatalog>(),
-            services.GetRequiredService<IRegisteredClients>()));
+            services.GetRequiredService<IRegisteredClients>(),
+            services.GetRequiredService<IRegisteredScopes>()));
         builder.Services.AddHostedService<RegisteredClientsRefresher>();
+        builder.Services.AddHostedService<RegisteredScopesRefresher>();
         builder.Services.AddHostedService<Clients.Requests.ProductClientRequests>();
 
         // OpenIddict caches both misses and positive applications indefinitely. CIMD freshness and repair
