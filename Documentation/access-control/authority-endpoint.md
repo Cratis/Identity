@@ -39,7 +39,7 @@ An unknown product answers `404`.
 ## Effective roles
 
 1. The roles the person holds in the tenant directly, and through the groups that exist and that they are in.
-2. For a person: united with the roles they hold in the product's [owner tenant](product-configuration.md#the-owner-tenant), when it is configured.
+2. For a person: united with the system owner roles they hold in the product's [owner tenant](product-configuration.md#the-owner-tenant), when it is configured.
 3. For a machine client: the roles every machine caller holds, and the roles its client id holds.
 4. Expanded with what each role carries, transitively; a cycle is followed once.
 5. Restricted to the roles the product declares and Cratis Identity's own roles.

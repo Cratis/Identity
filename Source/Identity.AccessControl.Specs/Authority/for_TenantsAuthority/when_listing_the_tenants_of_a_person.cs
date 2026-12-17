@@ -44,7 +44,7 @@ public class when_listing_the_tenants_of_a_person : Specification
     {
         var authority = new TenantsAuthority(_records);
         _guest = await authority.TenantsFor(_closed, Examples.Grace);
-        _ownerClosed = await authority.TenantsFor(_closed, Examples.Ada);
+        _ownerClosed = await authority.TenantsFor(_closed, Examples.Linus);
         _ownerOpen = await authority.TenantsFor(_open, Examples.Ada);
         _systemOwner = await authority.TenantsFor(_open, Examples.Linus);
         _systemOwnerThroughGroup = await authority.TenantsFor(_open, _hopper);
