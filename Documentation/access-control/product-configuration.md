@@ -61,7 +61,8 @@ A solution that serves its customers from one deployment has one tenant that bel
   [role authority](authority-endpoint.md), and reads an array of `{ "id", "name" }`. `401` for a caller that is not a verified
   person; an empty array when they have no place anywhere.
 
-The tenants are the namespaces of the product's event store. A person has a place in a tenant when the operator gave them a
+The tenants are the namespaces of the product's event store, and the name a person reads is the id with its words
+capitalized (`fjordkraft-as` reads `Fjordkraft As`). A person has a place in a tenant when the operator gave them a
 role there or put them in a group that exists.
 
 ## Environments
