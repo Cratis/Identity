@@ -56,8 +56,9 @@ public class AccessControlProductOptions
     public string? OwnerTenant { get; set; }
 
     /// <summary>
-    /// Gets or sets whether the people who hold a role in the <see cref="OwnerTenant"/> may enter every other tenant without
-    /// having been invited to it. Off unless configured.
+    /// Gets or sets whether the people who hold a system owner role in the <see cref="OwnerTenant"/>, directly or through a
+    /// group, may enter every other tenant without having been invited to it. Any other role in the owner tenant gives a place
+    /// in the owner tenant only. Off unless configured.
     /// </summary>
     public bool OwnerMembersMayEnterAnyTenant { get; set; }
 

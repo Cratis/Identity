@@ -7,7 +7,9 @@ namespace Cratis.Identity.AccessControl.Authority;
 
 /// <summary>
 /// Answers which tenants of a product a person may enter: the ones the operator gave them a place in, and every tenant
-/// when they hold a role in the product's owner tenant and the product lets the owner's people enter any tenant.
+/// when they hold a system owner role in the product's owner tenant and the product lets the owner's people enter any tenant.
+/// Any other role held in the owner tenant, or a membership of a group there that carries no system owner role, gives a place
+/// in the owner tenant only.
 /// </summary>
 /// <param name="records">What is recorded in the product's event store.</param>
 public class TenantsAuthority(IAccessControlRecords records)
@@ -33,7 +35,7 @@ public class TenantsAuthority(IAccessControlRecords records)
     public async Task<IReadOnlyList<SelectableTenant>> TenantsFor(AccessControlProductOptions product, Member member, CancellationToken cancellationToken = default)
     {
         var tenants = await records.Tenants(product, cancellationToken);
-        if (product.Owner() is { } owner && product.OwnerMembersMayEnterAnyTenant && (await records.Tenant(product, owner, cancellationToken)).Includes(member))
+        if (product.Owner() is { } owner && product.OwnerMembersMayEnterAnyTenant && await HoldsSystemOwnerRole(product, owner, member, cancellationToken))
         {
             return [.. tenants.Select(Choice)];
         }
@@ -51,4 +53,10 @@ public class TenantsAuthority(IAccessControlRecords records)
     }
 
     static SelectableTenant Choice(TenantId tenant) => new(tenant.Value, NameOf(tenant.Value));
+
+    async Task<bool> HoldsSystemOwnerRole(AccessControlProductOptions product, TenantId owner, Member member, CancellationToken cancellationToken)
+    {
+        var systemOwner = (await records.DeclaredRoles(product, cancellationToken)).Where(role => role.SystemOwner).Select(role => role.Name).ToHashSet();
+        return systemOwner.Count > 0 && (await records.Tenant(product, owner, cancellationToken)).HeldBy(member).Any(systemOwner.Contains);
+    }
 }
