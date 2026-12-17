@@ -13,6 +13,17 @@ namespace Cratis.Identity.AccessControl.Authority;
 public class TenantsAuthority(IAccessControlRecords records)
 {
     /// <summary>
+    /// Gets the name a person reads for a tenant: its id with the words capitalized, so fjordkraft-as reads Fjordkraft As.
+    /// </summary>
+    /// <param name="id">The id of the tenant.</param>
+    /// <returns>The name.</returns>
+    public static string NameOf(string id)
+    {
+        var words = id.Split(['-', '_', ' '], StringSplitOptions.RemoveEmptyEntries);
+        return words.Length == 0 ? id : string.Join(' ', words.Select(word => string.Concat(char.ToUpperInvariant(word[0]).ToString(), word.AsSpan(1))));
+    }
+
+    /// <summary>
     /// Gets the tenants a person may enter.
     /// </summary>
     /// <param name="product">The product.</param>
@@ -39,5 +50,5 @@ public class TenantsAuthority(IAccessControlRecords records)
         return [.. entered.Select(Choice)];
     }
 
-    static SelectableTenant Choice(TenantId tenant) => new(tenant.Value, tenant.Value);
+    static SelectableTenant Choice(TenantId tenant) => new(tenant.Value, NameOf(tenant.Value));
 }
