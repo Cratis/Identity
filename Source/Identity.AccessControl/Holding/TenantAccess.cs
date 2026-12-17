@@ -50,6 +50,16 @@ public record TenantAccess(
     }
 
     /// <summary>
+    /// Gets whether the operator gave a member a place in the tenant: a role held directly, or a membership of a group that
+    /// exists. A role that is not declared still counts: the place is the operator's decision, not the product's.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    /// <returns><see langword="true"/> when the member has a place in the tenant; otherwise <see langword="false"/>.</returns>
+    public bool Includes(Member member) =>
+        MemberRoles.Any(held => held.Member == member && held.Decision.Holds) ||
+        GroupMembers.Any(held => held.Member == member && held.Decision.Holds && Exists(held.Group));
+
+    /// <summary>
     /// Gets whether a group exists.
     /// </summary>
     /// <param name="group">The group.</param>

@@ -51,6 +51,7 @@ public static class AccessControlServiceCollectionExtensions
         services.TryAddSingleton<AccessControlInbox>();
         services.TryAddSingleton<IAccessControlRecords, AccessControlRecords>();
         services.TryAddSingleton<RoleAuthority>();
+        services.TryAddSingleton<TenantsAuthority>();
         services.AddHostedService<AccessControlWorker>();
         services.AddAuthentication()
             .AddScheme<AuthenticationSchemeOptions, MicrosoftIDentityPlatformAuthHandler>(AccessAuthorityEndpoint.Scheme, _ => { });

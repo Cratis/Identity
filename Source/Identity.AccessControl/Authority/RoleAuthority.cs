@@ -12,7 +12,8 @@ namespace Cratis.Identity.AccessControl.Authority;
 public class RoleAuthority(IAccessControlRecords records)
 {
     /// <summary>
-    /// Gets the roles that are effective for a caller: what the person holds in the tenant directly and through groups, what
+    /// Gets the roles that are effective for a caller: what the person holds in the tenant directly and through groups, together
+    /// with what they hold in the product's owner tenant, which is carried into every tenant, what
     /// every machine caller and the caller's client hold when it is a machine client, expanded with what the roles carry
     /// and restricted to the declared roles and Cratis Identity's own.
     /// </summary>
@@ -26,6 +27,12 @@ public class RoleAuthority(IAccessControlRecords records)
         if (!string.IsNullOrEmpty(caller.Tenant.Value))
         {
             held.AddRange((await records.Tenant(product, caller.Tenant, cancellationToken)).HeldBy(caller.Member));
+        }
+
+        // What a person is assigned in the owner tenant goes with them into every tenant, and into a request that names none.
+        if (!caller.IsMachine && product.Owner() is { } owner && owner != caller.Tenant)
+        {
+            held.AddRange((await records.Tenant(product, owner, cancellationToken)).HeldBy(caller.Member));
         }
 
         if (caller.IsMachine)

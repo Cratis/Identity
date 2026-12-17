@@ -39,6 +39,16 @@ public class AccessControlRecords(IChronicleClient client, IOptionsMonitor<Acces
     }
 
     /// <inheritdoc/>
+    public async Task<IReadOnlyList<TenantId>> Tenants(AccessControlProductOptions product, CancellationToken cancellationToken = default)
+    {
+        var store = await Store(product, EventStoreNamespaceName.Default, cancellationToken);
+        return [.. (await store.GetNamespaces(cancellationToken))
+            .Where(candidate => candidate != EventStoreNamespaceName.Default)
+            .Select(candidate => new TenantId(candidate.Value))
+            .OrderBy(tenant => tenant.Value, StringComparer.Ordinal)];
+    }
+
+    /// <inheritdoc/>
     public async Task<MachineAccess> Machines(AccessControlProductOptions product, CancellationToken cancellationToken = default)
     {
         var store = await Store(product, EventStoreNamespaceName.Default, cancellationToken);

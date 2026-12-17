@@ -21,6 +21,14 @@ public interface IAccessControlRecords
     Task<TenantAccess> Tenant(AccessControlProductOptions product, TenantId tenant, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Reads the tenants of a product: the namespaces of its event store, apart from the default one.
+    /// </summary>
+    /// <param name="product">The product.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/>.</param>
+    /// <returns>The tenants, ordered by name.</returns>
+    Task<IReadOnlyList<TenantId>> Tenants(AccessControlProductOptions product, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Reads what machine callers of a product hold.
     /// </summary>
     /// <param name="product">The product.</param>

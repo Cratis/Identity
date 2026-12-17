@@ -17,10 +17,16 @@ public static class AccessControlEndpointRouteBuilderExtensions
     /// </summary>
     /// <param name="endpoints">The <see cref="IEndpointRouteBuilder"/>.</param>
     /// <returns>The builder of the endpoint, for continuation.</returns>
-    public static RouteHandlerBuilder MapCratisIdentityAccessControl(this IEndpointRouteBuilder endpoints) =>
-        endpoints.MapGet(AccessAuthorityEndpoint.Route, AccessAuthorityEndpoint.Handle)
+    public static RouteHandlerBuilder MapCratisIdentityAccessControl(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapGet(TenantsEndpoint.Route, TenantsEndpoint.Handle)
             .AllowAnonymous()
             .ExcludeFromDescription();
+
+        return endpoints.MapGet(AccessAuthorityEndpoint.Route, AccessAuthorityEndpoint.Handle)
+            .AllowAnonymous()
+            .ExcludeFromDescription();
+    }
 
     /// <summary>
     /// Maps the Cratis-branded access control shell at <c language="text">/access/</c>, for signed-in callers. The shell is the

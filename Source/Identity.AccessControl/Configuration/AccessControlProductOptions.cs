@@ -48,6 +48,26 @@ public class AccessControlProductOptions
     public string? Audience { get; set; }
 
     /// <summary>
+    /// Gets or sets the tenant of the organization that owns the solution, for example the company running a service for its
+    /// customers. It is fixed at startup, never decided at runtime. Every role a person holds in this tenant is carried with
+    /// them into every tenant they have access to, together with the roles they hold there. Empty when the product has no
+    /// owner tenant.
+    /// </summary>
+    public string? OwnerTenant { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the people who hold a role in the <see cref="OwnerTenant"/> may enter every other tenant without
+    /// having been invited to it. Off unless configured.
+    /// </summary>
+    public bool OwnerMembersMayEnterAnyTenant { get; set; }
+
+    /// <summary>
+    /// Gets the owner tenant.
+    /// </summary>
+    /// <returns>The owner tenant, or <see langword="null"/> when the product has none.</returns>
+    public TenantId? Owner() => string.IsNullOrWhiteSpace(OwnerTenant) ? null : new TenantId(OwnerTenant.Trim());
+
+    /// <summary>
     /// Gets the environment whose declaration counts.
     /// </summary>
     /// <returns>The configured environment, or <see cref="DefaultEnvironment"/>.</returns>
