@@ -17,7 +17,7 @@ import { MembersView } from './MembersView.js';
 export const MembersPage = ({ product, tenant }: AccessControlProps) => {
     const id = productOf(product);
     const [members, refresh] = MembersOf.use({ product: id, tenant });
-    const roles = useAssignableRoles(product);
+    const roles = useAssignableRoles(product, tenant);
     const [assign] = AssignRoleToMember.use();
     const [withdraw] = WithdrawRoleFromMember.use();
     const [isBusy, setIsBusy] = useState(false);

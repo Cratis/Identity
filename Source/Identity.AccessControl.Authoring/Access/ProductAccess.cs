@@ -46,6 +46,13 @@ public record ProductAccess(
     public const string DefaultEnvironment = "Production";
 
     /// <summary>
+    /// Gets the tenant of the organization that owns the solution, as configured for the product. It is not stored: the reader
+    /// sets it from the configuration, and a role declared for the system owner is assigned only in this tenant.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public TenantId? OwnerTenant { get; init; }
+
+    /// <summary>
     /// Gets the latest declaration of <see cref="Environment"/>, if the product reported from it.
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore]

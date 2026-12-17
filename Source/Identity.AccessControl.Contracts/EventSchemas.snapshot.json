@@ -24,6 +24,10 @@
             },
             "operatorOnly": {
               "type": "boolean"
+            },
+            "systemOwner": {
+              "type": "boolean",
+              "default": false
             }
           },
           "required": [

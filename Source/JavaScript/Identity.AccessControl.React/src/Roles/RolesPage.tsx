@@ -9,9 +9,9 @@ import { RolesView } from './RolesView.js';
 /**
  * The roles a product declares and what its operations require. Read only.
  */
-export const RolesPage = ({ product }: AccessControlProps) => {
+export const RolesPage = ({ product, tenant }: AccessControlProps) => {
     const id = productOf(product);
-    const [roles] = DeclaredRoles.use({ product: id });
+    const [roles] = DeclaredRoles.use({ product: id, tenant });
     const [operations] = DeclaredOperations.use({ product: id });
 
     return (

@@ -25,7 +25,7 @@ public class a_product_reporting : Specification
     /// requires Maintainer.
     /// </summary>
     protected static AuthorizationManifest MaintainerAndSupport => Declares(
-        [new RoleDeclaration("Maintainer", "Runs the workspace", [AccessControlRoles.AccessAdministrator]), new RoleDeclaration("Support", "Helps customers", OperatorOnly: true)],
+        [new RoleDeclaration("Maintainer", "Runs the workspace", [AccessControlRoles.AccessAdministrator]), new RoleDeclaration("Support", "Helps customers", OperatorOnly: true, SystemOwner: true)],
         [new OperationAuthorization(OperationAuthorization.CommandKind, "Ledger.Accounts.OpenAccount", ["Maintainer"], ["Ledger.Write"], ["ledger"], false)]);
 
     void Establish() => _eventStore = new();
