@@ -4,6 +4,7 @@
 using System.Text.Json;
 using Cratis.Chronicle.Contracts;
 using Cratis.Chronicle.Contracts.Queries;
+using Cratis.Chronicle.Contracts.Sequences;
 using Cratis.Chronicle.Events;
 using Cratis.Chronicle.EventSequences;
 using Cratis.Chronicle.Testing;
@@ -58,7 +59,7 @@ public class when_reading_other_generations : Specification
             Assert.All(roles.EnumerateArray(), role => Assert.False(role.TryGetProperty("systemOwner", out _)));
         });
 
-    async Task<Cratis.Chronicle.Contracts.Sequences.AppendedEventResponse[]> Append(EventSequenceId sequence, EventSourceId source, object[] events)
+    async Task<AppendedEventResponse[]> Append(EventSequenceId sequence, EventSourceId source, object[] events)
     {
         var append = await _store.GetEventSequence(sequence).AppendMany(source, events);
         Assert.True(append.IsSuccess, string.Join("; ", append.Errors.Select(_ => _.ToString())) + " | " + string.Join("; ", append.ConstraintViolations.Select(_ => _.ToString())));
