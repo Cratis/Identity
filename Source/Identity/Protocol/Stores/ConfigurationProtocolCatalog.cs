@@ -3,7 +3,6 @@
 
 using Cratis.Identity.Clients;
 using Cratis.Identity.Resources;
-using OpenIddict.Abstractions;
 
 namespace Cratis.Identity.Protocol.Stores;
 
@@ -16,13 +15,6 @@ internal sealed class ConfigurationProtocolCatalog(ClientDescriptors clients, IR
     public IReadOnlyList<ClientApplication> Applications { get; } = clients.All().Select(_ => new ClientApplication(_)).ToList().AsReadOnly();
 
     /// <inheritdoc/>
-    public IReadOnlyList<ResourceScope> Scopes { get; } = resources.All
-        .SelectMany(resource => resource.Scopes.Select(scope => (resource, scope)))
-        .GroupBy(_ => _.scope.Name, StringComparer.Ordinal)
-        .Select(group =>
-        {
-            var descriptor = new OpenIddictScopeDescriptor { Name = group.Key, Description = group.First().scope.Description };
-            descriptor.Resources.UnionWith(group.Select(_ => _.resource.Audience));
-            return new ResourceScope(descriptor);
-        }).ToList().AsReadOnly();
+    public IReadOnlyList<ResourceScope> Scopes { get; } = ScopeDescriptors.Group(resources.All
+        .SelectMany(resource => resource.Scopes.Select(scope => (resource.Audience, scope.Name, (string?)scope.Description))));
 }
