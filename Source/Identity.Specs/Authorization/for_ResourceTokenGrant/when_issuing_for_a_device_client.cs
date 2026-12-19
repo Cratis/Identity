@@ -37,6 +37,6 @@ public class when_issuing_for_a_device_client : Specification
 
         var result = (SignInHttpResult)grant.Issue(principal, account, new OpenIddictRequest { ClientId = clientId });
 
-        result.Principal.GetRefreshTokenLifetime().ShouldEqual(hasLifetime ? lifetime : (TimeSpan?)null);
+        result.Principal.GetRefreshTokenLifetime().ShouldEqual(hasLifetime ? lifetime : null);
     }
 }
