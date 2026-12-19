@@ -46,7 +46,8 @@ internal static class ClientRedirectRules
         return applicationType == ClientApplicationType.Native ? IsNativeLoopback(uri) : uri.Scheme == Uri.UriSchemeHttps;
     }
 
-    static bool IsNativeLoopback(Uri uri) => uri.Scheme == Uri.UriSchemeHttp && IsLoopbackLiteral(uri.Host);
+    static bool IsNativeLoopback(Uri uri) =>
+        uri.Scheme == Uri.UriSchemeHttp && IsLoopbackLiteral(uri.Host) && !uri.OriginalString.Contains('*');
 
     static bool IsLoopbackLiteral(string host) => string.Equals(host, "127.0.0.1", StringComparison.Ordinal) || string.Equals(host, "[::1]", StringComparison.Ordinal);
 }
