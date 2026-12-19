@@ -44,7 +44,10 @@ internal class TokenEndpoint(
     readonly TokenGrantRedemption _redemption = new(
         accounts,
         deviceAdmission,
-        new TokenGrantRenewal(identityOptions?.Value ?? new(), new ResourceTokenGrant(grantPolicy, resources, tenants, logger), new RefreshGrantAdmission(fences)),
+        new TokenGrantRenewal(
+            identityOptions?.Value ?? new(),
+            new ResourceTokenGrant(grantPolicy, resources, tenants, logger, identityOptions?.Value ?? new()),
+            new RefreshGrantAdmission(fences)),
         logger);
 
     /// <summary>
