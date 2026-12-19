@@ -15,10 +15,12 @@ For the shared vocabulary behind the tenant model, see the [organization, worksp
 | identity-contract | 1 | Signed off | [Person, account, resource, tenant and token contract](identity-contract-v1.md) |
 | identity-events | 1 | Signed off | [Identity event rules and catalogue](identity-events-v1.md) |
 | identity-events | 1.2 | Draft | [Default event type ids amendment](identity-events-v1.2-amendment.md) |
+| identity-contracts-amendment | 1.1 | Draft | [Events, tenant model, delegation and revocation amendment](identity-contracts-v1.1-amendment.md) |
 | identity-tenant-model | 1 | Signed off | [Tenant model: organisation, workspace and namespace](identity-tenant-model-v1.md) |
 | identity-access-token | 1 | Signed off | [JWT access-token profile](identity-access-token-v1.md) |
 | identity-access-token | 1.1 | Draft | [Sender-bound exchange](identity-access-token-v1.1.md) |
 | identity-credential-record | 1 | Draft | [Credential record and adapter boundary](identity-credential-record-v1.md) |
+| identity-oidc | 1 | Draft | [OpenID Connect ID-token profile](identity-oidc-v1.md) |
 | identity-dpop | 1 | Signed off | [DPoP edge profile](identity-dpop-v1.md) |
 | identity-revocation | 1 | Signed off | [Revocation protocol and fence durability](identity-revocation-v1.md) |
 | identity-access-freshness | 1 | Draft | [Access freshness and policy epochs](identity-access-freshness-v1.md) |
