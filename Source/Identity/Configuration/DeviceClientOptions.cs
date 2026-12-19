@@ -30,6 +30,11 @@ public class DeviceClientOptions
     public IList<string> Scopes { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the absolute refresh-token lifetime from pairing. Defaults to the global refresh-token lifetime.
+    /// </summary>
+    public TimeSpan? RefreshTokenLifetime { get; set; }
+
+    /// <summary>
     /// Gets the name shown to the person.
     /// </summary>
     internal string EffectiveDisplayName => string.IsNullOrWhiteSpace(DisplayName) ? ClientId : DisplayName;
