@@ -7,9 +7,10 @@ using Cratis.Chronicle.Compliance;
 using Cratis.Chronicle.Compliance.GDPR;
 using Cratis.Chronicle.Events;
 using Cratis.Chronicle.Schemas;
-using Cratis.Identity.AccessControl.Authoring.Decisions;
+using Cratis.Identity.AccessControl.Authoring;
 using Cratis.Serialization;
 using Cratis.Types;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Cratis.Identity.AccessControl.Contracts.for_EventSchemas.when_checking_contracts;
 
@@ -21,6 +22,7 @@ public class and_comparing_the_snapshot : Specification
     const string ReleasedName = "ReleasedEventSchemas.json";
     const string UpdateVariable = "ACCESSCONTROL_UPDATE_EVENT_SCHEMA_SNAPSHOT";
     static readonly JsonSerializerOptions _snapshotOptions = new() { WriteIndented = true };
+    static readonly Type[] _assemblyMarkers = [typeof(RoleAssignedToMember), typeof(AccessControlAuthoringOptions), typeof(AccessControlServiceCollectionExtensions)];
 
     [Fact]
     void should_require_a_released_marker_for_every_snapshot_generation_and_preserve_its_schema()
@@ -42,11 +44,9 @@ public class and_comparing_the_snapshot : Specification
             new CamelCaseNamingPolicy(),
             Substitute.For<IDerivedTypes>());
 
-        var receiptId = typeof(AccessControlDeclaredReceived).GetEventType().Id;
-        var schemas = typeof(RoleAssignedToMember).Assembly.GetTypes()
+        var schemas = _assemblyMarkers
+            .SelectMany(marker => marker.Assembly.GetTypes())
             .Where(IsEventType)
-            .Concat(typeof(AccessControlDeclaredReceived).Assembly.GetTypes()
-                .Where(type => IsEventType(type) && type.GetEventType().Id == receiptId))
             .Select(type => (Type: type, EventType: type.GetEventType()))
             .OrderBy(entry => entry.EventType.Id.Value, StringComparer.Ordinal)
             .ThenBy(entry => entry.EventType.Generation.Value)

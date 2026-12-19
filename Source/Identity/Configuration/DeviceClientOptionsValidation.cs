@@ -58,6 +58,11 @@ internal static class DeviceClientOptionsValidation
                 yield return $"The device client \"{client.ClientId}\" needs at least one scope.";
             }
 
+            if (client.RefreshTokenLifetime is { } lifetime && (lifetime <= TimeSpan.Zero || lifetime > options.Tokens.RefreshTokenLifetime))
+            {
+                yield return $"The refresh lifetime of device client \"{client.ClientId}\" must be positive and no longer than Identity:Tokens:RefreshTokenLifetime.";
+            }
+
             foreach (var scope in client.Scopes.Where(scope => !known.Contains(scope)))
             {
                 yield return $"The device client \"{client.ClientId}\" lists the scope \"{scope}\", which no resource server owns.";

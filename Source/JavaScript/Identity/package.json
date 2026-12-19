@@ -33,6 +33,22 @@
         "./Authorization/ConnectedApps": {
             "types": "./dist/Authorization/ConnectedApps/index.d.ts",
             "default": "./dist/Authorization/ConnectedApps/index.js"
+        },
+        "./Accounts": {
+            "types": "./dist/Accounts/index.d.ts",
+            "default": "./dist/Accounts/index.js"
+        },
+        "./Accounts/Linking/Unlinking": {
+            "types": "./dist/Accounts/Linking/Unlinking/index.d.ts",
+            "default": "./dist/Accounts/Linking/Unlinking/index.js"
+        },
+        "./Accounts/Linking/Confirming": {
+            "types": "./dist/Accounts/Linking/Confirming/index.d.ts",
+            "default": "./dist/Accounts/Linking/Confirming/index.js"
+        },
+        "./Accounts/Linking/Rejecting": {
+            "types": "./dist/Accounts/Linking/Rejecting/index.d.ts",
+            "default": "./dist/Accounts/Linking/Rejecting/index.js"
         }
     },
     "scripts": {
