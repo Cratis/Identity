@@ -89,7 +89,12 @@ public class when_resolving_metadata_through_the_real_manager : Specification
     public async Task should_preserve_the_real_native_and_web_redirect_matcher(string registered, string requested, bool expected)
     {
         var fetcher = Substitute.For<IMetadataDocumentFetcher>();
-        var options = new ClientIdMetadataOptions();
+        var options = new ClientIdMetadataOptions
+        {
+            AllowLocalhostLoopback = true,
+            LocalhostLoopbackClientIds = ["https://other.example/cimd.json"],
+            LocalhostLoopbackResources = ["https://resource.example/mcp"]
+        };
         var result = new MetadataDocumentParser(options).Parse(Client, Encoding.UTF8.GetBytes("{\"client_id\":\"" + Client + "\",\"redirect_uris\":[\"" + registered + "\"]}"));
         result.Descriptor.ShouldNotBeNull();
         fetcher.FetchAsync(Arg.Any<ClientId>(), Arg.Any<CancellationToken>()).Returns(result);
@@ -100,26 +105,26 @@ public class when_resolving_metadata_through_the_real_manager : Specification
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task should_limit_localhost_matching_to_the_explicit_native_policy(bool allowed)
+    [InlineData(true, Client, "http://localhost:49152/callback", true)]
+    [InlineData(true, Client, "http://127.0.0.1:49152/callback", false)]
+    [InlineData(true, "https://other.example/cimd.json", "http://localhost:49152/callback", null)]
+    [InlineData(false, Client, "http://localhost:49152/callback", null)]
+    public async Task should_limit_localhost_matching_to_approved_native_clients(bool enabled, string approvedClient, string redirect, bool? matched)
     {
-        var options = new ClientIdMetadataOptions { AllowLocalhostLoopback = allowed };
+        var options = new ClientIdMetadataOptions
+        {
+            AllowLocalhostLoopback = enabled,
+            LocalhostLoopbackClientIds = [approvedClient],
+            LocalhostLoopbackResources = ["https://resource.example/mcp"]
+        };
         var result = new MetadataDocumentParser(options).Parse(Client, Encoding.UTF8.GetBytes("{\"client_id\":\"" + Client + "\",\"redirect_uris\":[\"http://localhost/callback\"]}"));
         var fetcher = Substitute.For<IMetadataDocumentFetcher>();
         fetcher.FetchAsync(Arg.Any<ClientId>(), Arg.Any<CancellationToken>()).Returns(result);
         await using var provider = Build(fetcher);
         var manager = provider.GetRequiredService<IOpenIddictApplicationManager>();
         var application = await manager.FindByClientIdAsync(Client, CancellationToken.None);
-        if (allowed)
-        {
-            (await manager.ValidateRedirectUriAsync(application, "http://localhost:49152/callback", CancellationToken.None)).ShouldBeTrue();
-            (await manager.ValidateRedirectUriAsync(application, "http://127.0.0.1:49152/callback", CancellationToken.None)).ShouldBeFalse();
-        }
-        else
-        {
-            application.ShouldBeNull();
-        }
+        bool? actual = application is null ? null : await manager.ValidateRedirectUriAsync(application, redirect, CancellationToken.None);
+        actual.ShouldEqual(matched);
     }
 
     [Fact]

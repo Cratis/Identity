@@ -45,6 +45,12 @@ public class ClientIdMetadataOptions
     /// <summary>Gets or sets the optional exact lowercase ASCII hostname allowlist. Empty permits any public host.</summary>
     public ICollection<string> AllowedHosts { get; set; } = [];
 
-    /// <summary>Gets or sets whether literal localhost redirects are permitted for native public CIMD clients. Pending spec amendment (woksin).</summary>
+    /// <summary>Gets or sets whether the scoped localhost exception for native public CIMD clients is enabled.</summary>
     public bool AllowLocalhostLoopback { get; set; }
+
+    /// <summary>Gets or sets the exact CIMD client IDs that may declare HTTP localhost redirects.</summary>
+    public ICollection<string> LocalhostLoopbackClientIds { get; set; } = [];
+
+    /// <summary>Gets or sets the HTTPS resource indicators that a localhost callback grant may target.</summary>
+    public ICollection<string> LocalhostLoopbackResources { get; set; } = [];
 }

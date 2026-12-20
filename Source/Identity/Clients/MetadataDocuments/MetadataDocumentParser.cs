@@ -49,14 +49,15 @@ internal sealed class MetadataDocumentParser(ClientIdMetadataOptions options)
 
     MetadataDocumentResult Build(JsonElement root, string clientId)
     {
-        if (!MetadataRedirects.TryParse(root, options, out var redirects, out var native)) return MetadataDocumentResult.Refused(MetadataRefusal.Metadata);
-        var metadata = new ClientIdMetadataDocument(new Uri(clientId), MetadataClientName.Sanitize(MetadataFields.String(root, "client_name"), new Uri(clientId).IdnHost), redirects)
+        var allowLocalhost = LocalhostLoopback.Admits(options, clientId);
+        if (!MetadataRedirects.TryParse(root, options.MaxRedirectUris, allowLocalhost, out var parsed)) return MetadataDocumentResult.Refused(MetadataRefusal.Metadata);
+        var metadata = new ClientIdMetadataDocument(new Uri(clientId), MetadataClientName.Sanitize(MetadataFields.String(root, "client_name"), new Uri(clientId).IdnHost), parsed.Redirects)
         {
-            Native = native,
+            Native = parsed.Native,
             AllowsRefreshToken = MetadataFields.AllowsRefresh(root)
         };
         var descriptor = MetadataDescriptor.Create(metadata);
-        var validation = ClientRegistrationRules.Validate(descriptor, [CodeChallengeMethods.Sha256], options.AllowLocalhostLoopback);
+        var validation = ClientRegistrationRules.Validate(descriptor, [CodeChallengeMethods.Sha256], allowLocalhost);
         return validation.IsValid ? new(descriptor, MetadataRefusal.None) : MetadataDocumentResult.Refused(MetadataRefusal.Metadata);
     }
 }

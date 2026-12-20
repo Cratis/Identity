@@ -121,9 +121,29 @@ public class when_validating_metadata : Specification
     [Fact]
     void should_only_allow_localhost_with_explicit_policy()
     {
-        var parser = new MetadataDocumentParser(new IdentityOptionsClients { AllowLocalhostLoopback = true });
-        parser.Parse(ClientId, Encoding.UTF8.GetBytes("{\"client_id\":\"" + ClientId + "\",\"redirect_uris\":[\"http://localhost/callback\"]}")).Descriptor.ApplicationType.ShouldEqual(ApplicationTypes.Native);
+        var parser = new MetadataDocumentParser(new IdentityOptionsClients
+        {
+            AllowLocalhostLoopback = true,
+            LocalhostLoopbackClientIds = [ClientId],
+            LocalhostLoopbackResources = ["https://resource.example/mcp"]
+        });
+        ParseLoopback(parser).Descriptor.ApplicationType.ShouldEqual(ApplicationTypes.Native);
     }
+
+    [Fact]
+    void should_refuse_a_non_approved_client_with_a_localhost_declaration()
+    {
+        var parser = new MetadataDocumentParser(new IdentityOptionsClients
+        {
+            AllowLocalhostLoopback = true,
+            LocalhostLoopbackClientIds = ["https://other.example/cimd.json"],
+            LocalhostLoopbackResources = ["https://resource.example/mcp"]
+        });
+        ParseLoopback(parser).Descriptor.ShouldBeNull();
+    }
+
+    static MetadataDocumentResult ParseLoopback(MetadataDocumentParser parser) =>
+        parser.Parse(ClientId, Encoding.UTF8.GetBytes("{\"client_id\":\"" + ClientId + "\",\"redirect_uris\":[\"http://localhost/callback\",\"http://127.0.0.1/callback\"]}"));
 
     const string ClaudeDocument = "{\"client_id\":\"" + ClientId + "\",\"client_name\":\"Claude\",\"client_uri\":\"https://client.example\",\"redirect_uris\":[\"https://client.example/callback\"],\"grant_types\":[\"authorization_code\",\"refresh_token\",\"urn:ietf:params:oauth:grant-type:jwt-bearer\"],\"response_types\":[\"code\"],\"token_endpoint_auth_method\":\"none\"}";
 
