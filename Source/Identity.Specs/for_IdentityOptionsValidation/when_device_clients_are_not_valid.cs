@@ -35,6 +35,21 @@ public class when_device_clients_are_not_valid : Specification
     [Fact] void should_refuse_each_invalid_device_client() => _invalid.All(_ => _.Failed).ShouldBeTrue();
     [Fact] void should_exercise_every_refusal() => _invalid.Length.ShouldEqual(6);
 
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(0)]
+    [InlineData(61)]
+    public void should_refuse_a_refresh_lifetime_outside_the_global_limit(int minutes)
+    {
+        var client = Good;
+        client.RefreshTokenLifetime = TimeSpan.FromMinutes(minutes);
+        var options = With(true, client);
+        options.Tokens.RefreshTokenLifetime = TimeSpan.FromHours(1);
+        var validator = new IdentityOptionsValidation(new HostingEnvironment { EnvironmentName = "Development" });
+
+        validator.Validate(null, options).Failed.ShouldBeTrue();
+    }
+
     static IdentityOptions With(bool deviceFlow, params DeviceClientOptions[] clients)
     {
         var options = Configurations.TwoResourceServers();

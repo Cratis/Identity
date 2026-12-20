@@ -34,7 +34,9 @@ user id, the values AuthProxy forwards in `x-ms-client-principal-idp` and `x-ms-
 
 **Assignments are per tenant.** A member holds roles in a tenant directly or through *groups*. Groups belong to Cratis
 Identity, not to the identity provider. People who work in several tenants use AuthProxy's on-behalf sessions; there are no
-roles across tenants.
+roles across tenants. A tenant is what people see as a workspace in the product; [Organization, workspace and
+namespace](/concepts/organization-workspace-namespace/) explains how it relates to a customer's organization and to the
+Chronicle namespace that stores its data.
 
 **Machine callers hold roles at two levels.** A role assigned to the *system* is held by every machine caller (a client calling
 with a token of its own). A role assigned to a *named system* is held by that client id, in addition. Only the operator decides

@@ -11,8 +11,8 @@ already signed in. This is the RFC 8628 device flow, and a **device client** is 
 
 - **One credential per device.** Every approval is its own grant with its own credential identifier (`credential_id` when
   a resource introspects a token), so two phones paired by the same client are two devices.
-- **A key that lasts until revoked.** The device receives a refresh token with the first access token, and exchanges it for
-  a short-lived access token when it needs one. Identity stores refresh tokens only as digests.
+- **A key that lasts until it expires or is revoked.** The device receives a refresh token with the first access token,
+  and exchanges it for a short-lived access token when it needs one. Identity stores refresh tokens only as digests.
 - **A single-use code with a short life.** A user code is accepted once and expires after `Identity:Device:CodeLifetime`
   (five minutes by default, at most fifteen). Verification attempts are limited per code, account, address and realm.
 - **Revocation by the person.** The pairing appears in the person's [connected apps](connected-apps.md); revoking it fences
@@ -34,7 +34,8 @@ The device flow is off until you enable it, and a device client needs it:
         {
           "ClientId": "send-to-direct",
           "DisplayName": "Send to Direct",
-          "Scopes": [ "capture:write" ]
+          "Scopes": [ "capture:write" ],
+          "RefreshTokenLifetime": "14.00:00:00"
         }
       ]
     }
@@ -47,9 +48,11 @@ The device flow is off until you enable it, and a device client needs it:
 | `ClientId` | Required and unique across every client. It cannot be `cratis-cli` or the id of an introspection, token-exchange or OpenID Connect client. |
 | `DisplayName` | What the person sees when they approve the pairing. Defaults to the client id. |
 | `Scopes` | Required. Each scope must belong to a resource server in `Identity:Resources`. |
+| `RefreshTokenLifetime` | Optional. The maximum lifetime of the refresh-token family, measured from pairing. Omit it to use `Identity:Tokens:RefreshTokenLifetime`. |
 
-Startup fails when a device client is listed while `Identity:Device:Enabled` is off, when an id is repeated, or when a scope
-belongs to no resource server.
+Startup fails when a device client is listed while `Identity:Device:Enabled` is off, when an id is repeated, when a scope
+belongs to no resource server, or when a configured refresh lifetime is not positive or exceeds `Identity:Tokens:RefreshTokenLifetime`.
+Rotating the refresh token does not extend the pairing's original deadline. After expiry, the device must pair again.
 
 ## The pairing, from the device
 

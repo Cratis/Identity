@@ -16,12 +16,13 @@ The [MCP client compatibility matrix](mcp-client-compatibility-matrix.md) lists 
 
 ## Consequences
 
-- A new client is added by configuration and review, not by self-service.
+- Security owners can add public native clients at runtime through the product's client registration request path. This is not self-service, and a runtime request cannot retire a configured client.
+- Configuration changes take effect at restart; the client catalog does not reload them live. Runtime registrations persist across restarts.
 - Redirect URIs are exact IP literals (`127.0.0.1` or `[::1]`) with the path matched; `localhost` is refused.
 - Clients that only support CIMD or DCR are not served until their review is complete.
 
 ## Required specs and acceptance
 
-- A registration with a `plain` or missing challenge method is refused.
+- An authorization request with a `plain` or missing PKCE challenge method is refused.
 - A redirect URI using `localhost`, a wildcard or a different path is refused.
 - A client that is not pre-registered cannot start an authorization.

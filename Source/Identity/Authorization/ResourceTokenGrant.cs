@@ -3,6 +3,7 @@
 
 using System.Security.Claims;
 using Cratis.Identity.Accounts;
+using Cratis.Identity.Configuration;
 using Cratis.Identity.Contracts;
 using Cratis.Identity.Resources;
 using Cratis.Identity.Tenants;
@@ -16,7 +17,8 @@ namespace Cratis.Identity.Authorization;
 /// <param name="resources">The registered resource catalog.</param>
 /// <param name="tenants">The account's selectable tenants.</param>
 /// <param name="logger">The existing token audit logger.</param>
-internal class ResourceTokenGrant(IGrantPolicy grantPolicy, IResourceCatalog resources, ITenantDirectory tenants, ILogger<TokenEndpoint> logger)
+/// <param name="options">The validated device client configuration.</param>
+internal class ResourceTokenGrant(IGrantPolicy grantPolicy, IResourceCatalog resources, ITenantDirectory tenants, ILogger<TokenEndpoint> logger, IdentityOptions options)
 {
     /// <summary>Checks that the request does not change the resource binding.</summary>
     /// <param name="granted">The validated token principal.</param>
@@ -52,7 +54,14 @@ internal class ResourceTokenGrant(IGrantPolicy grantPolicy, IResourceCatalog res
     public IResult Issue(ClaimsPrincipal granted, Account account, OpenIddictRequest request)
     {
         var receivesUpstreamIdentity = granted.GetResources().All(_ => resources.FindByAudience(_)?.ReceivesUpstreamIdentity == true);
-        return OAuthResults.Issue(AccessTokenIdentity.Renew(granted, account, request.ClientId!, receivesUpstreamIdentity));
+        var identity = AccessTokenIdentity.Renew(granted, account, request.ClientId!, receivesUpstreamIdentity);
+        var client = options.DeviceGrant.Clients.FirstOrDefault(client => string.Equals(client.ClientId, request.ClientId, StringComparison.Ordinal));
+        if (client?.RefreshTokenLifetime is { } lifetime)
+        {
+            new ClaimsPrincipal(identity).SetRefreshTokenLifetime(lifetime);
+        }
+
+        return OAuthResults.Issue(identity);
     }
 
     async Task<IResult?> ValidateTenant(HttpContext context, ClaimsPrincipal granted, Account account, ResourceServer? resource)

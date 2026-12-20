@@ -17,9 +17,9 @@ public class a_contract_vector : an_account_store
 
     protected static string Text(JsonElement element, string name) => element.GetProperty(name).GetString()!;
 
-    protected async Task Load(string name)
+    protected async Task Load(string name, string folder = "identity-contract-v1")
     {
-        var vector = JsonSerializer.Deserialize<JsonElement>(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Vectors", "identity-contract-v1", $"{name}.json")));
+        var vector = JsonSerializer.Deserialize<JsonElement>(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Vectors", folder, $"{name}.json")));
         _given = vector.GetProperty("given");
         _when = vector.GetProperty("when");
         _then = vector.GetProperty("then");

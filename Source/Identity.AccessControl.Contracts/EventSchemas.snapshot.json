@@ -427,6 +427,124 @@
     ],
     "title": "GroupDefined"
   },
+  "AccessControlGroupDefinedDecided:1": {
+    "type": "object",
+    "properties": {
+      "decision": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string",
+            "format": "guid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time-offset"
+          },
+          "decidedBy": {
+            "type": "object",
+            "properties": {
+              "subject": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "onBehalfOf": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "subject",
+              "name",
+              "onBehalfOf"
+            ],
+            "title": "Decider"
+          }
+        },
+        "required": [
+          "tenant",
+          "group",
+          "name",
+          "decidedAt",
+          "decidedBy"
+        ],
+        "title": "GroupDefined"
+      }
+    },
+    "required": [
+      "decision"
+    ],
+    "title": "GroupDefinedDecided"
+  },
+  "AccessControlGroupDefinedReceived:1": {
+    "type": "object",
+    "properties": {
+      "decision": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string",
+            "format": "guid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time-offset"
+          },
+          "decidedBy": {
+            "type": "object",
+            "properties": {
+              "subject": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "onBehalfOf": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "subject",
+              "name",
+              "onBehalfOf"
+            ],
+            "title": "Decider"
+          }
+        },
+        "required": [
+          "tenant",
+          "group",
+          "name",
+          "decidedAt",
+          "decidedBy"
+        ],
+        "title": "GroupDefined"
+      }
+    },
+    "required": [
+      "decision"
+    ],
+    "title": "GroupDefinedReceived"
+  },
   "AccessControlGroupRemoved:1": {
     "type": "object",
     "properties": {
@@ -472,6 +590,116 @@
       "decidedBy"
     ],
     "title": "GroupRemoved"
+  },
+  "AccessControlGroupRemovedDecided:1": {
+    "type": "object",
+    "properties": {
+      "decision": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string",
+            "format": "guid"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time-offset"
+          },
+          "decidedBy": {
+            "type": "object",
+            "properties": {
+              "subject": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "onBehalfOf": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "subject",
+              "name",
+              "onBehalfOf"
+            ],
+            "title": "Decider"
+          }
+        },
+        "required": [
+          "tenant",
+          "group",
+          "decidedAt",
+          "decidedBy"
+        ],
+        "title": "GroupRemoved"
+      }
+    },
+    "required": [
+      "decision"
+    ],
+    "title": "GroupRemovedDecided"
+  },
+  "AccessControlGroupRemovedReceived:1": {
+    "type": "object",
+    "properties": {
+      "decision": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string",
+            "format": "guid"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time-offset"
+          },
+          "decidedBy": {
+            "type": "object",
+            "properties": {
+              "subject": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "onBehalfOf": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "subject",
+              "name",
+              "onBehalfOf"
+            ],
+            "title": "Decider"
+          }
+        },
+        "required": [
+          "tenant",
+          "group",
+          "decidedAt",
+          "decidedBy"
+        ],
+        "title": "GroupRemoved"
+      }
+    },
+    "required": [
+      "decision"
+    ],
+    "title": "GroupRemovedReceived"
   },
   "AccessControlGroupRenamed:1": {
     "type": "object",
@@ -522,6 +750,124 @@
       "decidedBy"
     ],
     "title": "GroupRenamed"
+  },
+  "AccessControlGroupRenamedDecided:1": {
+    "type": "object",
+    "properties": {
+      "decision": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string",
+            "format": "guid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time-offset"
+          },
+          "decidedBy": {
+            "type": "object",
+            "properties": {
+              "subject": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "onBehalfOf": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "subject",
+              "name",
+              "onBehalfOf"
+            ],
+            "title": "Decider"
+          }
+        },
+        "required": [
+          "tenant",
+          "group",
+          "name",
+          "decidedAt",
+          "decidedBy"
+        ],
+        "title": "GroupRenamed"
+      }
+    },
+    "required": [
+      "decision"
+    ],
+    "title": "GroupRenamedDecided"
+  },
+  "AccessControlGroupRenamedReceived:1": {
+    "type": "object",
+    "properties": {
+      "decision": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string",
+            "format": "guid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time-offset"
+          },
+          "decidedBy": {
+            "type": "object",
+            "properties": {
+              "subject": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "onBehalfOf": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "subject",
+              "name",
+              "onBehalfOf"
+            ],
+            "title": "Decider"
+          }
+        },
+        "required": [
+          "tenant",
+          "group",
+          "name",
+          "decidedAt",
+          "decidedBy"
+        ],
+        "title": "GroupRenamed"
+      }
+    },
+    "required": [
+      "decision"
+    ],
+    "title": "GroupRenamedReceived"
   },
   "AccessControlMemberAddedToGroup:1": {
     "type": "object",
@@ -586,6 +932,224 @@
     ],
     "title": "MemberAddedToGroup"
   },
+  "AccessControlMemberAddedToGroupDecided:1": {
+    "type": "object",
+    "properties": {
+      "decision": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string",
+            "format": "guid"
+          },
+          "member": {
+            "type": "object",
+            "properties": {
+              "identityProvider": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "identityProvider",
+              "subject"
+            ],
+            "title": "Member"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time-offset"
+          },
+          "decidedBy": {
+            "type": "object",
+            "properties": {
+              "subject": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "onBehalfOf": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "subject",
+              "name",
+              "onBehalfOf"
+            ],
+            "title": "Decider"
+          }
+        },
+        "required": [
+          "tenant",
+          "group",
+          "member",
+          "decidedAt",
+          "decidedBy"
+        ],
+        "title": "MemberAddedToGroup"
+      }
+    },
+    "required": [
+      "decision"
+    ],
+    "title": "MemberAddedToGroupDecided"
+  },
+  "AccessControlMemberAddedToGroupReceived:1": {
+    "type": "object",
+    "properties": {
+      "decision": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string",
+            "format": "guid"
+          },
+          "member": {
+            "type": "object",
+            "properties": {
+              "identityProvider": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "identityProvider",
+              "subject"
+            ],
+            "title": "Member"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time-offset"
+          },
+          "decidedBy": {
+            "type": "object",
+            "properties": {
+              "subject": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "onBehalfOf": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "subject",
+              "name",
+              "onBehalfOf"
+            ],
+            "title": "Decider"
+          }
+        },
+        "required": [
+          "tenant",
+          "group",
+          "member",
+          "decidedAt",
+          "decidedBy"
+        ],
+        "title": "MemberAddedToGroup"
+      }
+    },
+    "required": [
+      "decision"
+    ],
+    "title": "MemberAddedToGroupReceived"
+  },
+  "AccessControlMemberJoinedTenantRecorded:1": {
+    "type": "object",
+    "properties": {
+      "tenant": {
+        "type": "string"
+      },
+      "member": {
+        "type": "object",
+        "properties": {
+          "identityProvider": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "identityProvider",
+          "subject"
+        ],
+        "title": "Member"
+      }
+    },
+    "required": [
+      "tenant",
+      "member"
+    ],
+    "title": "MemberJoinedTenantRecorded"
+  },
+  "AccessControlMemberProfileRecorded:1": {
+    "type": "object",
+    "properties": {
+      "member": {
+        "type": "object",
+        "properties": {
+          "identityProvider": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "identityProvider",
+          "subject"
+        ],
+        "title": "Member"
+      },
+      "name": {
+        "type": "string",
+        "compliance": [
+          {
+            "metadataType": "PII",
+            "details": "The display name of a member of a tenant, erased with the member\u0027s profile stream."
+          }
+        ]
+      },
+      "email": {
+        "type": "string",
+        "compliance": [
+          {
+            "metadataType": "PII",
+            "details": "The email address of a member of a tenant, erased with the member\u0027s profile stream."
+          }
+        ]
+      }
+    },
+    "required": [
+      "member",
+      "name",
+      "email"
+    ],
+    "title": "MemberProfileRecorded"
+  },
   "AccessControlMemberRemovedFromGroup:1": {
     "type": "object",
     "properties": {
@@ -649,6 +1213,150 @@
     ],
     "title": "MemberRemovedFromGroup"
   },
+  "AccessControlMemberRemovedFromGroupDecided:1": {
+    "type": "object",
+    "properties": {
+      "decision": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string",
+            "format": "guid"
+          },
+          "member": {
+            "type": "object",
+            "properties": {
+              "identityProvider": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "identityProvider",
+              "subject"
+            ],
+            "title": "Member"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time-offset"
+          },
+          "decidedBy": {
+            "type": "object",
+            "properties": {
+              "subject": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "onBehalfOf": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "subject",
+              "name",
+              "onBehalfOf"
+            ],
+            "title": "Decider"
+          }
+        },
+        "required": [
+          "tenant",
+          "group",
+          "member",
+          "decidedAt",
+          "decidedBy"
+        ],
+        "title": "MemberRemovedFromGroup"
+      }
+    },
+    "required": [
+      "decision"
+    ],
+    "title": "MemberRemovedFromGroupDecided"
+  },
+  "AccessControlMemberRemovedFromGroupReceived:1": {
+    "type": "object",
+    "properties": {
+      "decision": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string",
+            "format": "guid"
+          },
+          "member": {
+            "type": "object",
+            "properties": {
+              "identityProvider": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "identityProvider",
+              "subject"
+            ],
+            "title": "Member"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time-offset"
+          },
+          "decidedBy": {
+            "type": "object",
+            "properties": {
+              "subject": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "onBehalfOf": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "subject",
+              "name",
+              "onBehalfOf"
+            ],
+            "title": "Decider"
+          }
+        },
+        "required": [
+          "tenant",
+          "group",
+          "member",
+          "decidedAt",
+          "decidedBy"
+        ],
+        "title": "MemberRemovedFromGroup"
+      }
+    },
+    "required": [
+      "decision"
+    ],
+    "title": "MemberRemovedFromGroupReceived"
+  },
   "AccessControlRoleAssignedToGroup:1": {
     "type": "object",
     "properties": {
@@ -698,6 +1406,124 @@
       "decidedBy"
     ],
     "title": "RoleAssignedToGroup"
+  },
+  "AccessControlRoleAssignedToGroupDecided:1": {
+    "type": "object",
+    "properties": {
+      "decision": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string",
+            "format": "guid"
+          },
+          "role": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time-offset"
+          },
+          "decidedBy": {
+            "type": "object",
+            "properties": {
+              "subject": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "onBehalfOf": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "subject",
+              "name",
+              "onBehalfOf"
+            ],
+            "title": "Decider"
+          }
+        },
+        "required": [
+          "tenant",
+          "group",
+          "role",
+          "decidedAt",
+          "decidedBy"
+        ],
+        "title": "RoleAssignedToGroup"
+      }
+    },
+    "required": [
+      "decision"
+    ],
+    "title": "RoleAssignedToGroupDecided"
+  },
+  "AccessControlRoleAssignedToGroupReceived:1": {
+    "type": "object",
+    "properties": {
+      "decision": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string",
+            "format": "guid"
+          },
+          "role": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time-offset"
+          },
+          "decidedBy": {
+            "type": "object",
+            "properties": {
+              "subject": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "onBehalfOf": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "subject",
+              "name",
+              "onBehalfOf"
+            ],
+            "title": "Decider"
+          }
+        },
+        "required": [
+          "tenant",
+          "group",
+          "role",
+          "decidedAt",
+          "decidedBy"
+        ],
+        "title": "RoleAssignedToGroup"
+      }
+    },
+    "required": [
+      "decision"
+    ],
+    "title": "RoleAssignedToGroupReceived"
   },
   "AccessControlRoleAssignedToMember:1": {
     "type": "object",
@@ -761,6 +1587,148 @@
     ],
     "title": "RoleAssignedToMember"
   },
+  "AccessControlRoleAssignedToMemberDecided:1": {
+    "type": "object",
+    "properties": {
+      "decision": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "type": "string"
+          },
+          "member": {
+            "type": "object",
+            "properties": {
+              "identityProvider": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "identityProvider",
+              "subject"
+            ],
+            "title": "Member"
+          },
+          "role": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time-offset"
+          },
+          "decidedBy": {
+            "type": "object",
+            "properties": {
+              "subject": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "onBehalfOf": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "subject",
+              "name",
+              "onBehalfOf"
+            ],
+            "title": "Decider"
+          }
+        },
+        "required": [
+          "tenant",
+          "member",
+          "role",
+          "decidedAt",
+          "decidedBy"
+        ],
+        "title": "RoleAssignedToMember"
+      }
+    },
+    "required": [
+      "decision"
+    ],
+    "title": "RoleAssignedToMemberDecided"
+  },
+  "AccessControlRoleAssignedToMemberReceived:1": {
+    "type": "object",
+    "properties": {
+      "decision": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "type": "string"
+          },
+          "member": {
+            "type": "object",
+            "properties": {
+              "identityProvider": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "identityProvider",
+              "subject"
+            ],
+            "title": "Member"
+          },
+          "role": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time-offset"
+          },
+          "decidedBy": {
+            "type": "object",
+            "properties": {
+              "subject": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "onBehalfOf": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "subject",
+              "name",
+              "onBehalfOf"
+            ],
+            "title": "Decider"
+          }
+        },
+        "required": [
+          "tenant",
+          "member",
+          "role",
+          "decidedAt",
+          "decidedBy"
+        ],
+        "title": "RoleAssignedToMember"
+      }
+    },
+    "required": [
+      "decision"
+    ],
+    "title": "RoleAssignedToMemberReceived"
+  },
   "AccessControlRoleAssignedToSystem:1": {
     "type": "object",
     "properties": {
@@ -805,6 +1773,114 @@
       "decidedBy"
     ],
     "title": "RoleAssignedToSystem"
+  },
+  "AccessControlRoleAssignedToSystemDecided:1": {
+    "type": "object",
+    "properties": {
+      "decision": {
+        "type": "object",
+        "properties": {
+          "client": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time-offset"
+          },
+          "decidedBy": {
+            "type": "object",
+            "properties": {
+              "subject": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "onBehalfOf": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "subject",
+              "name",
+              "onBehalfOf"
+            ],
+            "title": "Decider"
+          }
+        },
+        "required": [
+          "client",
+          "role",
+          "decidedAt",
+          "decidedBy"
+        ],
+        "title": "RoleAssignedToSystem"
+      }
+    },
+    "required": [
+      "decision"
+    ],
+    "title": "RoleAssignedToSystemDecided"
+  },
+  "AccessControlRoleAssignedToSystemReceived:1": {
+    "type": "object",
+    "properties": {
+      "decision": {
+        "type": "object",
+        "properties": {
+          "client": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time-offset"
+          },
+          "decidedBy": {
+            "type": "object",
+            "properties": {
+              "subject": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "onBehalfOf": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "subject",
+              "name",
+              "onBehalfOf"
+            ],
+            "title": "Decider"
+          }
+        },
+        "required": [
+          "client",
+          "role",
+          "decidedAt",
+          "decidedBy"
+        ],
+        "title": "RoleAssignedToSystem"
+      }
+    },
+    "required": [
+      "decision"
+    ],
+    "title": "RoleAssignedToSystemReceived"
   },
   "AccessControlRoleWithdrawnFromGroup:1": {
     "type": "object",
@@ -855,6 +1931,124 @@
       "decidedBy"
     ],
     "title": "RoleWithdrawnFromGroup"
+  },
+  "AccessControlRoleWithdrawnFromGroupDecided:1": {
+    "type": "object",
+    "properties": {
+      "decision": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string",
+            "format": "guid"
+          },
+          "role": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time-offset"
+          },
+          "decidedBy": {
+            "type": "object",
+            "properties": {
+              "subject": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "onBehalfOf": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "subject",
+              "name",
+              "onBehalfOf"
+            ],
+            "title": "Decider"
+          }
+        },
+        "required": [
+          "tenant",
+          "group",
+          "role",
+          "decidedAt",
+          "decidedBy"
+        ],
+        "title": "RoleWithdrawnFromGroup"
+      }
+    },
+    "required": [
+      "decision"
+    ],
+    "title": "RoleWithdrawnFromGroupDecided"
+  },
+  "AccessControlRoleWithdrawnFromGroupReceived:1": {
+    "type": "object",
+    "properties": {
+      "decision": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string",
+            "format": "guid"
+          },
+          "role": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time-offset"
+          },
+          "decidedBy": {
+            "type": "object",
+            "properties": {
+              "subject": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "onBehalfOf": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "subject",
+              "name",
+              "onBehalfOf"
+            ],
+            "title": "Decider"
+          }
+        },
+        "required": [
+          "tenant",
+          "group",
+          "role",
+          "decidedAt",
+          "decidedBy"
+        ],
+        "title": "RoleWithdrawnFromGroup"
+      }
+    },
+    "required": [
+      "decision"
+    ],
+    "title": "RoleWithdrawnFromGroupReceived"
   },
   "AccessControlRoleWithdrawnFromMember:1": {
     "type": "object",
@@ -918,6 +2112,148 @@
     ],
     "title": "RoleWithdrawnFromMember"
   },
+  "AccessControlRoleWithdrawnFromMemberDecided:1": {
+    "type": "object",
+    "properties": {
+      "decision": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "type": "string"
+          },
+          "member": {
+            "type": "object",
+            "properties": {
+              "identityProvider": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "identityProvider",
+              "subject"
+            ],
+            "title": "Member"
+          },
+          "role": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time-offset"
+          },
+          "decidedBy": {
+            "type": "object",
+            "properties": {
+              "subject": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "onBehalfOf": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "subject",
+              "name",
+              "onBehalfOf"
+            ],
+            "title": "Decider"
+          }
+        },
+        "required": [
+          "tenant",
+          "member",
+          "role",
+          "decidedAt",
+          "decidedBy"
+        ],
+        "title": "RoleWithdrawnFromMember"
+      }
+    },
+    "required": [
+      "decision"
+    ],
+    "title": "RoleWithdrawnFromMemberDecided"
+  },
+  "AccessControlRoleWithdrawnFromMemberReceived:1": {
+    "type": "object",
+    "properties": {
+      "decision": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "type": "string"
+          },
+          "member": {
+            "type": "object",
+            "properties": {
+              "identityProvider": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "identityProvider",
+              "subject"
+            ],
+            "title": "Member"
+          },
+          "role": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time-offset"
+          },
+          "decidedBy": {
+            "type": "object",
+            "properties": {
+              "subject": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "onBehalfOf": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "subject",
+              "name",
+              "onBehalfOf"
+            ],
+            "title": "Decider"
+          }
+        },
+        "required": [
+          "tenant",
+          "member",
+          "role",
+          "decidedAt",
+          "decidedBy"
+        ],
+        "title": "RoleWithdrawnFromMember"
+      }
+    },
+    "required": [
+      "decision"
+    ],
+    "title": "RoleWithdrawnFromMemberReceived"
+  },
   "AccessControlRoleWithdrawnFromSystem:1": {
     "type": "object",
     "properties": {
@@ -962,5 +2298,113 @@
       "decidedBy"
     ],
     "title": "RoleWithdrawnFromSystem"
+  },
+  "AccessControlRoleWithdrawnFromSystemDecided:1": {
+    "type": "object",
+    "properties": {
+      "decision": {
+        "type": "object",
+        "properties": {
+          "client": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time-offset"
+          },
+          "decidedBy": {
+            "type": "object",
+            "properties": {
+              "subject": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "onBehalfOf": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "subject",
+              "name",
+              "onBehalfOf"
+            ],
+            "title": "Decider"
+          }
+        },
+        "required": [
+          "client",
+          "role",
+          "decidedAt",
+          "decidedBy"
+        ],
+        "title": "RoleWithdrawnFromSystem"
+      }
+    },
+    "required": [
+      "decision"
+    ],
+    "title": "RoleWithdrawnFromSystemDecided"
+  },
+  "AccessControlRoleWithdrawnFromSystemReceived:1": {
+    "type": "object",
+    "properties": {
+      "decision": {
+        "type": "object",
+        "properties": {
+          "client": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time-offset"
+          },
+          "decidedBy": {
+            "type": "object",
+            "properties": {
+              "subject": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "onBehalfOf": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "subject",
+              "name",
+              "onBehalfOf"
+            ],
+            "title": "Decider"
+          }
+        },
+        "required": [
+          "client",
+          "role",
+          "decidedAt",
+          "decidedBy"
+        ],
+        "title": "RoleWithdrawnFromSystem"
+      }
+    },
+    "required": [
+      "decision"
+    ],
+    "title": "RoleWithdrawnFromSystemReceived"
   }
 }
