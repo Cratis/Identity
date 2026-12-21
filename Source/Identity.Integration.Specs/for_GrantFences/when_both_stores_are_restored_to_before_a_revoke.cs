@@ -59,7 +59,7 @@ public class when_both_stores_are_restored_to_before_a_revoke : Specification
 
     async Task Because()
     {
-        var serving = _serving!;
+        var serving = _serving;
         var browser = serving.CreateBrowser();
         using var browserClient = browser.Client;
         var (revoked, _) = await browser.Revoke(_refreshToken);

@@ -32,7 +32,7 @@ internal sealed class RestoreConsumers : IAsyncDisposable
 
     internal MongoDbContainer FenceLog { get; } = new MongoDbBuilder(MongoImage).WithReplicaSet().Build();
 
-    internal string ChronicleConnectionString => $"chronicle://{_kernel!.Hostname}:{_kernel.GetMappedPublicPort(ChroniclePort)}?skipTlsValidation=true";
+    internal string ChronicleConnectionString => $"chronicle://{_kernel.Hostname}:{_kernel.GetMappedPublicPort(ChroniclePort)}?skipTlsValidation=true";
 
     internal async Task Start(CancellationToken cancellationToken)
     {
@@ -56,11 +56,11 @@ internal sealed class RestoreConsumers : IAsyncDisposable
         await StartChronicle(cancellationToken);
     }
 
-    internal Task StopChronicle(CancellationToken cancellationToken) => _kernel!.StopAsync(cancellationToken);
+    internal Task StopChronicle(CancellationToken cancellationToken) => _kernel.StopAsync(cancellationToken);
 
     internal async Task StartChronicle(CancellationToken cancellationToken)
     {
-        await _kernel!.StartAsync(cancellationToken);
+        await _kernel.StartAsync(cancellationToken);
 #pragma warning disable MA0039 // The loopback development kernel has a self-signed certificate.
         using var handler = new HttpClientHandler
         {
