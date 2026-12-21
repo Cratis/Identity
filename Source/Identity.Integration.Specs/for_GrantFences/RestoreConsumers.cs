@@ -22,11 +22,12 @@ internal sealed class RestoreConsumers : IAsyncDisposable
     const string ToolConfig = "/tmp/consumer-mongo-tools.yml";
 
     readonly INetwork _network = new NetworkBuilder().Build();
-    readonly MongoDbContainer _chronicleStorage;
     IContainer? _kernel;
 
-    internal RestoreConsumers() => _chronicleStorage = new MongoDbBuilder(MongoImage).WithReplicaSet()
+    internal RestoreConsumers() => ChronicleStorage = new MongoDbBuilder(MongoImage).WithReplicaSet()
         .WithNetwork(_network).WithNetworkAliases(ChronicleStorageAlias).Build();
+
+    internal MongoDbContainer ChronicleStorage { get; }
 
     internal MongoDbContainer Operational { get; } = new MongoDbBuilder(MongoImage).WithReplicaSet().Build();
 
@@ -37,10 +38,10 @@ internal sealed class RestoreConsumers : IAsyncDisposable
     internal async Task Start(CancellationToken cancellationToken)
     {
         await _network.CreateAsync(cancellationToken);
-        await Task.WhenAll(Operational.StartAsync(cancellationToken), FenceLog.StartAsync(cancellationToken), _chronicleStorage.StartAsync(cancellationToken));
+        await Task.WhenAll(Operational.StartAsync(cancellationToken), FenceLog.StartAsync(cancellationToken), ChronicleStorage.StartAsync(cancellationToken));
         _kernel = new ContainerBuilder(Environment.GetEnvironmentVariable("IDENTITY_CHRONICLE_IMAGE") ?? "cratis/chronicle:19.214.1-development")
             .WithNetwork(_network)
-            .WithEnvironment("Cratis__Chronicle__Storage__ConnectionDetails", MongoUri(_chronicleStorage, ChronicleStorageAlias))
+            .WithEnvironment("Cratis__Chronicle__Storage__ConnectionDetails", MongoUri(ChronicleStorage, ChronicleStorageAlias))
             .WithPortBinding(ChroniclePort, true)
             .WithCreateParameterModifier(parameters =>
             {
@@ -84,20 +85,51 @@ internal sealed class RestoreConsumers : IAsyncDisposable
     }
 
     internal Task Snapshot(CancellationToken cancellationToken) =>
-        Task.WhenAll(Snapshot(Operational, cancellationToken), Snapshot(_chronicleStorage, cancellationToken));
+        Task.WhenAll(Snapshot(Operational, cancellationToken), Snapshot(ChronicleStorage, cancellationToken));
 
     internal Task Restore(CancellationToken cancellationToken) =>
-        Task.WhenAll(Restore(Operational, cancellationToken), Restore(_chronicleStorage, cancellationToken));
+        Task.WhenAll(Restore(Operational, cancellationToken), Restore(ChronicleStorage, cancellationToken));
 
     public async ValueTask DisposeAsync()
     {
-        if (_kernel is not null)
+        var failures = new List<Exception>();
+        try
         {
-            await _kernel.DisposeAsync();
+            if (_kernel is not null)
+            {
+                await _kernel.DisposeAsync();
+            }
+        }
+        catch (Exception exception)
+        {
+            failures.Add(exception);
         }
 
-        await Task.WhenAll(Operational.DisposeAsync().AsTask(), FenceLog.DisposeAsync().AsTask(), _chronicleStorage.DisposeAsync().AsTask());
-        await _network.DisposeAsync();
+        foreach (var container in new[] { Operational, FenceLog, ChronicleStorage })
+        {
+            try
+            {
+                await container.DisposeAsync();
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception);
+            }
+        }
+
+        try
+        {
+            await _network.DisposeAsync();
+        }
+        catch (Exception exception)
+        {
+            failures.Add(exception);
+        }
+
+        if (failures.Count > 0)
+        {
+            throw new AggregateException("Disposing the restore consumers failed.", failures);
+        }
     }
 
     static string MongoUri(MongoDbContainer mongo, string host) => new MongoUrlBuilder(mongo.GetConnectionString())

@@ -9,6 +9,7 @@ using Cratis.Identity.Revocation.Operational;
 using Microsoft.Extensions.DependencyInjection;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using Testcontainers.MongoDb;
 
 namespace Cratis.Identity.Integration.for_GrantFences;
 
@@ -27,6 +28,7 @@ public class when_both_stores_are_restored_to_before_a_revoke : Specification
     string _refreshToken;
     (HttpStatusCode Status, JsonElement Body) _refresh;
     (HttpStatusCode Status, JsonElement Body) _introspection;
+    (HttpStatusCode Status, JsonElement Body) _freshRefresh;
 
     async Task Establish()
     {
@@ -67,6 +69,8 @@ public class when_both_stores_are_restored_to_before_a_revoke : Specification
         var log = serving.Services.GetRequiredService<IRecoveryLog>();
         var fence = (await log.Read(0, _deadline.Token)).Single().Fence;
         await WaitFor(() => Published(serving, fence), "the original revocation to reach Chronicle");
+        (await HoldsFence(_stores.Operational, fence)).ShouldBeTrue();
+        (await HoldsFence(_stores.ChronicleStorage, fence)).ShouldBeTrue();
 
         await serving.DisposeAsync();
         _serving = null;
@@ -78,6 +82,13 @@ public class when_both_stores_are_restored_to_before_a_revoke : Specification
         declaration.MinimumSequence = fence.Sequence;
         var epoch = await PrepareRestore(declaration);
         await _stores.Restore(_deadline.Token);
+
+        // The restore must really have rolled both stores back to before the revoke, or recovery has nothing to prove.
+        (await HoldsFence(_stores.Operational, fence)).ShouldBeFalse();
+        (await HoldsFence(_stores.ChronicleStorage, fence)).ShouldBeFalse();
+        var restoredGrant = await ReadOperationalGrant(fence.GrantId);
+        restoredGrant.ShouldNotBeNull();
+        restoredGrant.Fence.ShouldBeNull();
         await _stores.StartChronicle(_deadline.Token);
 
         // This isolated realm made no restriction change after the snapshot other than the logged revoke.
@@ -101,18 +112,42 @@ public class when_both_stores_are_restored_to_before_a_revoke : Specification
         _refresh = await recoveredBrowser.Refresh(_refreshToken);
         DiagnoseServerError("introspection", _introspection, gate);
         DiagnoseServerError("refresh", _refresh, gate);
+
+        // A token issued after recovery was never revoked, so refusing everything cannot satisfy the spec.
+        var (verifier, challenge) = Browser.Pkce();
+        var (redeemed, tokens) = await recoveredBrowser.RedeemCode(await recoveredBrowser.LoginForCode(challenge), verifier);
+        redeemed.ShouldEqual(HttpStatusCode.OK);
+        _freshRefresh = await recoveredBrowser.Refresh(tokens.GetProperty("refresh_token").GetString());
+        DiagnoseServerError("fresh refresh", _freshRefresh, gate);
     }
 
     async Task Destroy()
     {
+        var failures = new List<Exception>();
         if (_serving is not null)
         {
-            await _serving.DisposeAsync();
+            await Attempt(() => _serving.DisposeAsync().AsTask(), failures);
         }
 
-        await _stores.DisposeAsync();
-        _secrets.Dispose();
-        _deadline.Dispose();
+        await Attempt(() => _stores.DisposeAsync().AsTask(), failures);
+        await Attempt(
+            () =>
+            {
+                _secrets.Dispose();
+                return Task.CompletedTask;
+            },
+            failures);
+        await Attempt(
+            () =>
+            {
+                _deadline.Dispose();
+                return Task.CompletedTask;
+            },
+            failures);
+        if (failures.Count > 0)
+        {
+            throw new AggregateException("Cleanup of the restore spec failed.", failures);
+        }
     }
 
     [Fact]
@@ -120,6 +155,13 @@ public class when_both_stores_are_restored_to_before_a_revoke : Specification
     {
         _refresh.Status.ShouldEqual(HttpStatusCode.BadRequest);
         _refresh.Body.GetProperty("error").GetString().ShouldEqual("invalid_grant");
+    }
+
+    [Fact]
+    void should_still_refresh_a_token_that_was_never_revoked()
+    {
+        _freshRefresh.Status.ShouldEqual(HttpStatusCode.OK);
+        _freshRefresh.Body.GetProperty("refresh_token").GetString().ShouldNotBeEmpty();
     }
 
     [Fact]
@@ -144,6 +186,18 @@ public class when_both_stores_are_restored_to_before_a_revoke : Specification
         throw new InvalidOperationException($"{endpoint} returned HTTP 500 (recovery rejection: {recoveryRejection}, ready: {gate.Ready}, epoch: {gate.Epoch}).");
     }
 
+    static async Task Attempt(Func<Task> cleanup, List<Exception> failures)
+    {
+        try
+        {
+            await cleanup();
+        }
+        catch (Exception exception)
+        {
+            failures.Add(exception);
+        }
+    }
+
     static IMongoCollection<BsonDocument> Custody(IMongoClient client) => client.GetDatabase(FenceDatabase).GetCollection<BsonDocument>("fence-custody");
 
     static async Task<bool> Published(RestoreIdentityHost host, GrantFence fence)
@@ -153,6 +207,45 @@ public class when_both_stores_are_restored_to_before_a_revoke : Specification
         var source = new EventSourceId(OutboxEntry.Source(fence.GrantId).ToString("D"));
         var events = await store.EventLog.GetFromSequenceNumber(EventSequenceNumber.First, source);
         return events.Any(entry => entry.Content is RefreshTokenFamilyRevocationRecorded revoked && revoked.FenceId.Value == fence.Id);
+    }
+
+    async Task<bool> HoldsFence(MongoDbContainer mongo, GrantFence fence)
+    {
+        // The fence identity is only minted by the revoke, so any retained trace of it in a store means the revocation survived there.
+        using var client = new MongoClient(mongo.GetConnectionString());
+        var marker = fence.Id.ToString("D");
+        using var databases = await client.ListDatabaseNamesAsync(_deadline.Token);
+        foreach (var name in await databases.ToListAsync(_deadline.Token))
+        {
+            if (string.Equals(name, "admin", StringComparison.Ordinal) || string.Equals(name, "config", StringComparison.Ordinal) || string.Equals(name, "local", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var database = client.GetDatabase(name);
+            using var collections = await database.ListCollectionNamesAsync(cancellationToken: _deadline.Token);
+            foreach (var collection in await collections.ToListAsync(_deadline.Token))
+            {
+                using var documents = await database.GetCollection<BsonDocument>(collection).Find(FilterDefinition<BsonDocument>.Empty).ToCursorAsync(_deadline.Token);
+                while (await documents.MoveNextAsync(_deadline.Token))
+                {
+                    if (documents.Current.Any(document => document.ToJson().Contains(marker, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    async Task<GrantState?> ReadOperationalGrant(string grantId)
+    {
+        using var client = new MongoClient(_stores.Operational.GetConnectionString());
+        var document = await client.GetDatabase(OperationalDatabase).GetCollection<BsonDocument>("grant-fences")
+            .Find(new BsonDocument("_id", grantId)).FirstOrDefaultAsync(_deadline.Token);
+        return document?.Contains("payload") == true ? JsonSerializer.Deserialize<GrantState>(document["payload"].AsString) : null;
     }
 
     FenceLogOptions FenceOptions() => new()
@@ -167,19 +260,22 @@ public class when_both_stores_are_restored_to_before_a_revoke : Specification
     {
         using var independent = new MongoClient(declaration.ConnectionString);
         using var operational = new MongoClient(_stores.Operational.GetConnectionString());
-        var metadata = await Custody(independent).Find(new BsonDocument("_id", "metadata")).SingleAsync(_deadline.Token);
-        if (metadata.TryGetValue("leaseUntil", out var until) && until.ToUniversalTime() - DateTime.UtcNow is { Ticks: > 0 } remaining)
-        {
-            await Task.Delay(remaining, _deadline.Token);
-        }
+        await WaitFor(
+            async () =>
+            {
+                var current = await Custody(independent).Find(new BsonDocument("_id", "metadata")).SingleAsync(_deadline.Token);
+                return !current.TryGetValue("leaseUntil", out var until) || until.ToUniversalTime() <= DateTime.UtcNow;
+            },
+            "the stopped writer's custody lease to expire",
+            TimeSpan.FromMinutes(2));
 
         using var offline = new IndependentFenceLogConnection(declaration, operational.GetDatabase(OperationalDatabase));
         return await offline.PrepareRestore(_deadline.Token);
     }
 
-    async Task WaitFor(Func<Task<bool>> condition, string operation)
+    async Task WaitFor(Func<Task<bool>> condition, string operation, TimeSpan? timeout = null)
     {
-        var deadline = DateTimeOffset.UtcNow.AddSeconds(45);
+        var deadline = DateTimeOffset.UtcNow.Add(timeout ?? TimeSpan.FromSeconds(45));
         while (!await condition())
         {
             if (DateTimeOffset.UtcNow >= deadline)
