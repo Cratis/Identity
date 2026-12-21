@@ -115,13 +115,15 @@ public class when_both_stores_are_restored_to_before_a_revoke : Specification
         _deadline.Dispose();
     }
 
-    [Fact] void should_refuse_refresh_after_recovery()
+    [Fact]
+    void should_refuse_refresh_after_recovery()
     {
         _refresh.Status.ShouldEqual(HttpStatusCode.BadRequest);
         _refresh.Body.GetProperty("error").GetString().ShouldEqual("invalid_grant");
     }
 
-    [Fact] void should_report_the_access_token_inactive_after_recovery()
+    [Fact]
+    void should_report_the_access_token_inactive_after_recovery()
     {
         _introspection.Status.ShouldEqual(HttpStatusCode.OK);
         _introspection.Body.GetProperty("active").GetBoolean().ShouldBeFalse();
