@@ -3,7 +3,6 @@
 
 using System.Text.Json;
 using Cratis.Identity.Clients.Registering;
-using Cratis.Identity.Configuration;
 using Cratis.Identity.Contracts.Clients;
 
 namespace Cratis.Identity.Clients.MetadataDocuments;
@@ -13,26 +12,27 @@ internal static class MetadataRedirects
 {
     /// <summary>Parses the complete declared allowlist.</summary>
     /// <param name="root">The document.</param>
-    /// <param name="options">The issuer policy.</param>
-    /// <param name="redirects">The admitted set.</param>
-    /// <param name="native">Whether every declaration is native loopback.</param>
+    /// <param name="maximum">The maximum number of redirects.</param>
+    /// <param name="allowLocalhost">Whether the client may declare localhost.</param>
+    /// <param name="parsed">The admitted set and whether it is native loopback.</param>
     /// <returns>Whether the whole set is admitted.</returns>
-    public static bool TryParse(JsonElement root, ClientIdMetadataOptions options, out Uri[] redirects, out bool native)
+    public static bool TryParse(JsonElement root, int maximum, bool allowLocalhost, out (Uri[] Redirects, bool Native) parsed)
     {
-        redirects = [];
-        native = false;
-        if (!TryReadStrings(root, options.MaxRedirectUris, out var texts)) return false;
-        native = texts.All(text => IsNative(text, options.AllowLocalhostLoopback));
+        parsed = default;
+        if (!TryReadStrings(root, maximum, out var texts)) return false;
+        var native = texts.All(text => IsNative(text, allowLocalhost));
         if (!native && !texts.All(text => ClientIdUrlPolicy.IsPublicHttps(text, out _))) return false;
         if (!HasExpectedType(root, native)) return false;
         if (native && texts.Any(_ => _.StartsWith("http://localhost/", StringComparison.Ordinal)))
         {
             // The opt-in localhost exception is CIMD-native only; legacy redirect-rule semantics stay unchanged.
-            redirects = texts.Select(_ => new Uri(_)).ToArray();
+            parsed = (texts.Select(_ => new Uri(_)).ToArray(), native);
             return true;
         }
 
-        return ClientRedirectRules.TryParse(texts, native ? ClientApplicationType.Native : ClientApplicationType.Web, out redirects);
+        if (!ClientRedirectRules.TryParse(texts, native ? ClientApplicationType.Native : ClientApplicationType.Web, out var redirects)) return false;
+        parsed = (redirects, native);
+        return true;
     }
 
     static bool TryReadStrings(JsonElement root, int maximum, out string[] texts)
