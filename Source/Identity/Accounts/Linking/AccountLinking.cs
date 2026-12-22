@@ -44,11 +44,11 @@ internal sealed class AccountLinking(IProtocolCommands commands)
     /// <summary>Confirms the owner's pending proposal through the guarded command pipeline.</summary>
     /// <param name="session">The owning account principal.</param>
     /// <param name="proposalId">The pending proposal.</param>
-    /// <param name="authentication">The fresh owner-session-bound upstream proof.</param>
+    /// <param name="authentication">The fresh owner-session-bound upstream proof, if available.</param>
     /// <param name="cancellationToken">The originating request's cancellation.</param>
     /// <returns>The committed link identifier.</returns>
     /// <exception cref="AccountOperationRefused">The proof, proposal or pipeline refuses confirmation.</exception>
-    public async Task<LinkId> Confirm(ClaimsPrincipal session, LinkProposalId proposalId, VerifiedAuthentication authentication, CancellationToken cancellationToken = default) =>
+    public async Task<LinkId> Confirm(ClaimsPrincipal session, LinkProposalId proposalId, VerifiedAuthentication? authentication, CancellationToken cancellationToken = default) =>
         Confirmed(await Execute(new ConfirmLink(proposalId), new(session, authentication, new(false)), cancellationToken));
 
     /// <summary>Clears a proposal only through the resolver and owner-bound command pipeline.</summary>
