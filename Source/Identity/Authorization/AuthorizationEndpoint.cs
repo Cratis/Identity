@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.Identity.Clients.MetadataDocuments;
 using Cratis.Identity.Configuration;
 using Cratis.Identity.Tenants;
 using Cratis.Identity.Upstream;
@@ -73,6 +74,11 @@ internal class AuthorizationEndpoint(
     {
         var evaluation = grantPolicy.Evaluate(new GrantRequest(request.GetScopes(), request.GetResources(), request.ClientId));
         if (evaluation is NotGrantable notGrantable) return OAuthResults.Error(notGrantable.Error, notGrantable.Description);
+        if (identityOptions?.Value.Clients.MetadataDocuments is { } metadata &&
+            LocalhostLoopback.Refuses(metadata, request.ClientId, request.RedirectUri, (evaluation as Grantable)?.Grant.Resource))
+        {
+            return OAuthResults.Error(Errors.InvalidTarget, "A localhost callback may only be used for an approved resource.");
+        }
         if (evaluation is IdentityOnlyGrant identityGrant) return await _identity.Authorize(context, signedIn, identityGrant);
         return await _resource.Authorize(context, signedIn, ((Grantable)evaluation).Grant);
     }

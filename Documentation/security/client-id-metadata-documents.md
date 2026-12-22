@@ -16,7 +16,9 @@ Set `Identity:Clients:MetadataDocuments:Enabled` to `true`. The default is `fals
       "MetadataDocuments": {
         "Enabled": true,
         "AllowedHosts": ["client.example"],
-        "AllowLocalhostLoopback": false
+        "AllowLocalhostLoopback": false,
+        "LocalhostLoopbackClientIds": [],
+        "LocalhostLoopbackResources": []
       }
     }
   }
@@ -46,7 +48,18 @@ A minimal synthetic document is:
 
 Clients are public, require authorization code plus PKCE S256, and always require explicit consent. Refresh tokens are allowed only when the document lists the refresh-token grant; normal issuer policy and `offline_access` still apply. Confidential authentication, secrets, client keys, request objects, implicit flow, device grants and token exchange are not supported through CIMD. Document-supplied scopes and presentation URLs confer no permissions; issuer-owned resource and scope policy remains authoritative.
 
-Web redirects use exact HTTPS matching. Native redirects declare `http://127.0.0.1/callback` or `http://[::1]/callback` without a port; only the requested loopback port may vary. Path, host, scheme and query must still match. Web and native redirects cannot be mixed. `localhost` is refused by default. `Identity:Clients:MetadataDocuments:AllowLocalhostLoopback` explicitly opts into native `http://localhost/callback` declarations; it does not make localhost an IP-literal alias or permit fetching metadata from loopback addresses. The default follows the signed-off MCP contract; enabling this exception is an issuer policy choice pending that contract's amendment.
+Web redirects use exact HTTPS matching. Native redirects declare `http://127.0.0.1/callback` or `http://[::1]/callback` without a port; only the requested loopback port may vary. Path, host, scheme and query must still match. Web and native redirects cannot be mixed. `localhost` is refused by default. The issuer can enable `Identity:Clients:MetadataDocuments:AllowLocalhostLoopback` to admit native public metadata documents that declare `http://localhost/callback`, but only for exact client IDs in `LocalhostLoopbackClientIds`. A request using a `localhost` callback must bind to a resource in `LocalhostLoopbackResources`; other requests with that callback get `invalid_target`. With either list empty, the issuer logs a startup warning and refuses all `localhost` declarations without blocking startup. IP-literal callbacks are unaffected. This exception does not make `localhost` an IP-literal alias or permit fetching metadata from loopback addresses.
+
+For example, to allow Claude Code to use `localhost` only for an MCP server, configure these settings under `Identity:Clients:MetadataDocuments` (replace the example resource with your server's HTTPS resource indicator):
+
+```json
+{
+  "Enabled": true,
+  "AllowLocalhostLoopback": true,
+  "LocalhostLoopbackClientIds": ["https://claude.ai/oauth/claude-code-client-metadata"],
+  "LocalhostLoopbackResources": ["https://example.com/mcp"]
+}
+```
 
 Consent shows the canonical ASCII hostname and labels the sanitized client-provided name as unverified. For native clients it also warns that any local program can use that loopback client identity. HTTPS metadata proves control of a document host, not the identity of a particular local program.
 

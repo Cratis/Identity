@@ -11,7 +11,8 @@ namespace Cratis.Identity.Configuration;
 /// service instead of silently narrowing or widening what tokens can carry.
 /// </summary>
 /// <param name="environment">The host environment; configured tenants are Development fixtures only.</param>
-internal class IdentityOptionsValidation(IHostEnvironment environment) : IValidateOptions<IdentityOptions>
+/// <param name="logger">The optional startup warning logger.</param>
+internal class IdentityOptionsValidation(IHostEnvironment environment, ILogger<IdentityOptionsValidation>? logger = null) : IValidateOptions<IdentityOptions>
 {
     /// <inheritdoc/>
     public ValidateOptionsResult Validate(string? name, IdentityOptions options)
@@ -26,7 +27,7 @@ internal class IdentityOptionsValidation(IHostEnvironment environment) : IValida
         failures.AddRange(OidcClientOptionsValidation.Validate(options));
         failures.AddRange(TokenRateLimitOptionsValidation.Validate(options.TokenRateLimit));
         ValidateAccounts(options.Accounts, failures);
-        failures.AddRange(IdentityOptionsClientsValidation.Validate(options.Clients.MetadataDocuments));
+        failures.AddRange(IdentityOptionsClientsValidation.Validate(options.Clients.MetadataDocuments, logger));
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }
 

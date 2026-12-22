@@ -65,7 +65,9 @@ A native document declares HTTP loopback IP literals **without a port**:
 
 OpenIddict's native matcher permits an ephemeral port at authorization time; scheme, host, path and query still have to match. The authorization code remains bound to the actual redirect URI, including its chosen port, at redemption. Alternate numeric IP spellings, custom schemes, HTTPS loopback and explicitly ported CIMD declarations are refused.
 
-`AllowLocalhostLoopback` defaults to `false`. Its opt-in exception accepts only literal `http://localhost/path` declarations for **native public CIMD clients**, never metadata fetch destinations, web clients or configured legacy clients. **Pending spec amendment (woksin):** the accepted RFC 8252 profile discourages `localhost`; prefer `127.0.0.1` or `[::1]`. This flag is independent of development mode.
+`AllowLocalhostLoopback` defaults to `false`. Prefer `127.0.0.1` or `[::1]`. When enabled, only **native public CIMD clients** whose exact IDs appear in `LocalhostLoopbackClientIds` may declare `http://localhost/path`. An authorization request using that callback gets `invalid_target` unless its resource is in `LocalhostLoopbackResources`. An empty list disables the exception without blocking startup. This setting is independent of development mode and does not relax metadata-fetch, web-client, or configured legacy-client rules.
+
+For Claude Code, list `https://claude.ai/oauth/claude-code-client-metadata` as the approved client ID and only the intended MCP resource (for example, `https://example.com/mcp`). See the [Claude Code configuration example](security/client-id-metadata-documents.md#supported-client-profile).
 
 ## Network boundary
 

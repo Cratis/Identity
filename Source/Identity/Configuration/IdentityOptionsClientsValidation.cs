@@ -2,18 +2,27 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Identity.Clients.MetadataDocuments;
+using Cratis.Identity.Resources;
 
 namespace Cratis.Identity.Configuration;
 
 /// <summary>Hard metadata resource bounds, independent of environment and enablement.</summary>
-internal static class IdentityOptionsClientsValidation
+internal static partial class IdentityOptionsClientsValidation
 {
     const string Prefix = "Identity:Clients:MetadataDocuments:";
 
     /// <summary>Validates metadata limits without including untrusted client values.</summary>
     /// <param name="options">The issuer policy.</param>
+    /// <param name="logger">The optional startup warning logger.</param>
     /// <returns>Configuration failures naming the relevant keys.</returns>
-    public static IEnumerable<string> Validate(ClientIdMetadataOptions options) => ValidateTransport(options).Concat(ValidateCache(options)).Concat(ValidateAdmission(options));
+    public static IEnumerable<string> Validate(ClientIdMetadataOptions options, ILogger? logger = null)
+    {
+        if (logger is not null && LocalhostLoopback.IsUnscoped(options)) LocalhostLoopbackUnscoped(logger);
+        return ValidateTransport(options).Concat(ValidateCache(options)).Concat(ValidateAdmission(options)).Concat(ValidateLocalhostLoopback(options));
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The metadata document localhost exception is disabled because LocalhostLoopbackClientIds and LocalhostLoopbackResources must both be non-empty.")]
+    static partial void LocalhostLoopbackUnscoped(ILogger logger);
 
     static IEnumerable<string> ValidateTransport(ClientIdMetadataOptions options)
     {
@@ -36,5 +45,12 @@ internal static class IdentityOptionsClientsValidation
         if (options.MaxFetchesPerMinute is < 1 or > 10000) yield return Prefix + "MaxFetchesPerMinute must be between 1 and 10000.";
         if (options.MaxFetchesPerHostPerMinute < 1 || options.MaxFetchesPerHostPerMinute > options.MaxFetchesPerMinute) yield return Prefix + "MaxFetchesPerHostPerMinute must be positive and no greater than MaxFetchesPerMinute.";
         if (options.AllowedHosts.Any(host => !ClientIdUrlPolicy.IsValid("https://" + host + "/client.json"))) yield return Prefix + "AllowedHosts must contain only canonical public DNS hostnames.";
+    }
+
+    static IEnumerable<string> ValidateLocalhostLoopback(ClientIdMetadataOptions options)
+    {
+        if (!options.AllowLocalhostLoopback || !LocalhostLoopback.IsScoped(options)) yield break;
+        if (options.LocalhostLoopbackClientIds.Any(clientId => !ClientIdUrlPolicy.IsValid(clientId))) yield return Prefix + "LocalhostLoopbackClientIds must contain only valid client metadata document URLs.";
+        if (options.LocalhostLoopbackResources.Any(resource => ResourceIndicator.Normalize(resource)?.StartsWith("https://", StringComparison.Ordinal) != true)) yield return Prefix + "LocalhostLoopbackResources must contain only absolute HTTPS resource indicators without fragments.";
     }
 }
