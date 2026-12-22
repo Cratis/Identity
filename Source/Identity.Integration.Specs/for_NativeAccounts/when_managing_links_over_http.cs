@@ -17,90 +17,148 @@ namespace Cratis.Identity.Integration.for_NativeAccounts;
 [Collection(IdentityCollection.Name)]
 public class when_managing_links_over_http(IdentityHost host)
 {
-    const string Root = "/connect/linked-accounts";
-
     [Fact]
-    public async Task should_refuse_foreign_and_unknown_links_without_disclosing_or_changing_them()
+    public async Task should_require_a_request_token_for_the_signed_in_account_before_rejecting()
     {
-        var owner = host.CreateBrowser($"{UpstreamUserIds.Next()}:link-owner");
-        var other = host.CreateBrowser($"{UpstreamUserIds.Next()}:link-other");
-        using var ownerClient = owner.Client;
-        using var otherClient = other.Client;
-        var ownerAccount = await SignIn(owner);
-        var otherAccount = await SignIn(other);
         var cancellation = TestContext.Current.CancellationToken;
+        using var owner = new LinkedAccountsBrowser(host);
+        using var other = new LinkedAccountsBrowser(host);
+        var ownerAccount = await owner.SignIn(cancellation);
+        var otherAccount = await other.SignIn(cancellation);
+        (otherAccount != ownerAccount).ShouldBeTrue();
+        var ownerToken = await owner.FetchRequestToken(cancellation);
+
+        // Use the owner's valid antiforgery cookie for both token fetches, so the other token differs in principal,
+        // not in which cookie it is valid with. The session cookies remain independent.
+        other.UseAntiforgeryCookieFrom(owner);
+        var otherToken = await other.FetchRequestToken(cancellation);
+        other.SharesAntiforgeryCookieWith(owner).ShouldBeTrue();
 
         await using var scope = host.Services.CreateAsyncScope();
-        var chronicle = scope.ServiceProvider.GetRequiredService<IChronicleClient>();
-        var realm = await chronicle.GetEventStore("Identity", EventStoreNamespaceName.Default);
+        var realm = await OpenRealm(scope.ServiceProvider);
+        var proposal = await SeedProposal(realm, ownerAccount);
+        var before = await realm.EventLog.GetNextSequenceNumber();
+        var path = $"proposals/{proposal}/reject";
+
+        using var missing = await owner.Post(path, null, cancellation);
+        await ExpectInvalidRequest(missing, cancellation);
+        await ExpectNoAccountEvents(realm, before, ownerAccount, otherAccount);
+
+        using var foreign = await owner.Post(path, otherToken, cancellation);
+        await ExpectInvalidRequest(foreign, cancellation);
+        await ExpectNoAccountEvents(realm, before, ownerAccount, otherAccount);
+
+        using var rejected = await owner.Post(path, ownerToken, cancellation);
+        rejected.StatusCode.ShouldEqual(HttpStatusCode.NoContent);
+        var appended = (await realm.EventLog.GetFromSequenceNumber(before)).Single(@event => @event.Content is UpstreamKeyLinkRejected);
+        appended.Context.EventSourceId.Value.ShouldEqual(ownerAccount);
+        ((UpstreamKeyLinkRejected)appended.Content).LinkProposalId.Value.ShouldEqual(proposal);
+    }
+
+    [Fact]
+    public async Task should_refuse_unavailable_links_and_unguarded_actions_without_appending_events()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        using var owner = new LinkedAccountsBrowser(host);
+        using var other = new LinkedAccountsBrowser(host);
+        var ownerAccount = await owner.SignIn(cancellation);
+        var otherAccount = await other.SignIn(cancellation);
+        var ownerToken = await owner.FetchRequestToken(cancellation);
+        var otherToken = await other.FetchRequestToken(cancellation);
+
+        await using var scope = host.Services.CreateAsyncScope();
+        var realm = await OpenRealm(scope.ServiceProvider);
         var otherState = await realm.ReadModels.GetInstanceById<AccountLinkState>(otherAccount);
         var otherLink = otherState.Links.Keys.Single();
-        var extraLink = Guid.NewGuid();
-        var candidate = UpstreamUserIds.Next().ToString(CultureInfo.InvariantCulture);
-        var digest = scope.ServiceProvider.GetRequiredService<UpstreamKeyDigester>().Digest(GitHubConnection.Issuer, candidate);
-        var now = scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow();
-        var proposal = Guid.NewGuid();
 
-        // Use the same event fixtures as the native account specs. With only one key the last-key rule would mask the ownership check.
-        var seeded = await realm.EventLog.AppendMany(ownerAccount,
-        [
-            new UpstreamKeyLinkRecorded(extraLink, GitHubConnection.FixedConnectionId, GitHubConnection.Issuer, digest, Guid.NewGuid(), now, FactId.New()),
-            new UpstreamKeySubjectRecorded(extraLink, GitHubConnection.Issuer, candidate),
-            new UpstreamKeyLinkProposed(proposal, GitHubConnection.FixedConnectionId, GitHubConnection.Issuer, "pending-link-candidate")
-        ]);
-        seeded.IsSuccess.ShouldBeTrue();
+        // With only one key on the requesting account the last-key check would mask the ownership check.
+        var extraLink = await SeedExtraLink(realm, scope.ServiceProvider, ownerAccount);
         (await realm.ReadModels.GetInstanceById<AccountLinkState>(ownerAccount)).Links.Count.ShouldEqual(2);
-        var before = await realm.EventLog.GetTailSequenceNumber();
+        var pending = await SeedProposal(realm, ownerAccount);
+        var terminal = await SeedProposal(realm, ownerAccount);
+        (await realm.EventLog.Append(ownerAccount, new UpstreamKeyLinkRejected(terminal, "owner_rejected"))).IsSuccess.ShouldBeTrue();
+        var before = await realm.EventLog.GetNextSequenceNumber();
 
-        using var foreign = await Post(ownerClient, $"{otherLink}/unlink", cancellation);
-        using var unknown = await Post(ownerClient, $"{Guid.NewGuid()}/unlink", cancellation);
-        using var last = await Post(otherClient, $"{otherLink}/unlink", cancellation);
+        using var foreign = await owner.Post($"{otherLink}/unlink", ownerToken, cancellation);
+        using var unknown = await owner.Post($"{Guid.NewGuid()}/unlink", ownerToken, cancellation);
+        using var last = await other.Post($"{otherLink}/unlink", otherToken, cancellation);
+        using var closed = await owner.Post($"proposals/{terminal}/reject", ownerToken, cancellation);
         foreign.StatusCode.ShouldEqual(HttpStatusCode.NotFound);
-        unknown.StatusCode.ShouldEqual(foreign.StatusCode);
-        last.StatusCode.ShouldEqual(foreign.StatusCode);
         var foreignBody = await foreign.Content.ReadAsByteArrayAsync(cancellation);
-        (await unknown.Content.ReadAsByteArrayAsync(cancellation)).SequenceEqual(foreignBody).ShouldBeTrue();
-        (await last.Content.ReadAsByteArrayAsync(cancellation)).SequenceEqual(foreignBody).ShouldBeTrue();
-        (await foreign.Content.ReadAsStringAsync(cancellation)).ShouldEqual("{\"error\":\"link_not_available\"}");
+        foreach (var response in new[] { unknown, last, closed })
+        {
+            response.StatusCode.ShouldEqual(foreign.StatusCode);
+            (await response.Content.ReadAsByteArrayAsync(cancellation)).SequenceEqual(foreignBody).ShouldBeTrue();
+        }
 
-        using var confirm = await Post(ownerClient, $"proposals/{proposal}/confirm", cancellation);
+        (await foreign.Content.ReadAsStringAsync(cancellation)).ShouldEqual("{\"error\":\"link_not_available\"}");
+        using var confirm = await owner.Post($"proposals/{pending}/confirm", ownerToken, cancellation);
         confirm.StatusCode.ShouldEqual(HttpStatusCode.Forbidden);
         (await confirm.Content.ReadAsStringAsync(cancellation)).ShouldEqual("{\"error\":\"fresh_proof_required\"}");
-        using var generic = await ownerClient.PostAsJsonAsync("/api/accounts/linking/unlinking/unlink-upstream-key", new { LinkId = extraLink }, cancellation);
+        using var generic = await owner.PostGenericUnlink(extraLink, cancellation);
         generic.StatusCode.ShouldEqual(HttpStatusCode.Forbidden);
 
-        var added = await realm.EventLog.GetFromSequenceNumber(before.Next());
-        added.Select(@event => @event.Content).OfType<UpstreamKeyUnlinkRecorded>().ShouldBeEmpty();
-        (await realm.ReadModels.GetInstanceById<AccountLinkState>(otherAccount)).Links.ContainsKey(otherLink).ShouldBeTrue();
-
-        using var reject = await Post(ownerClient, $"proposals/{proposal}/reject", cancellation);
-        reject.StatusCode.ShouldEqual(HttpStatusCode.NoContent);
-        using var terminal = await Post(ownerClient, $"proposals/{proposal}/reject", cancellation);
-        terminal.StatusCode.ShouldEqual(foreign.StatusCode);
-        (await terminal.Content.ReadAsByteArrayAsync(cancellation)).SequenceEqual(foreignBody).ShouldBeTrue();
-        using var unlink = await Post(ownerClient, $"{extraLink}/unlink", cancellation);
-        unlink.StatusCode.ShouldEqual(HttpStatusCode.NoContent);
-        (await realm.ReadModels.GetInstanceById<AccountLinkState>(ownerAccount)).Links.ContainsKey(extraLink).ShouldBeFalse();
+        await ExpectNoAccountEvents(realm, before, ownerAccount, otherAccount);
     }
 
-    static async Task<string> SignIn(Browser browser)
+    [Fact]
+    public async Task should_append_an_unlink_only_for_the_selected_key_of_the_signed_in_account()
     {
-        using var consent = await browser.Authorize(Browser.CliAuthorization(Browser.Pkce().Challenge));
-        consent.StatusCode.ShouldEqual(HttpStatusCode.OK);
-        using var mine = await browser.Client.GetAsync("/api/accounts/mine", TestContext.Current.CancellationToken);
-        mine.StatusCode.ShouldEqual(HttpStatusCode.OK);
-        var result = await mine.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
-        return result.GetProperty("data").GetProperty("id").GetString();
+        var cancellation = TestContext.Current.CancellationToken;
+        using var owner = new LinkedAccountsBrowser(host);
+        var account = await owner.SignIn(cancellation);
+        var token = await owner.FetchRequestToken(cancellation);
+        await using var scope = host.Services.CreateAsyncScope();
+        var realm = await OpenRealm(scope.ServiceProvider);
+        var link = await SeedExtraLink(realm, scope.ServiceProvider, account);
+        var before = await realm.EventLog.GetNextSequenceNumber();
+
+        using var unlinked = await owner.Post($"{link}/unlink", token, cancellation);
+
+        unlinked.StatusCode.ShouldEqual(HttpStatusCode.NoContent);
+        var appended = (await realm.EventLog.GetFromSequenceNumber(before)).Single(@event => @event.Content is UpstreamKeyUnlinkRecorded);
+        appended.Context.EventSourceId.Value.ShouldEqual(account);
+        ((UpstreamKeyUnlinkRecorded)appended.Content).LinkId.Value.ShouldEqual(link);
     }
 
-    static async Task<HttpResponseMessage> Post(HttpClient client, string path, CancellationToken cancellation)
+    static Task<IEventStore> OpenRealm(IServiceProvider services) =>
+        services.GetRequiredService<IChronicleClient>().GetEventStore("Identity", EventStoreNamespaceName.Default);
+
+    static async Task<Guid> SeedProposal(IEventStore realm, string account)
     {
-        using var antiforgery = await client.GetAsync($"{Root}/antiforgery", cancellation);
-        antiforgery.StatusCode.ShouldEqual(HttpStatusCode.OK);
-        antiforgery.Headers.CacheControl!.NoStore.ShouldBeTrue();
-        var result = await antiforgery.Content.ReadFromJsonAsync<JsonElement>(cancellation);
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"{Root}/{path}");
-        request.Headers.Add("RequestVerificationToken", result.GetProperty("token").GetString());
-        return await client.SendAsync(request, cancellation);
+        var proposal = Guid.NewGuid();
+        var candidate = UpstreamUserIds.Next().ToString(CultureInfo.InvariantCulture);
+        (await realm.EventLog.Append(account, new UpstreamKeyLinkProposed(proposal, GitHubConnection.FixedConnectionId, GitHubConnection.Issuer, candidate))).IsSuccess.ShouldBeTrue();
+        return proposal;
+    }
+
+    static async Task<Guid> SeedExtraLink(IEventStore realm, IServiceProvider services, string account)
+    {
+        var link = Guid.NewGuid();
+        var candidate = UpstreamUserIds.Next().ToString(CultureInfo.InvariantCulture);
+        var digest = services.GetRequiredService<UpstreamKeyDigester>().Digest(GitHubConnection.Issuer, candidate);
+        var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
+        var seeded = await realm.EventLog.AppendMany(account,
+        [
+            new UpstreamKeyLinkRecorded(link, GitHubConnection.FixedConnectionId, GitHubConnection.Issuer, digest, Guid.NewGuid(), now, FactId.New()),
+            new UpstreamKeySubjectRecorded(link, GitHubConnection.Issuer, candidate)
+        ]);
+        seeded.IsSuccess.ShouldBeTrue();
+        return link;
+    }
+
+    static async Task ExpectNoAccountEvents(IEventStore realm, EventSequenceNumber before, params string[] accounts)
+    {
+        // The shared host's recovery and publication workers can append unrelated facts concurrently.
+        foreach (var account in accounts)
+        {
+            (await realm.EventLog.GetFromSequenceNumber(before, account)).ShouldBeEmpty();
+        }
+    }
+
+    static async Task ExpectInvalidRequest(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        response.StatusCode.ShouldEqual(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync(cancellationToken)).ShouldEqual("{\"error\":\"invalid_request\"}");
     }
 }
