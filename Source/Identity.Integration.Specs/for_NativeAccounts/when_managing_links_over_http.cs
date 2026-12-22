@@ -91,10 +91,10 @@ public class when_managing_links_over_http(IdentityHost host)
             (await response.Content.ReadAsByteArrayAsync(cancellation)).SequenceEqual(foreignBody).ShouldBeTrue();
         }
 
-        (await foreign.Content.ReadAsStringAsync(cancellation)).ShouldEqual("{\"error\":\"link_not_available\"}");
+        (await foreign.Content.ReadAsStringAsync(cancellation)).ShouldEqual(/*lang=json*/ """{"error":"link_not_available"}""");
         using var confirm = await owner.Post($"proposals/{pending}/confirm", ownerToken, cancellation);
         confirm.StatusCode.ShouldEqual(HttpStatusCode.Forbidden);
-        (await confirm.Content.ReadAsStringAsync(cancellation)).ShouldEqual("{\"error\":\"fresh_proof_required\"}");
+        (await confirm.Content.ReadAsStringAsync(cancellation)).ShouldEqual(/*lang=json*/ """{"error":"fresh_proof_required"}""");
         using var generic = await owner.PostGenericUnlink(extraLink, cancellation);
         generic.StatusCode.ShouldEqual(HttpStatusCode.Forbidden);
 
@@ -159,6 +159,6 @@ public class when_managing_links_over_http(IdentityHost host)
     static async Task ExpectInvalidRequest(HttpResponseMessage response, CancellationToken cancellationToken)
     {
         response.StatusCode.ShouldEqual(HttpStatusCode.BadRequest);
-        (await response.Content.ReadAsStringAsync(cancellationToken)).ShouldEqual("{\"error\":\"invalid_request\"}");
+        (await response.Content.ReadAsStringAsync(cancellationToken)).ShouldEqual(/*lang=json*/ """{"error":"invalid_request"}""");
     }
 }
