@@ -23,7 +23,7 @@ public class when_reauthenticating : given.a_linked_account_request
         var result = (ChallengeHttpResult)await LinkedAccountEndpoints.Reauthenticate(_context, url, _upstream);
 
         result.AuthenticationSchemes.Single().ShouldEqual(_upstream.Value.Scheme);
-        result.Properties!.RedirectUri.ShouldEqual(url);
+        result.Properties.RedirectUri.ShouldEqual(url);
     }
 
     [Theory]

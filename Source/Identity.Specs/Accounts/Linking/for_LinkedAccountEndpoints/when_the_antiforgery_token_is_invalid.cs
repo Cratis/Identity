@@ -17,7 +17,7 @@ public class when_the_antiforgery_token_is_invalid : given.a_linked_account_requ
         await Send(action);
 
         _context.Response.StatusCode.ShouldEqual(400);
-        ResponseBody.ShouldEqual("{\"error\":\"invalid_request\"}");
+        ResponseBody.ShouldEqual(/*lang=json*/ """{"error":"invalid_request"}""");
         _commands.ReceivedCalls().ShouldBeEmpty();
     }
 }

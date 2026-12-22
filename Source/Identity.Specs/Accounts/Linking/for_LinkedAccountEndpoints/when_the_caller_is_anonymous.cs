@@ -49,6 +49,6 @@ public class when_the_caller_is_anonymous : given.a_linked_account_request
     void ExpectAuthenticationRequired()
     {
         _context.Response.StatusCode.ShouldEqual(StatusCodes.Status401Unauthorized);
-        ResponseBody.ShouldEqual("{\"error\":\"authentication_required\"}");
+        ResponseBody.ShouldEqual(/*lang=json*/ """{"error":"authentication_required"}""");
     }
 }

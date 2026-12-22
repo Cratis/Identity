@@ -18,5 +18,5 @@ public class when_confirming_without_fresh_proof : given.a_linked_account_reques
     Task Because() => Send("confirm");
 
     [Fact] void should_forbid_confirmation() => _context.Response.StatusCode.ShouldEqual(403);
-    [Fact] void should_require_upstream_proof() => ResponseBody.ShouldEqual("{\"error\":\"fresh_proof_required\"}");
+    [Fact] void should_require_upstream_proof() => ResponseBody.ShouldEqual(/*lang=json*/ """{"error":"fresh_proof_required"}""");
 }
