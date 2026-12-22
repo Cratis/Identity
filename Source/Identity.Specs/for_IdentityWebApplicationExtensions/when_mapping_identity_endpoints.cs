@@ -23,7 +23,17 @@ public class when_mapping_identity_endpoints : given.an_identity_host
         await using var app = builder.Build();
         app.MapCratisIdentity();
         var routes = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints).Cast<RouteEndpoint>().ToArray();
-        routes.Select(route => route.RoutePattern.RawText).ShouldContainOnly("/pages/{version}/{file}", "/connect/authorize", "/connect/token", "/connect/endsession", "/.well-known/openid-configuration");
+        routes.Select(route => route.RoutePattern.RawText).ShouldContainOnly(
+            "/pages/{version}/{file}",
+            "/connect/authorize",
+            "/connect/token",
+            "/connect/endsession",
+            "/connect/linked-accounts/antiforgery",
+            "/connect/linked-accounts/reauthenticate",
+            "/connect/linked-accounts/{linkId:guid}/unlink",
+            "/connect/linked-accounts/proposals/{proposalId:guid}/reject",
+            "/connect/linked-accounts/proposals/{proposalId:guid}/confirm",
+            "/.well-known/openid-configuration");
         routes.Single(route => route.RoutePattern.RawText == "/connect/token").Metadata.GetMetadata<HttpMethodMetadata>().HttpMethods.ShouldContainOnly("POST");
         var invoked = false;
         app.Run(context =>
@@ -49,7 +59,19 @@ public class when_mapping_identity_endpoints : given.an_identity_host
         await using var app = builder.Build();
         app.MapCratisIdentity();
         var routes = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints).Cast<RouteEndpoint>().ToArray();
-        routes.Select(route => route.RoutePattern.RawText).ShouldContainOnly($"{prefix}/pages/{{version}}/{{file}}", $"{prefix}/connect/authorize", $"{prefix}/connect/token", $"{prefix}/connect/endsession", $"{prefix}/connect/device", $"{prefix}/device", "/.well-known/openid-configuration");
+        routes.Select(route => route.RoutePattern.RawText).ShouldContainOnly(
+            $"{prefix}/pages/{{version}}/{{file}}",
+            $"{prefix}/connect/authorize",
+            $"{prefix}/connect/token",
+            $"{prefix}/connect/endsession",
+            $"{prefix}/connect/linked-accounts/antiforgery",
+            $"{prefix}/connect/linked-accounts/reauthenticate",
+            $"{prefix}/connect/linked-accounts/{{linkId:guid}}/unlink",
+            $"{prefix}/connect/linked-accounts/proposals/{{proposalId:guid}}/reject",
+            $"{prefix}/connect/linked-accounts/proposals/{{proposalId:guid}}/confirm",
+            $"{prefix}/connect/device",
+            $"{prefix}/device",
+            "/.well-known/openid-configuration");
         var server = app.Services.GetRequiredService<IOptions<OpenIddict.Server.OpenIddictServerOptions>>().Value;
         server.DeviceAuthorizationEndpointUris.Single().OriginalString.ShouldEqual($"{prefix}/connect/device".TrimStart('/'));
         server.EndUserVerificationEndpointUris.Single().OriginalString.ShouldEqual($"{prefix}/device".TrimStart('/'));
