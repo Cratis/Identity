@@ -25,6 +25,10 @@ internal static class LinkedAccountEndpoints
         group.MapPost("/proposals/{proposalId:guid}/confirm", Confirm).DisableAntiforgery();
     }
 
+    /// <summary>Issues a request token bound to the signed-in account.</summary>
+    /// <param name="context">The current request.</param>
+    /// <param name="antiforgery">The antiforgery service issuing the token.</param>
+    /// <returns>The request token, or a refusal when no account is signed in.</returns>
     internal static async Task<IResult> GetAntiforgery(HttpContext context, IAntiforgery antiforgery)
     {
         context.Response.Headers.CacheControl = "no-store";
@@ -39,6 +43,11 @@ internal static class LinkedAccountEndpoints
         return Results.Json(new { token = token.RequestToken });
     }
 
+    /// <summary>Starts a new upstream sign-in and returns to a local path.</summary>
+    /// <param name="context">The current request.</param>
+    /// <param name="returnUrl">The local path to return to.</param>
+    /// <param name="upstream">The configured upstream login.</param>
+    /// <returns>The upstream challenge, or a refusal.</returns>
     internal static async Task<IResult> Reauthenticate(HttpContext context, string? returnUrl, IOptions<UpstreamLoginOptions> upstream)
     {
         context.Response.Headers.CacheControl = "no-store";
@@ -55,12 +64,30 @@ internal static class LinkedAccountEndpoints
         return Results.Challenge(new AuthenticationProperties { RedirectUri = returnUrl }, [upstream.Value.Scheme]);
     }
 
+    /// <summary>Removes a confirmed key from the signed-in account.</summary>
+    /// <param name="context">The current request.</param>
+    /// <param name="linkId">The confirmed link.</param>
+    /// <param name="links">The guarded account linking operations.</param>
+    /// <param name="antiforgery">The antiforgery service validating the request token.</param>
+    /// <returns>No content on success, or a refusal.</returns>
     internal static Task<IResult> Unlink(HttpContext context, Guid linkId, AccountLinking links, IAntiforgery antiforgery) =>
         Change(context, antiforgery, (session, cancellation) => links.Unlink(session, linkId, cancellation));
 
+    /// <summary>Rejects a pending proposal for the signed-in account.</summary>
+    /// <param name="context">The current request.</param>
+    /// <param name="proposalId">The pending proposal.</param>
+    /// <param name="links">The guarded account linking operations.</param>
+    /// <param name="antiforgery">The antiforgery service validating the request token.</param>
+    /// <returns>No content on success, or a refusal.</returns>
     internal static Task<IResult> Reject(HttpContext context, Guid proposalId, AccountLinking links, IAntiforgery antiforgery) =>
         Change(context, antiforgery, (session, cancellation) => links.Reject(session, proposalId, cancellation));
 
+    /// <summary>Refuses confirmation until fresh upstream proof can be obtained.</summary>
+    /// <param name="context">The current request.</param>
+    /// <param name="proposalId">The pending proposal.</param>
+    /// <param name="links">The guarded account linking operations.</param>
+    /// <param name="antiforgery">The antiforgery service validating the request token.</param>
+    /// <returns>A refusal, because no fresh proof is available to pass on.</returns>
     internal static Task<IResult> Confirm(HttpContext context, Guid proposalId, AccountLinking links, IAntiforgery antiforgery) =>
         Change(context, antiforgery, (session, cancellation) => links.Confirm(session, proposalId, null, cancellation));
 
