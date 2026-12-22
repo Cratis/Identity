@@ -15,6 +15,9 @@ public class when_reauthenticating : given.a_linked_account_request
     [Theory]
     [InlineData("/")]
     [InlineData("/linked-accounts?tab=pending")]
+    [InlineData("/settings?next=https%3A%2F%2Fapp.example%2Fx")]
+    [InlineData("/settings?next=https://app.example/x")]
+    [InlineData("/settings#next=https://app.example/x")]
     public async Task should_challenge_the_upstream_and_preserve_the_local_return_path(string url)
     {
         var result = (ChallengeHttpResult)await LinkedAccountEndpoints.Reauthenticate(_context, url, _upstream);
@@ -30,6 +33,7 @@ public class when_reauthenticating : given.a_linked_account_request
     [InlineData("/\\example.test/")]
     [InlineData("/\texample.test/")]
     [InlineData("/\t/example.test/")]
+    [InlineData("/settings?next=a\tb")]
     [InlineData("/%2fexample.test/")]
     [InlineData("/%5cexample.test/")]
     [InlineData("/%09/example.test/")]

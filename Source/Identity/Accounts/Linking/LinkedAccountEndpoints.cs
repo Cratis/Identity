@@ -64,11 +64,23 @@ internal static class LinkedAccountEndpoints
     internal static Task<IResult> Confirm(HttpContext context, Guid proposalId, AccountLinking links, IAntiforgery antiforgery) =>
         Change(context, antiforgery, (session, cancellation) => links.Confirm(session, proposalId, null, cancellation));
 
-    static bool IsSafeReturnUrl(string? url) =>
-        url is not null && IsLocalPath(url) && IsLocalPath(Uri.UnescapeDataString(url));
+    static bool IsSafeReturnUrl(string? url)
+    {
+        if (url is null || !IsRootRelative(url))
+        {
+            return false;
+        }
 
-    static bool IsLocalPath(string url) =>
-        url.StartsWith('/') && RedirectHttpResult.IsLocalUrl(url) && !url.Contains("//", StringComparison.Ordinal) && !url.Contains('\\') && !url.Any(char.IsControl);
+        var suffix = url.AsSpan().IndexOfAny('?', '#');
+        var path = suffix < 0 ? url : url[..suffix];
+        return IsSafePath(path) && IsSafePath(Uri.UnescapeDataString(path));
+    }
+
+    static bool IsRootRelative(string url) =>
+        url.StartsWith('/') && RedirectHttpResult.IsLocalUrl(url) && !url.Any(char.IsControl);
+
+    static bool IsSafePath(string path) =>
+        !path.Contains("//", StringComparison.Ordinal) && !path.Contains('\\') && !path.Any(char.IsControl);
 
     static async Task<IResult> Change(HttpContext context, IAntiforgery antiforgery, Func<ClaimsPrincipal, CancellationToken, Task> run)
     {
