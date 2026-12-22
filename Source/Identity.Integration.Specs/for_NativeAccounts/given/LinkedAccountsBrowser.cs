@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
+using Microsoft.AspNetCore.WebUtilities;
 
 namespace Cratis.Identity.Integration.for_NativeAccounts.given;
 
@@ -25,8 +26,13 @@ internal sealed class LinkedAccountsBrowser : IDisposable
 
     public async Task<string> SignIn(CancellationToken cancellationToken)
     {
-        using var consent = await _browser.Authorize(Browser.CliAuthorization(Browser.Pkce().Challenge));
-        consent.StatusCode.ShouldEqual(HttpStatusCode.OK);
+        // The new account belongs to no tenant, so the client is refused. The sign-in itself still starts the session.
+        using var refused = await _browser.Authorize(Browser.CliAuthorization(Browser.Pkce().Challenge));
+        refused.StatusCode.ShouldEqual(HttpStatusCode.Found);
+        var callback = refused.Headers.Location ?? throw new InvalidOperationException("Expected a redirect to the client.");
+        callback.GetLeftPart(UriPartial.Path).ShouldEqual(Browser.RedirectUri);
+        QueryHelpers.ParseQuery(callback.Query)["error"].ToString().ShouldEqual("access_denied");
+
         using var mine = await _browser.Client.GetAsync("/api/accounts/mine", cancellationToken);
         mine.StatusCode.ShouldEqual(HttpStatusCode.OK);
         var result = await mine.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
