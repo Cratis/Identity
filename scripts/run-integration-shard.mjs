@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-// Temporary whole-class containment pending integration phase profiling and the producer fix.
+// Runs one half of the integration specs, split by whole class. build.yml records why the suite is sharded.
 // Usage: node scripts/run-integration-shard.mjs --tfm net10.0 --shard 0
 
 import assert from 'node:assert/strict';
