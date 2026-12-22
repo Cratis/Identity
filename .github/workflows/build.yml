@@ -180,7 +180,9 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-  # Temporary two-shard containment pending phase profiling and the producer fix; each leg retains its 30 minute budget.
+  # Two shards per framework, because the whole suite does not fit the 30 minute limit in one job. Measured on
+  # 2026-12-22: net11.0 took 38 minutes unsharded (32 for the specs, 5 for the two steps after them). The net10.0
+  # specs took 28 minutes before those two steps. A sharded leg takes 13 to 17 minutes.
   integration:
     name: Integration specs (${{ matrix.tfm }}, shard ${{ matrix.shard }})
     needs: compile
