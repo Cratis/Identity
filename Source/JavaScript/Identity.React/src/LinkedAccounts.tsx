@@ -8,13 +8,14 @@ import { type LinkedAccountsViewModel, useLinkedAccounts } from './LinkedAccount
 /** Host styling and display customization; issuers and identifiers remain escaped React text. */
 export interface LinkedAccountsOptions {
     className?: string;
+    basePath?: string;
     heading?: string;
     renderKey?: (key: LinkedAccountKeys) => ReactNode;
 }
 
-/** Optional ready-to-use view backed by the host-configured Arc transport. */
+/** Optional ready-to-use view backed by the host-configured Arc query and session-bound actions. */
 export function LinkedAccounts(options: LinkedAccountsOptions) {
-    const model = useLinkedAccounts();
+    const model = useLinkedAccounts(options);
     return <LinkedAccountsView {...options} model={model} />;
 }
 
@@ -50,6 +51,10 @@ export function LinkedAccountsView({ model, className, heading = 'Linked account
             <button type="button" disabled={model.pending} onClick={() => { void model.unlink(); }}>{model.pending ? 'Unlinking…' : 'Confirm unlink'}</button>
             <button type="button" disabled={model.pending} onClick={model.cancel}>Cancel</button>
         </div>}
-        {model.actionFailed && <p role="alert">Could not complete the change. Try again.</p>}
+        {model.actionFailed && <p role="alert">{model.failure === 'reauthentication' ? <>
+            Sign in again to make this change. {model.reauthenticate && <button type="button" onClick={model.reauthenticate}>Sign in again</button>}
+        </> : model.failure === 'proof'
+            ? 'This link needs a new sign-in with the account you are linking. That is not available yet.'
+            : 'Could not complete the change. Try again.'}</p>}
     </section>;
 }

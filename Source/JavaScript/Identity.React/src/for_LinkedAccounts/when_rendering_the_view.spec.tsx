@@ -7,9 +7,6 @@ import { LinkedAccountsView } from '../LinkedAccounts';
 import type { LinkedAccountsViewModel } from '../LinkedAccountsViewModel';
 
 vi.mock('@cratis/identity/Accounts', () => ({}));
-vi.mock('@cratis/identity/Accounts/Linking/Unlinking', () => ({}));
-vi.mock('@cratis/identity/Accounts/Linking/Confirming', () => ({}));
-vi.mock('@cratis/identity/Accounts/Linking/Rejecting', () => ({}));
 afterEach(cleanup);
 
 const linked = { linkId: 'link-1', connectionId: 'c1', idpIssuer: 'https://idp.example', displayIdentifier: '<script>me</script>', linkedAt: new Date('2026-11-01T12:00:00Z'), state: 'confirmed' };
@@ -55,5 +52,12 @@ describe('when rendering linked accounts', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Reject https://other.example' }));
         expect(state.confirmProposal).toHaveBeenCalledWith(proposal);
         expect(state.rejectProposal).toHaveBeenCalledWith(proposal);
+    });
+
+    it('offers a re-sign-in action after a stale session refusal', () => {
+        const reauthenticate = vi.fn();
+        render(<LinkedAccountsView model={model({ actionFailed: true, failure: 'reauthentication', reauthenticate })} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Sign in again' }));
+        expect(reauthenticate).toHaveBeenCalledOnce();
     });
 });
