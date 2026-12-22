@@ -25,6 +25,9 @@ public sealed class ChronicleKernel : IAsyncDisposable
         var hostPort = FreeLoopbackPort();
         _container = new ContainerBuilder(Environment.GetEnvironmentVariable("IDENTITY_CHRONICLE_IMAGE") ?? "cratis/chronicle:19.246.0-development")
             .WithPortBinding(hostPort, ClientPort)
+
+            // The development image allows a replay page 5 seconds; production uses the kernel's own default of 30. See Cratis/Chronicle#7055.
+            .WithEnvironment("Cratis__Chronicle__Observers__SubscriberTimeout", "30")
             .WithCreateParameterModifier(parameters =>
             {
                 // Reserve the kernel listener port from outbound ephemeral allocation before Kestrel binds.
