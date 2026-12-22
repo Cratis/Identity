@@ -3,9 +3,7 @@
 
 import { useRef, useState } from 'react';
 import { ForCurrentAccount, type LinkedAccountKeys } from '@cratis/identity/Accounts';
-import { UnlinkUpstreamKey } from '@cratis/identity/Accounts/Linking/Unlinking';
-import { ConfirmLink } from '@cratis/identity/Accounts/Linking/Confirming';
-import { RejectLink } from '@cratis/identity/Accounts/Linking/Rejecting';
+import { linkedAccountsPath, postLinkAction } from './linkedAccountsTransport';
 
 /** The state the server reports for a confirmed link. */
 export const confirmedState = 'confirmed';
@@ -17,6 +15,8 @@ export interface LinkedAccountsViewModel {
     loading: boolean;
     loadFailed: boolean;
     actionFailed: boolean;
+    failure?: 'reauthentication' | 'proof' | 'other';
+    reauthenticate?(): void;
     pending: boolean;
     selected?: LinkedAccountKeys;
     refresh(): void;
@@ -27,32 +27,29 @@ export interface LinkedAccountsViewModel {
     rejectProposal(proposal: LinkedAccountKeys): Promise<void>;
 }
 
-/** Uses the host's Arc session/transport; no subject or account is ever supplied by the caller. */
-export function useLinkedAccounts(): LinkedAccountsViewModel {
+/** Uses the host's Arc query and session-bound actions; no subject or account is supplied by the caller. */
+export function useLinkedAccounts({ basePath = '' }: { basePath?: string } = {}): LinkedAccountsViewModel {
     const [query, refresh] = ForCurrentAccount.use();
-    const [unlinkCommand] = UnlinkUpstreamKey.use();
-    const [confirmCommand] = ConfirmLink.use();
-    const [rejectCommand] = RejectLink.use();
     const [selected, select] = useState<LinkedAccountKeys>();
     const [pending, setPending] = useState(false);
-    const [actionFailed, setActionFailed] = useState(false);
+    const [failure, setFailure] = useState<LinkedAccountsViewModel['failure']>();
     const inFlight = useRef(false);
 
-    async function run(action: () => Promise<{ isSuccess: boolean }>, onSuccess?: () => void) {
+    async function run(action: () => ReturnType<typeof postLinkAction>, onSuccess?: () => void) {
         if (inFlight.current) return;
         inFlight.current = true;
         setPending(true);
-        setActionFailed(false);
+        setFailure(undefined);
         try {
             const result = await action();
             if (!result.isSuccess) {
-                setActionFailed(true);
+                setFailure(result.error === 'reauthentication_required' ? 'reauthentication' : result.error === 'fresh_proof_required' ? 'proof' : 'other');
                 return;
             }
             onSuccess?.();
             await refresh();
         } catch {
-            setActionFailed(true);
+            setFailure('other');
         } finally {
             inFlight.current = false;
             setPending(false);
@@ -66,26 +63,22 @@ export function useLinkedAccounts(): LinkedAccountsViewModel {
         pendingProposals: keys.filter(key => key.state !== confirmedState),
         loading: query.isPerforming,
         loadFailed: !query.isPerforming && !query.isSuccess,
-        actionFailed,
+        actionFailed: failure !== undefined,
+        failure,
+        reauthenticate: () => {
+            const returnUrl = window.location.pathname + window.location.search;
+            window.location.assign(`${linkedAccountsPath(basePath)}/reauthenticate?${new URLSearchParams({ returnUrl })}`);
+        },
         pending,
         selected,
         refresh: () => { void refresh(); },
-        select: key => { if (!inFlight.current) { setActionFailed(false); select(key); } },
+        select: key => { if (!inFlight.current) { setFailure(undefined); select(key); } },
         cancel: () => { if (!inFlight.current) select(undefined); },
         unlink: async () => {
             if (!selected) return;
-            await run(() => {
-                unlinkCommand.linkId = selected.linkId;
-                return unlinkCommand.execute();
-            }, () => select(undefined));
+            await run(() => postLinkAction(basePath, `${encodeURIComponent(String(selected.linkId))}/unlink`), () => select(undefined));
         },
-        confirmProposal: proposal => run(() => {
-            confirmCommand.proposalId = proposal.linkId;
-            return confirmCommand.execute();
-        }),
-        rejectProposal: proposal => run(() => {
-            rejectCommand.proposalId = proposal.linkId;
-            return rejectCommand.execute();
-        })
+        confirmProposal: proposal => run(() => postLinkAction(basePath, `proposals/${encodeURIComponent(String(proposal.linkId))}/confirm`)),
+        rejectProposal: proposal => run(() => postLinkAction(basePath, `proposals/${encodeURIComponent(String(proposal.linkId))}/reject`))
     };
 }

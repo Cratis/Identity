@@ -7,67 +7,85 @@ import { useLinkedAccounts } from '../LinkedAccountsViewModel';
 
 const transport = vi.hoisted(() => ({
     refresh: vi.fn(),
-    unlink: { linkId: '', execute: vi.fn() },
-    confirm: { proposalId: '', execute: vi.fn() },
-    reject: { proposalId: '', execute: vi.fn() },
     query: { data: [] as unknown[], isPerforming: false, isSuccess: true }
 }));
 vi.mock('@cratis/identity/Accounts', () => ({ ForCurrentAccount: { use: () => [transport.query, transport.refresh] } }));
-vi.mock('@cratis/identity/Accounts/Linking/Unlinking', () => ({ UnlinkUpstreamKey: { use: () => [transport.unlink] } }));
-vi.mock('@cratis/identity/Accounts/Linking/Confirming', () => ({ ConfirmLink: { use: () => [transport.confirm] } }));
-vi.mock('@cratis/identity/Accounts/Linking/Rejecting', () => ({ RejectLink: { use: () => [transport.reject] } }));
 
 const linked = { linkId: 'link-1', idpIssuer: 'idp', state: 'confirmed' };
 const proposal = { linkId: 'proposal-1', idpIssuer: 'idp2', state: 'proposed' };
-afterEach(cleanup);
+const fetchAction = vi.fn<typeof fetch>();
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+});
 beforeEach(() => {
-    vi.clearAllMocks();
+    transport.refresh.mockClear();
     transport.query.data = [linked, proposal];
-    for (const command of [transport.unlink, transport.confirm, transport.reject]) command.execute.mockResolvedValue({ isSuccess: true });
+    fetchAction.mockReset();
+    fetchAction.mockResolvedValueOnce(Response.json({ token: 'request-token' }));
+    vi.stubGlobal('fetch', fetchAction);
 });
 
 describe('when unlinking an account', () => {
     it('splits confirmed keys from pending proposals', () => {
-        const { result } = renderHook(useLinkedAccounts);
+        const { result } = renderHook(() => useLinkedAccounts());
         expect(result.current.confirmed).toEqual([linked]);
         expect(result.current.pendingProposals).toEqual([proposal]);
     });
 
     it('does not run before confirmation', async () => {
-        const { result } = renderHook(useLinkedAccounts);
+        const { result } = renderHook(() => useLinkedAccounts());
         act(() => result.current.select(linked as never));
-        expect(transport.unlink.execute).not.toHaveBeenCalled();
+        expect(fetchAction).not.toHaveBeenCalled();
         act(() => result.current.cancel());
         await act(() => result.current.unlink());
-        expect(transport.unlink.execute).not.toHaveBeenCalled();
+        expect(fetchAction).not.toHaveBeenCalled();
     });
 
-    it('submits only the link id after confirmation and refreshes', async () => {
-        const { result } = renderHook(useLinkedAccounts);
+    it('posts only the selected link id with a fresh token, once, then refreshes', async () => {
+        fetchAction.mockResolvedValueOnce(new Response(null, { status: 204 }));
+        const { result } = renderHook(() => useLinkedAccounts({ basePath: '/identity' }));
         act(() => result.current.select(linked as never));
-        await act(() => result.current.unlink());
-        expect(transport.unlink.linkId).toBe('link-1');
-        expect(transport.unlink.execute).toHaveBeenCalledOnce();
+        await act(async () => { await Promise.all([result.current.unlink(), result.current.unlink()]); });
+        expect(fetchAction.mock.calls).toEqual([
+            ['/identity/connect/linked-accounts/antiforgery', { credentials: 'same-origin' }],
+            ['/identity/connect/linked-accounts/link-1/unlink', {
+                method: 'POST', credentials: 'same-origin', headers: { RequestVerificationToken: 'request-token' }
+            }]
+        ]);
         expect(transport.refresh).toHaveBeenCalledOnce();
         expect(result.current.selected).toBeUndefined();
     });
 
-    it('keeps the selection and reports a refused unlink', async () => {
-        transport.unlink.execute.mockResolvedValue({ isSuccess: false });
-        const { result } = renderHook(useLinkedAccounts);
+    it.each([
+        [404, 'link_not_available', 'other'],
+        [403, 'reauthentication_required', 'reauthentication']
+    ] as const)('keeps the selection and reports a refused unlink (%i)', async (status, error, failure) => {
+        fetchAction.mockResolvedValueOnce(Response.json({ error }, { status }));
+        const { result } = renderHook(() => useLinkedAccounts());
         act(() => result.current.select(linked as never));
         await act(() => result.current.unlink());
         expect(result.current.actionFailed).toBe(true);
+        expect(result.current.failure).toBe(failure);
         expect(result.current.selected).toBe(linked);
         expect(transport.refresh).not.toHaveBeenCalled();
     });
 
-    it('confirms and rejects proposals by proposal id', async () => {
-        const { result } = renderHook(useLinkedAccounts);
-        await act(() => result.current.confirmProposal(proposal as never));
-        expect(transport.confirm.proposalId).toBe('proposal-1');
+    it('rejects by proposal id and refreshes', async () => {
+        fetchAction.mockResolvedValueOnce(new Response(null, { status: 204 }));
+        const { result } = renderHook(() => useLinkedAccounts());
         await act(() => result.current.rejectProposal(proposal as never));
-        expect(transport.reject.proposalId).toBe('proposal-1');
-        expect(transport.refresh).toHaveBeenCalledTimes(2);
+        expect(fetchAction.mock.calls[1][0]).toBe('/connect/linked-accounts/proposals/proposal-1/reject');
+        expect(transport.refresh).toHaveBeenCalledOnce();
+    });
+
+    it('reports missing confirmation proof without refreshing', async () => {
+        fetchAction.mockResolvedValueOnce(Response.json({ error: 'fresh_proof_required' }, { status: 403 }));
+        const { result } = renderHook(() => useLinkedAccounts());
+        await act(() => result.current.confirmProposal(proposal as never));
+        expect(fetchAction.mock.calls[1][0]).toBe('/connect/linked-accounts/proposals/proposal-1/confirm');
+        expect(result.current.actionFailed).toBe(true);
+        expect(result.current.failure).toBe('proof');
+        expect(transport.refresh).not.toHaveBeenCalled();
     });
 });

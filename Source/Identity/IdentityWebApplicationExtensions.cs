@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Net;
+using Cratis.Identity.Accounts.Linking;
 using Cratis.Identity.Authorization;
 using Cratis.Identity.Authorization.RateLimiting;
 using Cratis.Identity.Configuration;
@@ -64,6 +65,7 @@ public static class IdentityWebApplicationExtensions
             .DisableAntiforgery();
         group.MapPost("/connect/token", (HttpContext context, TokenEndpoint endpoint) => endpoint.Handle(context))
             .DisableAntiforgery();
+        LinkedAccountEndpoints.Map(group);
         if (options.EndSessionEnabled)
         {
             group.MapMethods("/connect/endsession", [HttpMethods.Get, HttpMethods.Post], (HttpContext context, EndSessionEndpoint endpoint) => endpoint.Handle(context))
