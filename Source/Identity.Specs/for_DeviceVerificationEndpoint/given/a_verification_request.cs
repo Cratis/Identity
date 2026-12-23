@@ -135,7 +135,7 @@ public class a_verification_request : Specification
         });
         if (_done is not null) http.Request.QueryString = QueryString.Create("done", _done);
         var upstream = Options.Create(new UpstreamLoginOptions());
-        var endpoint = new DeviceVerificationEndpoint(new(_accounts, upstream, Identity.given.AnyForwardedPerson.Create()), _antiforgery, _applications, _tokens, _policy, _admission, _approval, _tenants, upstream, Options.Create(_options), TimeProvider.System);
+        var endpoint = new DeviceVerificationEndpoint(new(_accounts, upstream, AnyForwardedPerson.Create()), _antiforgery, _applications, _tokens, _policy, _admission, _approval, _tenants, upstream, Options.Create(_options), TimeProvider.System);
         var handle = typeof(DeviceVerificationEndpoint).GetMethod("Handle", BindingFlags.Instance | BindingFlags.NonPublic);
         return await (Task<IResult>)handle.Invoke(endpoint, [http]);
     }
