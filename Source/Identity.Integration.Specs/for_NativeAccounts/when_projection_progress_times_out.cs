@@ -25,7 +25,7 @@ public class when_projection_progress_times_out(IdentityHost host) : IAsyncLifet
         await using var scope = host.Services.CreateAsyncScope();
         var provider = scope.ServiceProvider;
         var adapter = provider.GetRequiredService<EventSourcedAccountAdapter>();
-        var connection = new GitHubConnection(GitHubConnection.FixedConnectionId, provider.GetRequiredService<TimeProvider>());
+        var connection = new GitHubVerifier(provider.GetRequiredService<TimeProvider>());
         var user = new GitHubUser(given.UpstreamUserIds.Next(), "progress-timeout", "Before Timeout");
         var initial = await adapter.SignIn(connection.From(user, FactId.New()), new(null, "Before Timeout", "progress-timeout"), TestContext.Current.CancellationToken);
         var store = provider.GetRequiredService<IEventStore>();

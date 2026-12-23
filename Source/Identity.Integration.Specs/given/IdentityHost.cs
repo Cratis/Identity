@@ -11,8 +11,6 @@ using Cratis.Identity.Accounts;
 using Cratis.Identity.Protocol;
 using Cratis.Identity.Realm;
 using Cratis.Identity.Tenants;
-using Cratis.Identity.Upstream;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -283,8 +281,7 @@ public class IdentityHost : WebApplicationFactory<Program>, IAsyncLifetime
                 services.AddSingleton(ProjectionProgress);
                 services.AddScoped<ObserverProgress>();
                 services.Replace(ServiceDescriptor.Scoped<IObserverProgress, GatedObserverProgress>());
-                services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, FakeUpstream>(FakeUpstream.Scheme, _ => { });
-                services.Configure<UpstreamLoginOptions>(_ => _.Scheme = FakeUpstream.Scheme);
+                FakeUpstream.ReplaceAuthProxy(services);
                 services.AddHttpClient(TenantsCallbackHttpClient.Name).ConfigurePrimaryHttpMessageHandler(() => TenantsCallback);
                 services.AddOpenIddict().AddServer(server => server
                     .AddEventHandler(RefreshGates.BarrierDescriptor)

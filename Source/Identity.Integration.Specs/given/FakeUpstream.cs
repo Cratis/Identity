@@ -4,61 +4,62 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
-using Cratis.Identity.Authorization;
-using Cratis.Identity.Upstream;
+using Cratis.Arc;
+using Cratis.Arc.Identity;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.OAuth;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Cratis.Identity.Integration.given;
 
 /// <summary>
-/// Replaces GitHub OAuth: a challenge signs the user named in <see cref="UserHeader"/> in immediately, through
-/// the same account linking and session principal the real GitHub sign-in uses, and returns to the request.
+/// Replaces AuthProxy: the request names the person in <see cref="UserHeader"/>, and this stands in for the verified forwarded
+/// identity AuthProxy would sign for that person. The sign-in itself is the production login.
 /// </summary>
 /// <param name="options">The options monitor.</param>
 /// <param name="logger">The logger factory.</param>
 /// <param name="encoder">The URL encoder.</param>
-/// <param name="signIn">The production GitHub sign-in events.</param>
 internal class FakeUpstream(
     IOptionsMonitor<AuthenticationSchemeOptions> options,
     ILoggerFactory logger,
-    UrlEncoder encoder,
-    GitHubSignInEvents signIn) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+    UrlEncoder encoder) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
-    public const string Scheme = "fake-github";
     public const string UserHeader = "x-spec-github-user";
     public const long DefaultUserId = 134365;
     public const string DefaultUser = "134365:einari";
 
-    /// <inheritdoc/>
-    protected override Task<AuthenticateResult> HandleAuthenticateAsync() => Task.FromResult(AuthenticateResult.NoResult());
-
-    /// <inheritdoc/>
-    protected override async Task HandleChallengeAsync(AuthenticationProperties properties)
+    /// <summary>Replaces the forwarded identity verification of the host with this stand-in, and trusts it.</summary>
+    /// <param name="services">The services.</param>
+    public static void ReplaceAuthProxy(IServiceCollection services)
     {
-        var user = Request.Headers[UserHeader].ToString().Split(':');
-        using var backchannel = new HttpClient(new UserResponse(long.Parse(user[0], CultureInfo.InvariantCulture), user[1]));
-        using var tokens = JsonDocument.Parse("{}");
-        using var tokenResponse = OAuthTokenResponse.Success(tokens);
-        var ticket = new OAuthCreatingTicketContext(
-            new ClaimsPrincipal(new ClaimsIdentity()),
-            new AuthenticationProperties(),
-            Context,
-            new AuthenticationScheme(IdentitySchemes.GitHub, IdentitySchemes.GitHub, typeof(OAuthHandler<OAuthOptions>)),
-            new OAuthOptions { UserInformationEndpoint = "https://api.github.com/user" },
-            backchannel,
-            tokenResponse,
-            tokens.RootElement);
-        await signIn.CreatingTicket(ticket);
-        await Context.SignInAsync(IdentitySchemes.Session, ticket.Principal, ticket.Properties);
-        Response.Redirect(properties.RedirectUri);
+        services.Configure<ArcOptions>(arc =>
+        {
+            arc.TrustForwardedIdentityHeaders = true;
+            arc.ForwardedIdentity.Enabled = true;
+        });
+        services.PostConfigure<AuthenticationOptions>(authentication =>
+        {
+            var scheme = authentication.Schemes.Single(_ => _.Name == MicrosoftIDentityPlatformAuthHandler.SchemeName);
+            scheme.HandlerType = typeof(FakeUpstream);
+        });
     }
 
-    sealed class UserResponse(long id, string login) : HttpMessageHandler
+    /// <inheritdoc/>
+    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new { id, login, name = login }) });
+        if (!Request.Headers.TryGetValue(UserHeader, out var header))
+        {
+            return Task.FromResult(AuthenticateResult.NoResult());
+        }
+
+        var user = header.ToString().Split(':');
+        var authenticated = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
+        var identity = new ClaimsIdentity("spec");
+        identity.AddClaim(new Claim(MicrosoftIdentityPlatformClaims.IdentityProvider, "GitHub"));
+        identity.AddClaim(new Claim(ClaimTypes.NameIdentifier, user[0]));
+        identity.AddClaim(new Claim(ClaimTypes.Name, user[1]));
+        identity.AddClaim(new Claim("auth_time", authenticated));
+        return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name)));
     }
 }

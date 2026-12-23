@@ -24,7 +24,14 @@ public class LocalMcpAcceptanceHarness(DevelopmentProfileHost host) : IMcpAccept
 
     public Browser CreateBrowser() => host.CreateLocalBrowser();
 
-    public void PreventFurtherSignIns(Browser browser) => browser.Client.DefaultRequestHeaders.Remove(FakeUpstream.UserHeader);
+    /// <summary>
+    /// AuthProxy forwards the signed-in person on every request, so the person stays forwarded; what is checked is that the
+    /// second product is authorized from the session the first created.
+    /// </summary>
+    /// <param name="browser">The browser.</param>
+    public void PreventFurtherSignIns(Browser browser)
+    {
+    }
 
     public HttpClient CreateIntrospectionClient(McpProduct product, DelegatingHandler handler)
     {

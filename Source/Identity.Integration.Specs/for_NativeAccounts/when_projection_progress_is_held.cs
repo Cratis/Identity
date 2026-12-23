@@ -22,7 +22,7 @@ public class when_projection_progress_is_held(IdentityHost host) : IAsyncLifetim
         await using var scope = host.Services.CreateAsyncScope();
         var provider = scope.ServiceProvider;
         var adapter = provider.GetRequiredService<EventSourcedAccountAdapter>();
-        var connection = new GitHubConnection(GitHubConnection.FixedConnectionId, provider.GetRequiredService<TimeProvider>());
+        var connection = new GitHubVerifier(provider.GetRequiredService<TimeProvider>());
         var user = new GitHubUser(given.UpstreamUserIds.Next(), "progress-hold", "Before Progress");
         var initial = await adapter.SignIn(connection.From(user, FactId.New()), new(null, "Before Progress", "progress-hold"), TestContext.Current.CancellationToken);
         var store = provider.GetRequiredService<IEventStore>();

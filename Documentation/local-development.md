@@ -13,23 +13,18 @@ The profile is not a way to reach a deployed environment. It has no deployed key
 ## Prerequisites
 
 - A running Chronicle server. The default host settings use `chronicle://localhost:35000`.
-- A GitHub OAuth app for the sign-in, described next.
+- Your numeric GitHub id, which is the person the host signs in (`gh api user -q .id`), described next.
 
-### GitHub OAuth app
+### Signing in locally
 
-Identity signs people in through GitHub. Register an OAuth app once for your machine:
-
-1. In GitHub, open **Settings > Developer settings > OAuth Apps > New OAuth App**.
-2. Set **Homepage URL** to `http://localhost:5100/` and **Authorization callback URL** to `http://localhost:5100/signin-github`. The host must listen on the same origin; it does with the launch profile below.
-3. Generate a client secret, then store both values as user secrets, which stay outside the repository:
+Identity has no sign-in of its own: in a deployment the person comes from Cratis AuthProxy. On your machine there is no AuthProxy, so the profile signs in one configured person. Set your provider and subject as user secrets, which stay outside the repository:
 
 ```shell
 dotnet user-secrets init --project Source/Identity.Host
-dotnet user-secrets set "Identity:GitHub:ClientId" "<client id>" --project Source/Identity.Host
-dotnet user-secrets set "Identity:GitHub:ClientSecret" "<client secret>" --project Source/Identity.Host
+dotnet user-secrets set "Identity:Development:SignInAs:Subject" "<your numeric GitHub id>" --project Source/Identity.Host
 ```
 
-`dotnet user-secrets init` adds a `UserSecretsId` to the project file; leave it out of any commit that is not about secrets. User secrets load in the `Development` environment, the only one the profile runs in. Environment variables `Identity__GitHub__ClientId` and `Identity__GitHub__ClientSecret` work as well. Never put either value in `appsettings.Development.json`.
+`Provider` defaults to `GitHub`; set `Identity:Development:SignInAs:Provider` to `Google` or `Microsoft` and the subject to that provider's immutable subject to try those. Without a subject nobody is signed in. `dotnet user-secrets init` adds a `UserSecretsId` to the project file; leave it out of any commit that is not about secrets. User secrets load in the `Development` environment, the only one the profile runs in.
 
 ## Start the host
 

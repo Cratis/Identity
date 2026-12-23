@@ -20,13 +20,13 @@ public class when_starting_the_cratis_identity_image_without_configuration
     public async Task should_exit_non_zero_without_echoing_supplied_secrets()
     {
         var start = new ProcessStartInfo("docker") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var argument in new[] { "run", "--rm", "-e", "ASPNETCORE_ENVIRONMENT=Production", "-e", "Identity__GitHub__ClientSecret", "-e", "Identity__MongoDB__ConnectionString", CratisIdentityImage.Name })
+        foreach (var argument in new[] { "run", "--rm", "-e", "ASPNETCORE_ENVIRONMENT=Production", "-e", "Cratis__Arc__ForwardedIdentity__Keys__0__SecretBase64", "-e", "Identity__MongoDB__ConnectionString", CratisIdentityImage.Name })
         {
             start.ArgumentList.Add(argument);
         }
 
         // Only the secret-bearing settings are supplied; every other required setting is deliberately missing.
-        start.Environment["Identity__GitHub__ClientSecret"] = SensitiveValue;
+        start.Environment["Cratis__Arc__ForwardedIdentity__Keys__0__SecretBase64"] = SensitiveValue;
         start.Environment["Identity__MongoDB__ConnectionString"] = $"mongodb://user:{SensitiveValue}@localhost";
 
         using var process = Process.Start(start);

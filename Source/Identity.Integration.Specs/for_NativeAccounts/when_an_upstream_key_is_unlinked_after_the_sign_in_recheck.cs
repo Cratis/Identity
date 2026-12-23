@@ -27,7 +27,7 @@ public class when_an_upstream_key_is_unlinked_after_the_sign_in_recheck(Identity
         var provider = scope.ServiceProvider;
         var adapter = provider.GetRequiredService<EventSourcedAccountAdapter>();
         var timeProvider = provider.GetRequiredService<TimeProvider>();
-        var connection = new GitHubConnection(GitHubConnection.FixedConnectionId, timeProvider);
+        var connection = new GitHubVerifier(timeProvider);
         var user = new GitHubUser(UpstreamUserIds.Next(), "unlinked-after-recheck", "Before Unlink");
         var initial = await adapter.SignIn(connection.From(user, FactId.New()), new(null, user.Name, user.Login), TestContext.Current.CancellationToken);
         var store = provider.GetRequiredService<IEventStore>();

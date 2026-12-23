@@ -1,13 +1,13 @@
 # Cratis Identity
 
-Cratis Identity is the OAuth 2.1 authorization server for Cratis products. It signs people in (GitHub for now), asks them to approve a client, and issues short-lived, audience-bound JWT access tokens plus rotating refresh tokens. The first client is the `cratis` CLI; the first resource server is Cratis Direct (`/mcp` and `/v1`).
+Cratis Identity is the OAuth 2.1 authorization server for Cratis products. It takes the signed-in person from Cratis AuthProxy (any provider AuthProxy offers: GitHub, Google, Microsoft), asks them to approve a client, and issues short-lived, audience-bound JWT access tokens plus rotating refresh tokens. The first client is the `cratis` CLI; the first resource server is Cratis Direct (`/mcp` and `/v1`).
 
 It is built on [OpenIddict](https://documentation.openiddict.com/) 7 as an embedded library. OpenIddict owns the protocol: request validation, PKCE, token formats, rotation, revocation and discovery. Identity owns the policy around it: accounts, which client can reach which resource, tenant selection and consent.
 
 ## Where it sits
 
 ```text
- cratis CLI ──(browser: code + PKCE)──► Cratis Identity ──(upstream login)──► GitHub
+ cratis CLI ──(browser: code + PKCE)──► Cratis AuthProxy ──(signed identity)──► Cratis Identity
      │                                       │ issues JWT: aud=direct-mcp, sub, tid, scope, azp
      ▼                                       │ publishes /.well-known/oauth-authorization-server + JWKS
  AuthProxy (per product, edge) ◄─────────────┘
@@ -69,7 +69,7 @@ await app.RunAsync();
 | Revocation (RFC 7009) | `POST /connect/revocation`. Revoking a refresh token revokes the whole grant, including its access tokens for introspection. |
 | Introspection (RFC 7662) | `POST /connect/introspect` for configured confidential resource-server clients only. |
 | Metadata | `/.well-known/oauth-authorization-server` (RFC 8414), `/.well-known/openid-configuration`, and JWKS at `/.well-known/jwks`. |
-| Upstream login | GitHub OAuth app (no GitHub scopes requested). The account is keyed by the numeric GitHub id, which survives login renames; the login is stored and refreshed at each sign-in. |
+| Login | The person AuthProxy signed in, forwarded as a signed identity that Arc verifies. The account is keyed by the provider's issuer and immutable subject (for GitHub the numeric id, which survives login renames); the issuer comes from configuration, never from the request. Identity has no provider sign-in of its own. See [Sign-in through AuthProxy](Documentation/design/identity-proxy-login-v1.md). |
 | Consent | Asked on every authorization. The page shows the client, where the code will be sent, the resource, the scopes and a tenant picker. An optional `tenant` authorization request parameter preselects a tenant only if the signed-in user may choose it; the user can change the choice. It has no scripts, is protected by antiforgery and cannot be framed. `prompt=none` fails with `login_required` or `consent_required`. |
 | Tenants | `ITenantDirectory` calls the resource's product tenants callback on every consent listing, consent submission, code redemption and refresh, without caching. Callback failures refuse consent and tokens with `temporarily_unavailable`. Configured tenants are Development fixtures only. |
 
@@ -134,7 +134,6 @@ A resource server must validate `iss`, the signature against the JWKS, `aud`, `e
 | `GET /.well-known/openid-configuration` | Provider discovery. With OIDC disabled, publishes only the configured issuer and JWKS URI. |
 | `GET/POST /connect/userinfo` | Opt-in OIDC UserInfo for an identity-only bearer access token. |
 | `GET /.well-known/jwks` | Public signing keys. |
-| `GET /signin-github` | GitHub OAuth callback. Register it on the GitHub OAuth app. |
 | `GET/POST /logout` (opt-in) | Identity site cookie sign-out: GET serves an antiforgery-protected form; POST clears the session cookie. This does not revoke CLI grants. |
 | `GET/POST /connect/endsession` (explicit issuer required) | RP-initiated sign-out of this Identity browser session only. No grant revocation, relying-party session termination or back-channel logout. |
 | `GET /healthz` (host-owned) | Liveness in the sample host and the Cratis Identity server, not mapped by the package. |
@@ -156,7 +155,7 @@ Everything is under the `Identity` section (environment variables use `Identity_
 | `MongoDB:ConnectionString` | `mongodb://localhost:27017` | |
 | `MongoDB:Database` | `cratis-identity` | Holds OpenIddict applications, authorizations and and tokens. Tokens have a TTL index on their expiry; keys are never stored here. |
 | `Accounts:ConfirmNoLegacyMongoStore` | `false` | Set to `true` only after confirming there is no legacy MongoDB `accounts` collection to lose. While it is `false`, startup is refused if that collection has documents or cannot be checked (see [Event-sourced accounts](#event-sourced-accounts)). Off by default; set it only after confirming no legacy store exists (and in local dev and test stacks with no MongoDB account store). |
-| `GitHub:ClientId`, `GitHub:ClientSecret` | — | GitHub OAuth app. Callback URL: `<issuer>signin-github`. |
+| `ProxyLogin:Providers` | GitHub, Google, Microsoft | Issuer per provider name AuthProxy forwards, added to the defaults. Each must be an HTTPS URI. Requires `Cratis:Arc:TrustForwardedIdentityHeaders` and `Cratis:Arc:ForwardedIdentity`. |
 | `SecretStore:Path` | — | Directory the platform mounts from its secret store, holding realm signing keys, encryption keys and the Data Protection key ring (see [Keys and the secret store](#keys-and-the-secret-store)). **Required outside development.** The old `SigningCertificate` and `EncryptionCertificate` settings are refused at startup. |
 | `SecretStore:ReloadInterval` | `00:01:00` | How often the directory is read again; between one second and five minutes. |
 | `Tokens:AccessTokenLifetime` | `00:05:00` | Startup refuses zero or more than ten minutes. Also the longest a revoked grant keeps working at a resource server that does not introspect. |
@@ -289,15 +288,14 @@ Configure, for example, `Identity__Resources__0__TenantsCallback__Url=https://di
 
 ## Running locally
 
-1. Create a GitHub OAuth app with the callback URL `http://localhost:5100/signin-github`.
-2. Create `.env` next to `docker-compose.yml`:
+1. Create `.env` next to `docker-compose.yml`:
 
    ```text
-   GITHUB_CLIENT_ID=...
-   GITHUB_CLIENT_SECRET=...
-   GITHUB_USER_ID=...   # gh api user -q .id
+   FORWARDED_IDENTITY_KEY=...   # base64, at least 32 bytes; the key AuthProxy signs the forwarded identity with
+   MEMBER_ID=...                # the numeric GitHub id of the person who may choose the tenant: gh api user -q .id
    ```
 
+2. Run Cratis AuthProxy in front of Identity (see [Sign-in through AuthProxy](Documentation/design/identity-proxy-login-v1.md)).
 3. Start Identity and MongoDB:
 
    ```shell
@@ -306,9 +304,9 @@ Configure, for example, `Identity__Resources__0__TenantsCallback__Url=https://di
 
 4. Check the metadata at <http://localhost:5100/.well-known/oauth-authorization-server>.
 
-To run from source instead, start MongoDB on `localhost:27017` and set `Identity__Issuer=http://localhost:5100/`, `Identity__GitHub__ClientId`, `Identity__GitHub__ClientSecret`, `Identity__Resources__0__Tenants__0__Id=local` and `Identity__Resources__0__Tenants__0__Members__0` (your numeric GitHub id). Repeat the tenant settings at `Identity__Resources__1__Tenants__0` for MCP. Then run `ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:5100 dotnet run --project Source/Identity.Host`. Your GitHub OAuth app must have the matching callback URL.
+To run from source instead, start MongoDB on `localhost:27017` and set `Identity__Issuer=http://localhost:5100/`, the forwarded-identity settings (`Cratis__Arc__TrustForwardedIdentityHeaders` and `Cratis__Arc__ForwardedIdentity__*`), `Identity__Resources__0__Tenants__0__Id=local` and `Identity__Resources__0__Tenants__0__Members__0` (your numeric GitHub id). Repeat the tenant settings at `Identity__Resources__1__Tenants__0` for MCP. Then run `ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:5100 dotnet run --project Source/Identity.Host`. Your GitHub OAuth app must have the matching callback URL.
 
-The compose file configures one tenant, `local`, for your GitHub user on both Direct resources and binds the HTTP port to loopback only. The Dockerfile builds the app in the .NET 11 SDK and runs it as a non-root user in the .NET 11 chiseled image; compose is **development only**, not a production deployment recipe.
+The compose file configures one tenant, `local`, for the member `MEMBER_ID` on both Direct resources and binds the HTTP port to loopback only. The Dockerfile builds the app in the .NET 11 SDK and runs it as a non-root user in the .NET 11 chiseled image; compose is **development only**, not a production deployment recipe.
 
 ## CLI protocol contract
 
@@ -344,7 +342,7 @@ Every change to the OpenIddict server or validation configuration (grant types, 
 - **Refresh reuse is strict.** There is no reuse leeway. Even two requests that passed token validation before redemption cannot both receive successors: MongoDB's atomic token update picks at most one winner. A concurrent loser revokes the shared authorization and all existing tokens; a successor created later under that authorization also fails validation. A sequential reuse is caught at token validation, before OpenIddict's own check: the authorization is revoked first and then all its tokens, so a successor that a request which redeemed the token moments earlier stores afterwards also fails validation. The revocation fails closed; if it cannot be completed, the request fails instead of issuing tokens. A client that retries a refresh after a lost response loses the grant and must sign in again. The CLI must serialize refreshes (Cratis/cli#205).
 - **Token pruning keeps redeemed refresh tokens for the full refresh lifetime,** so a replayed stolen token is still detected as reuse.
 - **Issuer and keys are explicit in production.** The issuer is never derived from the request host, and ephemeral keys are refused. The public origin must agree with the configured issuer and the discovery endpoint URLs; do not configure a path prefix. Behind a TLS-terminating ingress, configure forwarded headers only from known proxies and verify discovery returns public HTTPS URLs (for example `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` only when the ingress is the only route in). Otherwise OpenIddict may refuse non-HTTPS requests or discovery may publish internal URLs.
-- **Upstream re-authentication is limited.** `prompt=login` repeats the GitHub OAuth round trip, but GitHub may complete it without asking again. Real step-up needs a stronger authenticator (see the roadmap).
+- **Upstream re-authentication is limited.** `prompt=login` sends the person back through AuthProxy, which asks the provider again, but a provider may complete it without asking. Real step-up needs a stronger authenticator (see the roadmap).
 - **GitHub tokens are not kept.** The GitHub access token is used once to read the user and then discarded. OpenIddict logging stays at Warning even in development: its Information messages can include raw OAuth requests with codes or tokens.
 - **Browser cookies are protected.** The Identity session cookie is HttpOnly and SameSite=Lax; the antiforgery cookie is HttpOnly and SameSite=Strict. Both are marked Secure outside development. Behind a TLS-terminating ingress this requires forwarded headers (`X-Forwarded-Proto`) to be configured as described above: the service must see the original HTTPS scheme, and antiforgery refuses requests it sees as plain HTTP. Sign out of the site with `/logout`; CLI grants must be revoked separately.
 - **Personal data.** Accounts store the GitHub id, login and display name.

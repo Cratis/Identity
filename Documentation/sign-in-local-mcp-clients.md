@@ -4,7 +4,7 @@ Sign in once with Identity running on your machine, then let a local MCP client 
 
 ## Before you start
 
-- Identity runs with the local development profile. See [Local development profile](local-development.md) for the GitHub OAuth app, the launch profile and the key store.
+- Identity runs with the local development profile. See [Local development profile](local-development.md) for the local sign-in, the launch profile and the key store.
 - Direct and Studio run locally with their MCP endpoints at the resource indicators in the profile: `http://localhost:5200/mcp` for Direct and `http://localhost:5300/mcp` for Studio. The ports are placeholders; change the profile's indicators if yours differ.
 
 ## How the audiences fit together
@@ -35,7 +35,7 @@ Leave the REST audience of each product unchanged. Do not set `direct-api` on th
 1. Start Identity with the local development launch profile.
 2. Start Direct and Studio.
 3. Add each MCP endpoint to your client, using the client id registered for your client in [Clients](local-development.md#clients): `local-claude`, `local-pi` or `local-vscode`.
-4. When the client opens the browser, sign in with GitHub and approve the consent screen for the product's scopes.
+4. When the client opens the browser, you are signed in as the configured local person; approve the consent screen for the product's scopes.
 
 The client asks for the product's resource indicator, receives an access token for that product only, and sends it to the MCP endpoint. To use the second product, the client repeats the flow for it and you approve consent for that product's scopes.
 

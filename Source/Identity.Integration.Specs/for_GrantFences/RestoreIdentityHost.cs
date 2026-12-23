@@ -7,8 +7,6 @@ using Cratis.Chronicle.Reactors;
 using Cratis.Chronicle.Registrations;
 using Cratis.Identity.Accounts;
 using Cratis.Identity.Revocation;
-using Cratis.Identity.Upstream;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -73,10 +71,6 @@ internal sealed class RestoreIdentityHost(RestoreConsumers stores, FenceLogOptio
 
         builder.UseEnvironment("Development")
             .ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(settings))
-            .ConfigureTestServices(services =>
-            {
-                services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, FakeUpstream>(FakeUpstream.Scheme, _ => { });
-                services.Configure<UpstreamLoginOptions>(options => options.Scheme = FakeUpstream.Scheme);
-            });
+            .ConfigureTestServices(FakeUpstream.ReplaceAuthProxy);
     }
 }
