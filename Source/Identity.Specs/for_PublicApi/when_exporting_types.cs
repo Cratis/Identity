@@ -38,6 +38,7 @@ public class when_exporting_types : Specification
             typeof(MongoDBOptions),
             typeof(OidcClientOptions),
             typeof(OidcOptions),
+            typeof(ProxyLoginOptions),
             typeof(PageOptions),
             typeof(ResourceServerOptions),
             typeof(ScopeOptions),

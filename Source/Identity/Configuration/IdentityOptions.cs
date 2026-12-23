@@ -44,6 +44,11 @@ public class IdentityOptions
     public GitHubOptions GitHub { get; set; } = new();
 
     /// <summary>
+    /// Gets or sets the login taken from a trusted AuthProxy, which replaces the GitHub upstream login when enabled.
+    /// </summary>
+    public ProxyLoginOptions ProxyLogin { get; set; } = new();
+
+    /// <summary>
     /// Gets or sets the secret store the realm signing and encryption keys and the Data Protection key ring are read from.
     /// </summary>
     public SecretStoreOptions SecretStore { get; set; } = new();
