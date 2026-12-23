@@ -25,7 +25,7 @@ public class when_the_authenticating_link_is_missing_or_unsupported : given.an_a
     }
 
     [Fact]
-    void should_not_accept_an_unsupported_issuer()
+    void should_not_accept_a_link_recorded_under_another_issuers_connection()
     {
         var link = _account.LinkedUpstreamKeys.Single() with { IdpIssuer = new("https://issuer.example") };
         _account = _account with { LinkedUpstreamKeys = [link] };

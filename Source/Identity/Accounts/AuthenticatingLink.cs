@@ -46,11 +46,11 @@ internal static class AuthenticatingLink
     public static bool IsCurrent(Account account, Guid? link) =>
         link is { } value && account.LinkedUpstreamKeys.Any(key => key.LinkId.Value == value);
 
-    /// <summary>Finds the unique current GitHub link selected by the credential's protected stamp.</summary>
+    /// <summary>Finds the unique current link selected by the credential's protected stamp, for any provider.</summary>
     /// <param name="identity">The stamped credential identity.</param>
     /// <param name="account">The current active account.</param>
-    /// <returns>The supported GitHub link, or null for a missing, ambiguous or unsupported link.</returns>
-    internal static LinkedUpstreamKey? SupportedGitHubLink(ClaimsIdentity identity, Account account)
+    /// <returns>The link, or null for a missing or ambiguous link, or one not recorded under the connection of its issuer.</returns>
+    internal static LinkedUpstreamKey? SelectedLink(ClaimsIdentity identity, Account account)
     {
         if (Of(new ClaimsPrincipal(identity)) is not { } linkId)
         {
@@ -59,7 +59,6 @@ internal static class AuthenticatingLink
 
         var links = account.LinkedUpstreamKeys.Where(_ => _.LinkId.Value == linkId).Take(2).ToArray();
         return links is [var link] &&
-            link.ConnectionId == GitHubConnection.FixedConnectionId &&
-            link.IdpIssuer.Value == GitHubConnection.Issuer ? link : null;
+            link.ConnectionId == ProxyIdentity.ConnectionFor(link.IdpIssuer) ? link : null;
     }
 }
