@@ -159,19 +159,20 @@ internal static class AccessTokenIdentity
 
     static void Apply(ClaimsIdentity identity, Account account, string clientId, bool receivesUpstreamIdentity)
     {
-        // Only registered upstream-identity consumers get the upstream subject, GitHub claims and preferred_username; everything else fails closed.
+        // Only registered upstream-identity consumers get the upstream subject, the GitHub claims of a GitHub person and preferred_username; everything else fails closed.
         // Deviation from identity-contract-v1.md:148 (name MUST NOT appear in access tokens): resource proxies use it as the identity name;
         // tracked for the v1.1 amendment.
-        var authenticatingLink = AuthenticatingLink.SupportedGitHubLink(identity, account);
-        var gitHub = receivesUpstreamIdentity ? authenticatingLink : null;
+        var authenticatingLink = AuthenticatingLink.SelectedLink(identity, account);
+        var upstream = receivesUpstreamIdentity ? authenticatingLink : null;
+        var isGitHub = upstream is not null && string.Equals(upstream.IdpIssuer.Value, GitHubConnection.Issuer, StringComparison.Ordinal);
         identity
             .SetClaim(Claims.Subject, account.Id.Value)
             .SetClaim(Claims.Name, account.Name.Value)
-            .SetClaim(Claims.PreferredUsername, gitHub?.Login.Value)
+            .SetClaim(Claims.PreferredUsername, upstream?.Login.Value)
             .SetClaim(IdentityClaims.Idp, authenticatingLink?.IdpIssuer.Value)
-            .SetClaim(IdentityClaims.IdpSub, gitHub?.IdpSub.Value)
-            .SetClaim(IdentityClaims.GitHubId, gitHub?.IdpSub.Value)
-            .SetClaim(IdentityClaims.GitHubLogin, gitHub?.Login.Value)
+            .SetClaim(IdentityClaims.IdpSub, upstream?.IdpSub.Value)
+            .SetClaim(IdentityClaims.GitHubId, isGitHub ? upstream!.IdpSub.Value : null)
+            .SetClaim(IdentityClaims.GitHubLogin, isGitHub ? upstream!.Login.Value : null)
             .SetClaim(Claims.AuthenticationContextReference, BasicAssurance)
             .SetClaim(Claims.AuthorizedParty, clientId)
             .SetClaim(CredentialId.ClaimType, CredentialId.For(identity.GetAuthorizationId()));
