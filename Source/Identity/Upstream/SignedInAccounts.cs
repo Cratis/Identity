@@ -3,7 +3,6 @@
 
 using Cratis.Identity.Accounts;
 using Cratis.Identity.Authorization;
-using Cratis.Identity.Configuration;
 using Cratis.Identity.Contracts.Accounts;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
@@ -17,9 +16,9 @@ namespace Cratis.Identity.Upstream;
 /// </summary>
 /// <param name="accounts">The active-account reader.</param>
 /// <param name="upstream">The <see cref="UpstreamLoginOptions"/>.</param>
+/// <param name="forwarded">Tells whether a session belongs to the person AuthProxy forwarded.</param>
 /// <param name="time">The clock used to evaluate the requested maximum authentication age, or the system clock when omitted.</param>
-/// <param name="identity">The optional <see cref="IdentityOptions"/>, which say whether the login is taken from AuthProxy.</param>
-internal class SignedInAccounts(IAccountReader accounts, IOptions<UpstreamLoginOptions> upstream, TimeProvider? time = null, IOptions<IdentityOptions>? identity = null)
+internal class SignedInAccounts(IAccountReader accounts, IOptions<UpstreamLoginOptions> upstream, IForwardedPerson forwarded, TimeProvider? time = null)
 {
     /// <summary>
     /// Finds the account signed in to the Identity site for an authorization request.
@@ -48,7 +47,7 @@ internal class SignedInAccounts(IAccountReader accounts, IOptions<UpstreamLoginO
         }
 
         var account = await accounts.FindActive(subject!, context.RequestAborted);
-        if (account is not null && !await IsTheForwardedPerson(context, account))
+        if (account is not null && !await forwarded.IsTheForwardedPerson(context, account))
         {
             return null;
         }
@@ -67,37 +66,6 @@ internal class SignedInAccounts(IAccountReader accounts, IOptions<UpstreamLoginO
             .Select(_ => new KeyValuePair<string, string?>(_.Key, _.Value));
         var returnUrl = $"{context.Request.PathBase}{context.Request.Path}{QueryString.Create(parameters)}";
         return Results.Challenge(new AuthenticationProperties { RedirectUri = returnUrl }, [upstream.Value.Scheme]);
-    }
-
-    /// <summary>
-    /// With the login taken from AuthProxy, a session belongs to the person AuthProxy forwarded. When the forwarded identity is
-    /// another person's, or is not verified, the session is not reused and the challenge signs the forwarded person in.
-    /// </summary>
-    /// <param name="context">The <see cref="HttpContext"/>.</param>
-    /// <param name="account">The account the session belongs to.</param>
-    /// <returns>True when the session may be reused.</returns>
-    async Task<bool> IsTheForwardedPerson(HttpContext context, Account account)
-    {
-        var proxy = identity?.Value.ProxyLogin;
-        if (proxy is not { Enabled: true })
-        {
-            return true;
-        }
-
-        if (await ProxyLoginHandler.Forwarded(context) is not { } forwarded)
-        {
-            return false;
-        }
-
-        try
-        {
-            var (issuer, subject) = ProxyIdentity.Identify(forwarded, proxy);
-            return account.LinkedUpstreamKeys.Any(key => key.IdpIssuer == issuer && key.IdpSub == subject);
-        }
-        catch (AccountOperationRefused)
-        {
-            return false;
-        }
     }
 
     bool TryGetReusableSubject(OpenIddictRequest request, DateTimeOffset authTime, string? accountId, out AccountSubject? subject)

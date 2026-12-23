@@ -58,8 +58,11 @@ internal sealed class RestoreIdentityHost(RestoreConsumers stores, FenceLogOptio
         settings["Identity:FenceLog:RestoreId"] = fenceLog.RestoreId;
         settings["Identity:FenceLog:RestoreKind"] = fenceLog.RestoreKind.ToString();
         settings["Identity:FenceLog:RestrictionsReestablished"] = fenceLog.RestrictionsReestablished.ToString(CultureInfo.InvariantCulture);
-        settings["Identity:GitHub:ClientId"] = "unused-in-specs";
-        settings["Identity:GitHub:ClientSecret"] = "unused-in-specs";
+        settings["Cratis:Arc:TrustForwardedIdentityHeaders"] = "true";
+        settings["Cratis:Arc:ForwardedIdentity:Enabled"] = "true";
+        settings["Cratis:Arc:ForwardedIdentity:Audience"] = "identity";
+        settings["Cratis:Arc:ForwardedIdentity:Keys:0:KeyId"] = "spec";
+        settings["Cratis:Arc:ForwardedIdentity:Keys:0:SecretBase64"] = "c3BlYy1vbmx5LWZvcndhcmRlZC1pZGVudGl0eS1rZXktMDAwMDAwMA==";
         settings["Identity:TokenRateLimit:Enabled"] = "false";
         settings["ConnectionStrings:chronicle"] = stores.ChronicleConnectionString;
 

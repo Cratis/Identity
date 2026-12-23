@@ -16,17 +16,12 @@ internal sealed class ProxyLoginOptionsValidation(IOptions<ArcOptions> arc) : IV
     public ValidateOptionsResult Validate(string? name, IdentityOptions options)
     {
         var proxy = options.ProxyLogin;
-        if (!proxy.Enabled)
-        {
-            return ValidateOptionsResult.Success;
-        }
-
         List<string> failures = [];
 
         // A host that trusts forwarded headers it does not verify would sign in anyone who can reach it.
         if (!arc.Value.TrustForwardedIdentityHeaders || !arc.Value.ForwardedIdentity.Enabled)
         {
-            failures.Add("Identity:ProxyLogin:Enabled requires Cratis:Arc:TrustForwardedIdentityHeaders and Cratis:Arc:ForwardedIdentity:Enabled, so the forwarded identity is verified before it signs anyone in.");
+            failures.Add("The login is taken from AuthProxy, which requires Cratis:Arc:TrustForwardedIdentityHeaders and Cratis:Arc:ForwardedIdentity:Enabled, so the forwarded identity is verified before it signs anyone in.");
         }
 
         foreach (var (provider, issuer) in proxy.Providers)

@@ -4,6 +4,7 @@
 using Cratis.Chronicle;
 using Cratis.DependencyInjection;
 using Cratis.Identity.DPoP;
+using Cratis.Identity.given;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,11 +26,17 @@ public class when_resolving_server_handlers_with_convention_bindings : Specifica
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Identity:Issuer"] = "https://identity.example/",
+            ["Cratis:Arc:TrustForwardedIdentityHeaders"] = "true",
+            ["Cratis:Arc:ForwardedIdentity:Enabled"] = "true",
+            ["Cratis:Arc:ForwardedIdentity:Audience"] = "identity",
+            ["Cratis:Arc:ForwardedIdentity:Keys:0:KeyId"] = "spec",
+            ["Cratis:Arc:ForwardedIdentity:Keys:0:SecretBase64"] = "c3BlYy1vbmx5LWZvcndhcmRlZC1pZGVudGl0eS1rZXktMDAwMDAwMA==",
             ["Identity:DPoP:Enabled"] = enabled.ToString(),
             ["Identity:DPoP:PublicTokenEndpoint"] = "https://identity.example/connect/token"
         });
         builder.Services.AddBindingsByConvention().AddSelfBindings();
         builder.Services.AddSingleton(Substitute.For<IChronicleClient>());
+        builder.Services.TrustForwardedIdentity();
         builder.AddCratisIdentity();
         using var provider = builder.Services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         using var scope = provider.CreateScope();

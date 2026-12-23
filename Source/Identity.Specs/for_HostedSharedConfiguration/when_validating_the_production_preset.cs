@@ -16,7 +16,7 @@ public class when_validating_the_production_preset : Specification
     {
         var configuration = Configuration(new Dictionary<string, string?>
         {
-            ["Identity:GitHub:ClientSecret"] = "synthetic-sensitive-value",
+            ["Cratis:Arc:ForwardedIdentity:Keys:0:SecretBase64"] = "c3BlYy1vbmx5LWZvcndhcmRlZC1pZGVudGl0eS1rZXktMDAwMDAwMA==",
             ["Identity:MongoDB:ConnectionString"] = "mongodb://user:synthetic-sensitive-value@localhost"
         });
         var options = new IdentityOptions();
@@ -26,7 +26,6 @@ public class when_validating_the_production_preset : Specification
         var failures = string.Join('\n', result.Failures);
         failures.ShouldContain("Identity:Issuer");
         failures.ShouldContain("Identity:SecretStore:Path");
-        failures.ShouldContain("Identity:GitHub:ClientId");
         failures.ShouldContain("Identity:MongoDB:Database");
         failures.ShouldContain("Identity:FenceLog:InstanceId");
         failures.ShouldContain("Cratis:Chronicle:ConnectionString");

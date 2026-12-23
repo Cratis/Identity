@@ -2,9 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Text.Json;
-using Cratis.Identity.Authorization;
 using Cratis.Identity.Hosting;
-using Microsoft.AspNetCore.Authentication.OAuth;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -62,7 +60,6 @@ public class when_choosing_a_route_prefix : given.an_identity_host
     {
         var builder = CreateBuilder("/id");
         builder.AddCratisIdentity();
-        builder.Services.PostConfigure<OAuthOptions>(IdentitySchemes.GitHub, options => options.EventsType = null);
         await using var app = builder.Build();
         app.UseRouting();
         app.UseCratisIdentity();

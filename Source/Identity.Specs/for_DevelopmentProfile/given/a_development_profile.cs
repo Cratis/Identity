@@ -40,6 +40,11 @@ public class a_development_profile : Specification
         _settings = new()
         {
             ["Identity:Issuer"] = LocalIssuer,
+            ["Cratis:Arc:TrustForwardedIdentityHeaders"] = "true",
+            ["Cratis:Arc:ForwardedIdentity:Enabled"] = "true",
+            ["Cratis:Arc:ForwardedIdentity:Audience"] = "identity",
+            ["Cratis:Arc:ForwardedIdentity:Keys:0:KeyId"] = "spec",
+            ["Cratis:Arc:ForwardedIdentity:Keys:0:SecretBase64"] = "c3BlYy1vbmx5LWZvcndhcmRlZC1pZGVudGl0eS1rZXktMDAwMDAwMA==",
             ["Identity:Development:Enabled"] = "true",
             ["Identity:Development:Clients:0:ClientId"] = "local-claude",
             ["Identity:Development:Clients:0:DisplayName"] = "Claude (local)",

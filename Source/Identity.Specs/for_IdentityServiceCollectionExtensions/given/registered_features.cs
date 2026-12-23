@@ -4,6 +4,7 @@
 using Cratis.Arc.Commands;
 using Cratis.Chronicle;
 using Cratis.Chronicle.ReadModels;
+using Cratis.Identity.given;
 using Cratis.Identity.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -53,6 +54,11 @@ public class registered_features : Specification
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Identity:Issuer"] = "https://identity.example.test/",
+            ["Cratis:Arc:TrustForwardedIdentityHeaders"] = "true",
+            ["Cratis:Arc:ForwardedIdentity:Enabled"] = "true",
+            ["Cratis:Arc:ForwardedIdentity:Audience"] = "identity",
+            ["Cratis:Arc:ForwardedIdentity:Keys:0:KeyId"] = "spec",
+            ["Cratis:Arc:ForwardedIdentity:Keys:0:SecretBase64"] = "c3BlYy1vbmx5LWZvcndhcmRlZC1pZGVudGl0eS1rZXktMDAwMDAwMA==",
             ["Identity:Device:Enabled"] = deviceEnabled.ToString(),
             ["Identity:DPoP:Enabled"] = deviceEnabled.ToString(),
             ["Identity:DPoP:PublicTokenEndpoint"] = "https://identity.example.test/connect/token"
@@ -60,6 +66,7 @@ public class registered_features : Specification
         var environment = new HostingEnvironment { EnvironmentName = Environments.Development };
         services.AddSingleton<IHostEnvironment>(environment);
         services.AddSingleton<IConfiguration>(configuration);
+        services.TrustForwardedIdentity();
         services.AddCratisIdentity(configuration, environment);
         return services;
     }

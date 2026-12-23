@@ -20,11 +20,9 @@ internal static class UpstreamServiceCollectionExtensions
     internal static void AddSessionAndUpstreamLogin(this IServiceCollection services, IHostEnvironment environment)
     {
         services.AddScoped<SignedInAccounts>();
+        services.AddScoped<IForwardedPerson, ForwardedPerson>();
         services.AddSingleton<IBrowserSessionStore, MongoBrowserSessionStore>();
         services.AddScoped<BrowserSessionValidator>();
-        services.AddOptions<UpstreamLoginOptions>()
-            .Configure<IOptions<IdentityOptions>>((upstream, identity) =>
-                upstream.Scheme = identity.Value.ProxyLogin.Enabled ? ProxyLoginHandler.SchemeName : IdentitySchemes.GitHub);
         services.AddSingleton<IValidateOptions<IdentityOptions>, ProxyLoginOptionsValidation>();
         services.AddAntiforgery(options =>
         {
@@ -57,7 +55,6 @@ internal static class UpstreamServiceCollectionExtensions
                     return Task.CompletedTask;
                 };
             })
-            .AddGitHubUpstream()
             .AddScheme<AuthenticationSchemeOptions, ProxyLoginHandler>(ProxyLoginHandler.SchemeName, _ => { })
             .AddScheme<AuthenticationSchemeOptions, MicrosoftIDentityPlatformAuthHandler>(MicrosoftIDentityPlatformAuthHandler.SchemeName, _ => { });
 

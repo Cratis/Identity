@@ -9,26 +9,26 @@ using OpenIddict.Abstractions;
 
 namespace Cratis.Identity.Authorization.for_ConnectedApp.given;
 
-public class connected_grants : for_GitHubSignInEvents.given.a_github_callback
+public class connected_grants : Identity.given.a_github_session
 {
     protected const string Subject = "2e08ca46-2146-4ae2-a8d8-f288f6805158";
     protected IOpenIddictAuthorizationManager _authorizations;
     protected IOpenIddictApplicationManager _applications;
     private protected IFenceStore _fences;
     private protected ConnectedAppReader _reader;
-    protected new IHttpContextAccessor _context;
+    protected IHttpContextAccessor _browser;
     private protected ConnectedApp[] _result;
 
-    async Task Establish()
+    void Establish()
     {
-        await CreateTicket("""{"id":42,"login":"synthetic-login","name":"Synthetic User"}""", new(Subject));
+        SignIn(new(Subject));
         _authorizations = Substitute.For<IOpenIddictAuthorizationManager>();
         _applications = Substitute.For<IOpenIddictApplicationManager>();
         _fences = Substitute.For<IFenceStore>();
         _reader = new(_authorizations, _applications, _fences);
-        _context = new BrowserSessionRequest
+        _browser = new BrowserSessionRequest
         {
-            HttpContext = BrowserSessionRequest.Create(base._context.Principal)
+            HttpContext = BrowserSessionRequest.Create(_context.Principal)
         };
     }
 

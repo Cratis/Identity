@@ -4,6 +4,7 @@
 using Cratis.Chronicle;
 using Cratis.Identity.Accounts;
 using Cratis.Identity.Accounts.Lookup;
+using Cratis.Identity.given;
 using Cratis.Identity.Hosting;
 using Cratis.Identity.Upstream;
 using Microsoft.AspNetCore.Builder;
@@ -22,6 +23,7 @@ public class when_registering_native_accounts_in_development : Specification
     {
         _builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Development });
         _builder.Services.AddSingleton(Substitute.For<IChronicleClient>());
+        _builder.Services.TrustForwardedIdentity();
         _builder.AddCratisIdentity();
         _provider = _builder.Services.BuildServiceProvider();
         _key = _provider.GetRequiredService<IUpstreamLookupKeys>().Current;

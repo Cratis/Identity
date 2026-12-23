@@ -15,7 +15,7 @@ public class when_the_list_exceeds_its_limit : given.connected_grants
         _applications.GetClientIdAsync(application, Arg.Any<CancellationToken>()).Returns("calendar");
     }
 
-    async Task Because() => _result = (await ConnectedApp.ForCurrentAccount(_context, _reader)).ToArray();
+    async Task Because() => _result = (await ConnectedApp.ForCurrentAccount(_browser, _reader)).ToArray();
 
     [Fact] void should_cap_the_display_list() => _result.Length.ShouldEqual(1000);
     [Fact] void should_break_timestamp_ties_by_authorization_id() => _result[0].AuthorizationId.ShouldEqual("0000");

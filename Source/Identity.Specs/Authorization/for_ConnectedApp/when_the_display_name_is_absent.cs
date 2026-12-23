@@ -15,7 +15,7 @@ public class when_the_display_name_is_absent : given.connected_grants
         _applications.GetClientIdAsync(application, Arg.Any<CancellationToken>()).Returns("calendar");
     }
 
-    async Task Because() => _result = (await ConnectedApp.ForCurrentAccount(_context, _reader)).ToArray();
+    async Task Because() => _result = (await ConnectedApp.ForCurrentAccount(_browser, _reader)).ToArray();
 
     [Fact] void should_fall_back_to_the_client_identifier() => _result.Single().DisplayName.ShouldEqual("calendar");
 }

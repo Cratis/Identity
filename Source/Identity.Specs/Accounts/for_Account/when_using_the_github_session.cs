@@ -4,12 +4,11 @@
 using Cratis.Chronicle.ReadModels;
 using Cratis.Identity.Accounts.given;
 using Cratis.Identity.Accounts.Linking;
-using Cratis.Identity.for_GitHubSignInEvents.given;
 using Microsoft.AspNetCore.Http;
 
 namespace Cratis.Identity.Accounts.for_Account;
 
-public class when_using_the_github_session : a_github_callback
+public class when_using_the_github_session : Identity.given.a_github_session
 {
     IHttpContextAccessor _http;
     IReadModels _readModels;
@@ -18,9 +17,9 @@ public class when_using_the_github_session : a_github_callback
     AccountSession _session;
     Exception _staleError;
 
-    async Task Establish()
+    void Establish()
     {
-        await CreateTicket("""{"id":42,"login":"synthetic-login","name":"Synthetic User"}""");
+        SignIn();
         _http = new BrowserSessionRequest { HttpContext = BrowserSessionRequest.Create(_context.Principal) };
         _readModels = Substitute.For<IReadModels>();
         _readModels.GetInstanceById<Account>(_account.Id.Value).Returns(_account);

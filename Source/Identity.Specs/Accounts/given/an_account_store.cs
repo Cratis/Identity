@@ -27,7 +27,6 @@ public class an_account_store : Specification
     private protected UpstreamKeyDigester _digester;
     private protected ReadModelScenario<Account> _profiles;
     private protected LinkingDriver _linking;
-    private protected GitHubConnection _github;
     private protected UpstreamLookups _lookups;
     private protected ReadModelScenario<AccountLinkState> _states;
     private protected ReadModelScenario<UpstreamKeyLookup> _reservations;
@@ -42,7 +41,6 @@ public class an_account_store : Specification
         var keys = Substitute.For<IUpstreamLookupKeys>();
         keys.Current.Returns(new UpstreamLookupKey(1, Enumerable.Range(0, 32).Select(number => (byte)number).ToArray()));
         _digester = new(keys);
-        _github = new(Guid.Parse("d906e811-7a0b-4efc-bb47-dbd272c6b28b"), _clock);
         WireReaders();
     }
 
@@ -58,10 +56,15 @@ public class an_account_store : Specification
     {
         var operation = FactId.New();
         _subjects.Add(new(operation.Value.ToString("D")));
-        return _github.From(new(id, "display", "Person"), operation);
+        return new(new(Guid.Parse("d906e811-7a0b-4efc-bb47-dbd272c6b28b")), "https://github.com", id.ToString(System.Globalization.CultureInfo.InvariantCulture), _clock.Now, operation);
     }
 
-    private protected VerifiedAuthentication GitHubForLink(long id, ClaimsPrincipal session) => _github.ForLink(new(id, "display", "Person"), session, FactId.New());
+    private protected VerifiedAuthentication GitHubForLink(long id, ClaimsPrincipal session)
+    {
+        var operation = FactId.New();
+        var verified = GitHub(id);
+        return new(verified.ConnectionId, verified.IdpIssuer, verified.Subject, verified.AuthTime, operation) { SessionId = AccountSession.Require(session, _clock).SessionId };
+    }
 
     /// <summary>
     /// Vectors assume a verified adapter response. This test-only construction bypasses transport verification,

@@ -20,7 +20,7 @@ public class a_forwarded_identity : Specification
 
     void Establish()
     {
-        _options = new() { Enabled = true };
+        _options = new();
         _time = new(_now);
     }
 

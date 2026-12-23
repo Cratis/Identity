@@ -29,7 +29,6 @@ public class when_exporting_types : Specification
             typeof(DPoPOptions),
             typeof(EndSessionOptions),
             typeof(ExternalIssuerOptions),
-            typeof(GitHubOptions),
             typeof(IdentityEndpointOptions),
             typeof(IdentityOptions),
             typeof(IdentityOptionsClients),

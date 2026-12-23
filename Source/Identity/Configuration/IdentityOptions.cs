@@ -39,12 +39,7 @@ public class IdentityOptions
     public MongoDBOptions MongoDB { get; set; } = new();
 
     /// <summary>
-    /// Gets or sets the GitHub upstream login configuration.
-    /// </summary>
-    public GitHubOptions GitHub { get; set; } = new();
-
-    /// <summary>
-    /// Gets or sets the login taken from a trusted AuthProxy, which replaces the GitHub upstream login when enabled.
+    /// Gets or sets the login taken from the trusted AuthProxy in front of Identity, which is the only way a person signs in.
     /// </summary>
     public ProxyLoginOptions ProxyLogin { get; set; } = new();
 

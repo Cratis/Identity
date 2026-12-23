@@ -30,8 +30,11 @@ public class when_loading_the_hosted_direct_resources : Specification
             {
                 ["Identity:Issuer"] = "https://identity.example/",
                 ["Identity:SecretStore:Path"] = "/run/identity/keys",
-                ["Identity:GitHub:ClientId"] = "synthetic-client",
-                ["Identity:GitHub:ClientSecret"] = "synthetic-upstream-secret",
+                ["Cratis:Arc:TrustForwardedIdentityHeaders"] = "true",
+                ["Cratis:Arc:ForwardedIdentity:Enabled"] = "true",
+                ["Cratis:Arc:ForwardedIdentity:Audience"] = "identity",
+                ["Cratis:Arc:ForwardedIdentity:Keys:0:KeyId"] = "spec",
+                ["Cratis:Arc:ForwardedIdentity:Keys:0:SecretBase64"] = "c3BlYy1vbmx5LWZvcndhcmRlZC1pZGVudGl0eS1rZXktMDAwMDAwMA==",
                 ["Identity:MongoDB:ConnectionString"] = "mongodb://operational.example",
                 ["Identity:MongoDB:Database"] = "identity-products",
                 ["Identity:Accounts:LookupKey"] = Convert.ToBase64String(new byte[32]),
@@ -113,8 +116,6 @@ public class when_loading_the_hosted_direct_resources : Specification
     [InlineData("Identity:FenceLog:InstanceId", "", "Identity:FenceLog:InstanceId")]
     [InlineData("Identity:FenceLog:MinimumSequence", "", "Identity:FenceLog:MinimumSequence")]
     [InlineData("Identity:FenceLog:MinimumSequence", "-1", "Identity:FenceLog:MinimumSequence")]
-    [InlineData("Identity:GitHub:ClientId", "", "Identity:GitHub:ClientId")]
-    [InlineData("Identity:GitHub:ClientSecret", "", "Identity:GitHub:ClientSecret")]
     [InlineData("Identity:SecurityOwners:0", "", "Identity:SecurityOwners")]
     [InlineData("Identity:Tokens:AccessTokenLifetime", "00:05:01", "Identity:Tokens:AccessTokenLifetime")]
     [InlineData("Cratis:Chronicle:ConnectionString", "", "Cratis:Chronicle:ConnectionString")]

@@ -16,7 +16,7 @@ public class when_the_fence_store_is_unavailable : given.connected_grants
         _fences.Read("grant", Arg.Any<CancellationToken>()).Returns(Task.FromException<GrantState?>(new InvalidOperationException("unavailable")));
     }
 
-    async Task Because() => _error = await Catch.Exception(() => ConnectedApp.ForCurrentAccount(_context, _reader));
+    async Task Because() => _error = await Catch.Exception(() => ConnectedApp.ForCurrentAccount(_browser, _reader));
 
     [Fact] void should_not_claim_an_active_list() => _error.ShouldBeOfExactType<InvalidOperationException>();
 }

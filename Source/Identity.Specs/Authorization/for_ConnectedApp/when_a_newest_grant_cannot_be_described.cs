@@ -17,7 +17,7 @@ public class when_a_newest_grant_cannot_be_described : given.connected_grants
         _applications.GetClientIdAsync(application, Arg.Any<CancellationToken>()).Returns("calendar");
     }
 
-    async Task Because() => _result = (await ConnectedApp.ForCurrentAccount(_context, _reader)).ToArray();
+    async Task Because() => _result = (await ConnectedApp.ForCurrentAccount(_browser, _reader)).ToArray();
 
     [Fact] void should_fill_the_list_from_older_candidates() => _result.Length.ShouldEqual(1000);
     [Fact] void should_skip_the_undescribable_grant() => _result[0].AuthorizationId.ShouldEqual("0999");

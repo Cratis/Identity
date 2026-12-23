@@ -29,11 +29,6 @@ public class ProxyLoginOptions
     };
 
     /// <summary>
-    /// Gets or sets a value indicating whether the login is taken from a trusted AuthProxy.
-    /// </summary>
-    public bool Enabled { get; set; }
-
-    /// <summary>
     /// Gets or sets the issuer per provider name, added to <see cref="DefaultProviders"/>. A configured name replaces the default for that name.
     /// </summary>
     public IDictionary<string, string> Providers { get; set; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

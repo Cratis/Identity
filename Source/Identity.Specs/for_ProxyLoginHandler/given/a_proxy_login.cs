@@ -34,7 +34,7 @@ public class a_proxy_login : Specification
         var scheme = new AuthenticationScheme(ProxyLoginHandler.SchemeName, ProxyLoginHandler.SchemeName, typeof(ProxyLoginHandler));
         var options = Substitute.For<IOptionsMonitor<AuthenticationSchemeOptions>>();
         options.Get(Arg.Any<string>()).Returns(new AuthenticationSchemeOptions());
-        var identity = Options.Create(new IdentityOptions { ProxyLogin = new() { Enabled = true } });
+        var identity = Options.Create(new IdentityOptions());
         _handler = new ProxyLoginHandler(options, NullLoggerFactory.Instance, UrlEncoder.Default, _accounts, identity, TimeProvider.System);
         _handler.InitializeAsync(scheme, _context).GetAwaiter().GetResult();
     }

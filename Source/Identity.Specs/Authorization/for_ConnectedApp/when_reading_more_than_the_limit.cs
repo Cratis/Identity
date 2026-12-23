@@ -18,7 +18,7 @@ public class when_reading_more_than_the_limit : given.connected_grants
         _applications.GetClientIdAsync(application, Arg.Any<CancellationToken>()).Returns("calendar");
     }
 
-    async Task Because() => _result = (await ConnectedApp.ForCurrentAccount(_context, _reader)).ToArray();
+    async Task Because() => _result = (await ConnectedApp.ForCurrentAccount(_browser, _reader)).ToArray();
 
     [Fact] void should_return_exactly_the_limit() => _result.Length.ShouldEqual(1000);
     [Fact] void should_return_the_newest_grant_first() => _result[0].AuthorizationId.ShouldEqual("1004");
