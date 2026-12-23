@@ -29,6 +29,15 @@ public class ProxyLoginOptions
     };
 
     /// <summary>
+    /// Gets or sets a value indicating whether the forwarded identity is accepted without a signature, because the host is reachable only from AuthProxy.
+    /// </summary>
+    /// <remarks>
+    /// Off by default: the identity is then verified, which needs <c language="text">Cratis:Arc:ForwardedIdentity:Enabled</c>. Turn it on only when the network lets nothing
+    /// but AuthProxy reach the host, as a deployment whose AuthProxy cannot sign the hop to Identity has to; anything that can reach the host could sign in as anybody.
+    /// </remarks>
+    public bool AcceptUnsignedForwardedIdentity { get; set; }
+
+    /// <summary>
     /// Gets or sets the issuer per provider name, added to <see cref="DefaultProviders"/>. A configured name replaces the default for that name.
     /// </summary>
     public IDictionary<string, string> Providers { get; set; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

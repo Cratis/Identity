@@ -18,10 +18,14 @@ internal sealed class ProxyLoginOptionsValidation(IOptions<ArcOptions> arc) : IV
         var proxy = options.ProxyLogin;
         List<string> failures = [];
 
-        // A host that trusts forwarded headers it does not verify would sign in anyone who can reach it.
-        if (!arc.Value.TrustForwardedIdentityHeaders || !arc.Value.ForwardedIdentity.Enabled)
+        // A host that trusts forwarded headers it does not verify would sign in anyone who can reach it, unless the network lets only AuthProxy reach it.
+        if (!arc.Value.TrustForwardedIdentityHeaders)
         {
-            failures.Add("The login is taken from AuthProxy, which requires Cratis:Arc:TrustForwardedIdentityHeaders and Cratis:Arc:ForwardedIdentity:Enabled, so the forwarded identity is verified before it signs anyone in.");
+            failures.Add("The login is taken from AuthProxy, which requires Cratis:Arc:TrustForwardedIdentityHeaders.");
+        }
+        else if (!arc.Value.ForwardedIdentity.Enabled && !proxy.AcceptUnsignedForwardedIdentity)
+        {
+            failures.Add("The forwarded identity must be verified before it signs anyone in: set Cratis:Arc:ForwardedIdentity:Enabled, or Identity:ProxyLogin:AcceptUnsignedForwardedIdentity when only AuthProxy can reach this host.");
         }
 
         foreach (var (provider, issuer) in proxy.Providers)
