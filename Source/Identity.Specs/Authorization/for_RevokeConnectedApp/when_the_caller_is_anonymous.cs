@@ -8,7 +8,7 @@ namespace Cratis.Identity.Authorization.for_RevokeConnectedApp;
 
 public class when_the_caller_is_anonymous : given.a_connected_app
 {
-    void Establish() => _context.HttpContext.User = new();
+    void Establish() => _browser.HttpContext.User = new();
     Task Because() => Revoke();
 
     [Fact] void should_require_authentication() => _error.ShouldBeOfExactType<AccountOperationRefused>();

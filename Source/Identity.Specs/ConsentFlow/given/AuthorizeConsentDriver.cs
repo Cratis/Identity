@@ -61,7 +61,7 @@ public class AuthorizeConsentDriver : for_AccessTokenIdentity.given.an_account_a
         applications.FindByClientIdAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(ValueTask.FromResult<object?>(client));
         applications.GetDisplayNameAsync(client, Arg.Any<CancellationToken>()).Returns(ValueTask.FromResult<string?>("Client"));
 
-        Endpoint = new(new SignedInAccounts(accounts, Options.Create(new UpstreamLoginOptions())), policy, tenants, new ConsentPages(antiforgery), applications, NullLogger<AuthorizationEndpoint>.Instance);
+        Endpoint = new(new SignedInAccounts(accounts, Options.Create(new UpstreamLoginOptions()), Identity.given.AnyForwardedPerson.Create()), policy, tenants, new ConsentPages(antiforgery), applications, NullLogger<AuthorizationEndpoint>.Instance);
 
         var request = new OpenIddictRequest { ClientId = ClientId, RedirectUri = "https://client.example/callback", Scope = RequestedScopes, Prompt = prompt };
         await using var services = new ServiceCollection().AddSingleton(authentication).BuildServiceProvider();

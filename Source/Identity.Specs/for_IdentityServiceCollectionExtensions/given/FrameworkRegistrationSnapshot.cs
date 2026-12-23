@@ -37,6 +37,11 @@ internal static class FrameworkRegistrationSnapshot
     internal static bool IsRuntimeOwned(string entry) =>
         _runtimeServices.Any(service => entry.StartsWith($"descriptor|{service}", StringComparison.Ordinal));
 
+    /// <summary>
+    /// Gets the registrations Identity makes. The trust in the forwarded identity the host gives Arc is the host's, not Identity's.
+    /// </summary>
+    /// <param name="snapshot">The snapshot.</param>
+    /// <returns>The registrations Identity made.</returns>
     internal static string[] IdentityRegistrations(IEnumerable<string> snapshot) =>
-        snapshot.Where(entry => !IsRuntimeOwned(entry)).Select(FrameworkTypeIdentity.Canonicalize).ToArray();
+        snapshot.Where(entry => !IsRuntimeOwned(entry) && !entry.Contains("Cratis.Arc.ArcOptions", StringComparison.Ordinal)).Select(FrameworkTypeIdentity.Canonicalize).ToArray();
 }

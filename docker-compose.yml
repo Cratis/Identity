@@ -1,6 +1,8 @@
 # Local development: Identity on http://localhost:5100 with MongoDB and Chronicle.
-# Requires a GitHub OAuth app whose callback URL is http://localhost:5100/signin-github, and a .env file with
-# GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and GITHUB_USER_ID (your numeric GitHub id: gh api user -q .id).
+# Identity has no sign-in of its own: the person comes from the signed identity Cratis AuthProxy forwards, so run AuthProxy in
+# front of it (see Documentation/design/identity-proxy-login-v1.md) and give both the same forwarded-identity key. A .env file
+# needs FORWARDED_IDENTITY_KEY (base64, at least 32 bytes) and MEMBER_ID (the numeric GitHub id of the person who may
+# choose the tenant: gh api user -q .id). To try Identity alone, use the local development profile in Documentation/local-development.md.
 # Development mode uses ephemeral signing keys (tokens die with the container) and allows plain HTTP.
 # Never deploy this file: it runs in Development, with an unauthenticated MongoDB and no persistent keys.
 services:
@@ -32,14 +34,17 @@ services:
       # Development only: this compose MongoDB is new and disposable, and localhost:27017 does not exist inside the container.
       Identity__Accounts__ConfirmNoLegacyMongoStore: "true"
       ConnectionStrings__chronicle: chronicle://chronicle:35000?skipTlsValidation=true
-      Identity__GitHub__ClientId: ${GITHUB_CLIENT_ID:?set GITHUB_CLIENT_ID in .env}
-      Identity__GitHub__ClientSecret: ${GITHUB_CLIENT_SECRET:?set GITHUB_CLIENT_SECRET in .env}
+      Cratis__Arc__TrustForwardedIdentityHeaders: "true"
+      Cratis__Arc__ForwardedIdentity__Enabled: "true"
+      Cratis__Arc__ForwardedIdentity__Audience: identity
+      Cratis__Arc__ForwardedIdentity__Keys__0__KeyId: local
+      Cratis__Arc__ForwardedIdentity__Keys__0__SecretBase64: ${FORWARDED_IDENTITY_KEY:?set FORWARDED_IDENTITY_KEY in .env}
       Identity__Resources__0__Tenants__0__Id: local
       Identity__Resources__0__Tenants__0__Name: Local development
-      Identity__Resources__0__Tenants__0__Members__0: ${GITHUB_USER_ID:?set GITHUB_USER_ID in .env}
+      Identity__Resources__0__Tenants__0__Members__0: ${MEMBER_ID:?set MEMBER_ID in .env}
       Identity__Resources__1__Tenants__0__Id: local
       Identity__Resources__1__Tenants__0__Name: Local development
-      Identity__Resources__1__Tenants__0__Members__0: ${GITHUB_USER_ID:?set GITHUB_USER_ID in .env}
+      Identity__Resources__1__Tenants__0__Members__0: ${MEMBER_ID:?set MEMBER_ID in .env}
 
 volumes:
   identity-mongo:

@@ -39,9 +39,9 @@ public class IdentityOptions
     public MongoDBOptions MongoDB { get; set; } = new();
 
     /// <summary>
-    /// Gets or sets the GitHub upstream login configuration.
+    /// Gets or sets the login taken from the trusted AuthProxy in front of Identity, which is the only way a person signs in.
     /// </summary>
-    public GitHubOptions GitHub { get; set; } = new();
+    public ProxyLoginOptions ProxyLogin { get; set; } = new();
 
     /// <summary>
     /// Gets or sets the secret store the realm signing and encryption keys and the Data Protection key ring are read from.

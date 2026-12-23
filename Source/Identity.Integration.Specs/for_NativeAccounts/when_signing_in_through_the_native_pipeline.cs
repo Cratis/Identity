@@ -29,7 +29,7 @@ public class when_signing_in_through_the_native_pipeline(IdentityHost host) : IA
         await using var scope = host.Services.CreateAsyncScope();
         var provider = scope.ServiceProvider;
         var operation = FactId.New();
-        var authentication = new GitHubConnection(GitHubConnection.FixedConnectionId, provider.GetRequiredService<TimeProvider>())
+        var authentication = new GitHubVerifier(provider.GetRequiredService<TimeProvider>())
             .From(new(given.UpstreamUserIds.Next(), "native-pipeline", "Native Pipeline"), operation);
         _account = await provider.GetRequiredService<EventSourcedAccountAdapter>().SignIn(authentication, new(null, "Native Pipeline", "native-pipeline"), TestContext.Current.CancellationToken);
         var client = provider.GetRequiredService<IChronicleClient>();

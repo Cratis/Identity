@@ -186,8 +186,11 @@ public sealed class CratisIdentityImageFixture : IAsyncDisposable
             ["Identity__FenceLog__MinimumSequence"] = "0",
             ["Identity__Accounts__LookupKey"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
             ["Identity__Accounts__ConfirmNoLegacyMongoStore"] = "true",
-            ["Identity__GitHub__ClientId"] = $"smoke-{RandomSecret()}",
-            ["Identity__GitHub__ClientSecret"] = RandomSecret(),
+            ["Cratis__Arc__TrustForwardedIdentityHeaders"] = "true",
+            ["Cratis__Arc__ForwardedIdentity__Enabled"] = "true",
+            ["Cratis__Arc__ForwardedIdentity__Audience"] = "identity",
+            ["Cratis__Arc__ForwardedIdentity__Keys__0__KeyId"] = "smoke",
+            ["Cratis__Arc__ForwardedIdentity__Keys__0__SecretBase64"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
             ["Cratis__Chronicle__ConnectionString"] = $"chronicle://{ChronicleAlias}:{ChroniclePort}?skipTlsValidation=true"
         };
 

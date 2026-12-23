@@ -17,6 +17,11 @@ public class when_a_production_host_enables_the_profile : Specification
         new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Identity:Issuer"] = "http://localhost:5100/",
+            ["Cratis:Arc:TrustForwardedIdentityHeaders"] = "true",
+            ["Cratis:Arc:ForwardedIdentity:Enabled"] = "true",
+            ["Cratis:Arc:ForwardedIdentity:Audience"] = "identity",
+            ["Cratis:Arc:ForwardedIdentity:Keys:0:KeyId"] = "spec",
+            ["Cratis:Arc:ForwardedIdentity:Keys:0:SecretBase64"] = "c3BlYy1vbmx5LWZvcndhcmRlZC1pZGVudGl0eS1rZXktMDAwMDAwMA==",
             ["Identity:Development:Enabled"] = "true"
         }).Build(),
         new HostingEnvironment { EnvironmentName = Environments.Production }));

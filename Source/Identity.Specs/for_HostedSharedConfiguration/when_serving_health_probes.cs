@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Chronicle;
+using Cratis.Identity.given;
 using Cratis.Identity.Revocation;
 using Cratis.Identity.Server;
 using Microsoft.AspNetCore.Authentication;
@@ -43,6 +44,7 @@ public class when_serving_health_probes : Specification
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Development });
         builder.Host.UseDefaultServiceProvider(options => options.ValidateOnBuild = false);
         builder.Services.AddSingleton(Substitute.For<IChronicleClient>());
+        builder.Services.TrustForwardedIdentity();
         builder.AddCratisIdentity();
 
         // Probe requests do not exercise authentication. Keep the production recovery registrations intact.

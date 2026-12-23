@@ -12,9 +12,4 @@ internal static class IdentitySchemes
     /// The cookie scheme for the Identity site session. It is only ever read by Identity itself.
     /// </summary>
     public const string Session = "Identity.Session";
-
-    /// <summary>
-    /// The GitHub OAuth scheme used as upstream login.
-    /// </summary>
-    public const string GitHub = "GitHub";
 }

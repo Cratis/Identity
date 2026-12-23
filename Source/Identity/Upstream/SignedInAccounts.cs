@@ -16,8 +16,9 @@ namespace Cratis.Identity.Upstream;
 /// </summary>
 /// <param name="accounts">The active-account reader.</param>
 /// <param name="upstream">The <see cref="UpstreamLoginOptions"/>.</param>
+/// <param name="forwarded">Tells whether a session belongs to the person AuthProxy forwarded.</param>
 /// <param name="time">The clock used to evaluate the requested maximum authentication age, or the system clock when omitted.</param>
-internal class SignedInAccounts(IAccountReader accounts, IOptions<UpstreamLoginOptions> upstream, TimeProvider? time = null)
+internal class SignedInAccounts(IAccountReader accounts, IOptions<UpstreamLoginOptions> upstream, IForwardedPerson forwarded, TimeProvider? time = null)
 {
     /// <summary>
     /// Finds the account signed in to the Identity site for an authorization request.
@@ -46,6 +47,11 @@ internal class SignedInAccounts(IAccountReader accounts, IOptions<UpstreamLoginO
         }
 
         var account = await accounts.FindActive(subject!, context.RequestAborted);
+        if (account is not null && !await forwarded.IsTheForwardedPerson(context, account))
+        {
+            return null;
+        }
+
         return account is null ? null : new SignedInAccount(account, authTime.Value, SessionPrincipal.SessionId(session.Principal), AuthenticatingLink.Of(session.Principal));
     }
 

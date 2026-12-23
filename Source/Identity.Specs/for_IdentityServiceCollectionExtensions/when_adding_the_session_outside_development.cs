@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Identity.Authorization;
+using Cratis.Identity.given;
 using Cratis.Identity.Upstream;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -28,6 +29,7 @@ public class when_adding_the_session_outside_development : Specification
 
     void Because()
     {
+        _services.TrustForwardedIdentity();
         _services.AddSessionAndUpstreamLogin(new HostingEnvironment { EnvironmentName = Environments.Production });
         var provider = _services.BuildServiceProvider();
         _session = provider.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(IdentitySchemes.Session);

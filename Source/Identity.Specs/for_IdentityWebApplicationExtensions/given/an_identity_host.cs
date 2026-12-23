@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Chronicle;
+using Cratis.Identity.given;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
@@ -20,10 +21,14 @@ public class an_identity_host : Specification
         {
             ["Identity:Endpoints:RoutePrefix"] = prefix,
             ["Identity:Issuer"] = "https://identity.example/",
-            ["Identity:GitHub:ClientId"] = "spec-client",
-            ["Identity:GitHub:ClientSecret"] = "spec-only-placeholder"
+            ["Cratis:Arc:TrustForwardedIdentityHeaders"] = "true",
+            ["Cratis:Arc:ForwardedIdentity:Enabled"] = "true",
+            ["Cratis:Arc:ForwardedIdentity:Audience"] = "identity",
+            ["Cratis:Arc:ForwardedIdentity:Keys:0:KeyId"] = "spec",
+            ["Cratis:Arc:ForwardedIdentity:Keys:0:SecretBase64"] = "c3BlYy1vbmx5LWZvcndhcmRlZC1pZGVudGl0eS1rZXktMDAwMDAwMA=="
         });
         builder.Services.AddSingleton(Substitute.For<IChronicleClient>());
+        builder.Services.TrustForwardedIdentity();
         return builder;
     }
 

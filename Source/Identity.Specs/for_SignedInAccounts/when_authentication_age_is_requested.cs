@@ -40,7 +40,7 @@ public class when_authentication_age_is_requested : Specification
         authentication.AuthenticateAsync(Arg.Any<HttpContext>(), Arg.Any<string>()).Returns(AuthenticateResult.Success(new(principal, "test")));
         await using var services = new ServiceCollection().AddSingleton(authentication).BuildServiceProvider();
         var context = new DefaultHttpContext { RequestServices = services };
-        var finder = new SignedInAccounts(accounts, Options.Create(new UpstreamLoginOptions()), time);
+        var finder = new SignedInAccounts(accounts, Options.Create(new UpstreamLoginOptions()), AnyForwardedPerson.Create(), time);
         _stale = await finder.Find(context, new() { MaxAge = 60 });
         _staleReads = accounts.ReceivedCalls().Count();
         _fresh = await finder.Find(context, new() { MaxAge = 600 });

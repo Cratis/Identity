@@ -40,6 +40,7 @@ public partial class when_a_signed_out_cookie_is_presented_again(IdentityHost ho
         completed.StatusCode.ShouldEqual(HttpStatusCode.OK);
 
         using var replay = host.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = false, BaseAddress = new(IdentityHost.Issuer) });
+        replay.DefaultRequestHeaders.Add(FakeUpstream.UserHeader, FakeUpstream.DefaultUser);
         var silentPath = $"{authorizePath}&prompt=none";
         (await AuthorizationError(replay, silentPath, cookie, token)).ShouldEqual("login_required");
         (await AuthorizationError(replay, silentPath, otherCookie, token)).ShouldNotEqual("login_required");

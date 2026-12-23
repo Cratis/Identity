@@ -27,7 +27,7 @@ public class when_an_account_is_tombstoned_after_the_sign_in_recheck(IdentityHos
         var provider = scope.ServiceProvider;
         var adapter = provider.GetRequiredService<EventSourcedAccountAdapter>();
         var timeProvider = provider.GetRequiredService<TimeProvider>();
-        var connection = new GitHubConnection(GitHubConnection.FixedConnectionId, timeProvider);
+        var connection = new GitHubVerifier(timeProvider);
         var user = new GitHubUser(UpstreamUserIds.Next(), "tombstoned-after-recheck", "Before Tombstone");
         var initial = await adapter.SignIn(connection.From(user, FactId.New()), new(null, user.Name, user.Login), TestContext.Current.CancellationToken);
         var store = provider.GetRequiredService<IEventStore>();

@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Chronicle;
+using Cratis.Identity.given;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +25,11 @@ public class an_oidc_server : Specification
         var settings = new Dictionary<string, string?>
         {
             ["Identity:Issuer"] = "https://identity.example/",
+            ["Cratis:Arc:TrustForwardedIdentityHeaders"] = "true",
+            ["Cratis:Arc:ForwardedIdentity:Enabled"] = "true",
+            ["Cratis:Arc:ForwardedIdentity:Audience"] = "identity",
+            ["Cratis:Arc:ForwardedIdentity:Keys:0:KeyId"] = "spec",
+            ["Cratis:Arc:ForwardedIdentity:Keys:0:SecretBase64"] = "c3BlYy1vbmx5LWZvcndhcmRlZC1pZGVudGl0eS1rZXktMDAwMDAwMA==",
             ["Identity:AllowEphemeralKeys"] = "true",
             ["Identity:Persistence:DisableTokenStorage"] = "true",
             ["Identity:Persistence:DisableAuthorizationStorage"] = "true",
@@ -33,6 +39,7 @@ public class an_oidc_server : Specification
         };
         builder.Configuration.AddInMemoryCollection(settings);
         builder.Services.AddSingleton(Substitute.For<IChronicleClient>());
+        builder.Services.TrustForwardedIdentity();
         builder.AddCratisIdentity();
         _provider = builder.Services.BuildServiceProvider();
         _server = _provider.GetRequiredService<IOptionsMonitor<OpenIddictServerOptions>>().CurrentValue;

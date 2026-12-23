@@ -20,7 +20,7 @@ public class when_listing_connected_apps : given.connected_grants
         _applications.GetDisplayNameAsync(application, Arg.Any<CancellationToken>()).Returns("Calendar");
     }
 
-    async Task Because() => _result = (await ConnectedApp.ForCurrentAccount(_context, _reader)).ToArray();
+    async Task Because() => _result = (await ConnectedApp.ForCurrentAccount(_browser, _reader)).ToArray();
 
     [Fact] void should_list_only_valid_unfenced_grants() => _result.Select(app => app.AuthorizationId).ShouldEqual(["newer", "older"]);
     [Fact] void should_read_only_the_session_subject() => _authorizations.Received(1).FindBySubjectAsync(Subject, Arg.Any<CancellationToken>());

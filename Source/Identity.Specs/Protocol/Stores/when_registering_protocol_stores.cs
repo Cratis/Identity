@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Chronicle;
+using Cratis.Identity.given;
 using Cratis.Identity.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,6 +30,7 @@ public class when_registering_protocol_stores : Specification
         services.AddSingleton(Substitute.For<IChronicleClient>());
         var environment = new HostingEnvironment { EnvironmentName = Environments.Development };
         services.AddSingleton<IHostEnvironment>(environment);
+        services.TrustForwardedIdentity();
         services.AddCratisIdentity(new ConfigurationBuilder().Build(), environment);
         _provider = services.BuildServiceProvider();
         _scope = _provider.CreateScope();

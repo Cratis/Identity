@@ -7,6 +7,7 @@ Design notes guide implementation; they do not replace the [specifications](../s
 | identity-design | 1 | Signed off | [Identity design: binding excerpts](identity-design.md) |
 | identity-access-control | 1 | Accepted | [Identity access control](identity-access-control-v1.md) (supersedes the role clause of D5 = A) |
 | identity-package-and-storage | 1 | Signed off | [Identity package, storage and host UI design](identity-package-and-storage-v1.md) |
+| identity-proxy-login | 1 | Draft | [Sign-in through AuthProxy](identity-proxy-login-v1.md) (supersedes the GitHub upstream login) |
 | identity-module-outline | 1 | Draft | [Identity module outline](identity-module-outline-v1.md) |
 | identity-platform-corrections | 1 | Draft | [Identity platform corrections](identity-platform-corrections-v1.md) |
 | identity-erasure-consumers | 1 | Draft | [Identity erasure: consumer obligations](identity-erasure-consumers-v1.md) |

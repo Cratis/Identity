@@ -3,6 +3,7 @@
 
 using Cratis.Chronicle;
 using Cratis.Identity.Authorization.TokenExchange;
+using Cratis.Identity.given;
 using Cratis.Identity.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,6 +24,11 @@ public class when_configuring_token_exchange : Specification
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Identity:Issuer"] = "https://identity.example/",
+            ["Cratis:Arc:TrustForwardedIdentityHeaders"] = "true",
+            ["Cratis:Arc:ForwardedIdentity:Enabled"] = "true",
+            ["Cratis:Arc:ForwardedIdentity:Audience"] = "identity",
+            ["Cratis:Arc:ForwardedIdentity:Keys:0:KeyId"] = "spec",
+            ["Cratis:Arc:ForwardedIdentity:Keys:0:SecretBase64"] = "c3BlYy1vbmx5LWZvcndhcmRlZC1pZGVudGl0eS1rZXktMDAwMDAwMA==",
             ["Identity:Resources:0:Audience"] = "direct-api",
             ["Identity:Resources:0:Indicators:0"] = "https://cratis.direct/mcp",
             ["Identity:Resources:0:Scopes:0:Name"] = "direct:mcp:read",
@@ -42,6 +48,7 @@ public class when_configuring_token_exchange : Specification
         services.AddSingleton(environment);
         services.AddSingleton<IConfiguration>(configuration);
         services.AddSingleton(Substitute.For<IChronicleClient>());
+        services.TrustForwardedIdentity();
         services.AddCratisIdentity(configuration, environment);
         _provider = services.BuildServiceProvider();
     }

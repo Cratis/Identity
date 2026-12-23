@@ -29,5 +29,5 @@ public class a_connected_app : for_ConnectedApp.given.connected_grants
         _revocation = new(_authorizations, new GrantRevocation(_tokens, _authorizations, _fences, new(_fences, _log)));
     }
 
-    protected async Task Revoke(string id = "grant") => _error = await Catch.Exception(() => new RevokeConnectedApp(id).Handle(_context, _revocation));
+    protected async Task Revoke(string id = "grant") => _error = await Catch.Exception(() => new RevokeConnectedApp(id).Handle(_browser, _revocation));
 }

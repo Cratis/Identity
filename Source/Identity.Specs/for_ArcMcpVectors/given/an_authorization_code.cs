@@ -49,7 +49,7 @@ public class an_authorization_code : an_authorization_server
         authorizations.FindByIdAsync("synthetic-authorization", Arg.Any<CancellationToken>()).Returns(authorization);
         authorizations.GetPropertiesAsync(authorization, Arg.Any<CancellationToken>()).Returns([]);
         var fences = Substitute.For<IFenceStore>();
-        services.AddSingleton(accounts).AddSingleton(tenants).AddSingleton(_authentication)
+        services.AddSingleton(accounts).AddSingleton(tenants).AddSingleton(_authentication).AddSingleton(Identity.given.AnyForwardedPerson.Create())
             .AddSingleton(antiforgery).AddSingleton(fences).AddSingleton(authorizations);
 
         // Native validation admits only authorization_code here; device/exchange branches are not used.

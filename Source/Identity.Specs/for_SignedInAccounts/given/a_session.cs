@@ -37,7 +37,7 @@ public class a_session : Specification
         _services = new ServiceCollection().AddSingleton(authentication).BuildServiceProvider();
         _http = new DefaultHttpContext { RequestServices = _services };
         _request = new();
-        _finder = new(_accounts, Options.Create(new UpstreamLoginOptions()), time);
+        _finder = new(_accounts, Options.Create(new UpstreamLoginOptions()), AnyForwardedPerson.Create(), time);
     }
 
     void Destroy() => _services.Dispose();

@@ -20,7 +20,6 @@ internal sealed class HostedSharedConfiguration(IConfiguration configuration, IH
 
     static readonly string[] _requiredSettings =
     [
-        "Identity:GitHub:ClientId", "Identity:GitHub:ClientSecret",
         "Identity:MongoDB:ConnectionString", "Identity:MongoDB:Database",
         "Identity:FenceLog:ConnectionString", "Identity:FenceLog:Database", "Identity:FenceLog:InstanceId",
         "Cratis:Chronicle:ConnectionString"
@@ -105,7 +104,7 @@ internal sealed class HostedSharedConfiguration(IConfiguration configuration, IH
             SecurityOwners = options.SecurityOwners,
             SecretStore = options.SecretStore,
             MongoDB = options.MongoDB,
-            GitHub = options.GitHub,
+            ProxyLogin = options.ProxyLogin,
             Accounts = options.Accounts,
             Tokens = options.Tokens,
             SessionLifetime = options.SessionLifetime,

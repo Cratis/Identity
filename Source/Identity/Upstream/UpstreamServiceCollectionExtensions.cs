@@ -1,10 +1,12 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.Arc.Identity;
 using Cratis.Identity.Accounts;
 using Cratis.Identity.Accounts.Operational;
 using Cratis.Identity.Authorization;
 using Cratis.Identity.Configuration;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 
 namespace Cratis.Identity.Upstream;
@@ -18,9 +20,10 @@ internal static class UpstreamServiceCollectionExtensions
     internal static void AddSessionAndUpstreamLogin(this IServiceCollection services, IHostEnvironment environment)
     {
         services.AddScoped<SignedInAccounts>();
+        services.AddScoped<IForwardedPerson, ForwardedPerson>();
         services.AddSingleton<IBrowserSessionStore, MongoBrowserSessionStore>();
         services.AddScoped<BrowserSessionValidator>();
-        services.AddOptions<UpstreamLoginOptions>();
+        services.AddSingleton<IValidateOptions<IdentityOptions>, ProxyLoginOptionsValidation>();
         services.AddAntiforgery(options =>
         {
             options.FormFieldName = ConsentForm.AntiforgeryField;
@@ -52,7 +55,8 @@ internal static class UpstreamServiceCollectionExtensions
                     return Task.CompletedTask;
                 };
             })
-            .AddGitHubUpstream();
+            .AddScheme<AuthenticationSchemeOptions, ProxyLoginHandler>(ProxyLoginHandler.SchemeName, _ => { })
+            .AddScheme<AuthenticationSchemeOptions, MicrosoftIDentityPlatformAuthHandler>(MicrosoftIDentityPlatformAuthHandler.SchemeName, _ => { });
 
         services.AddOptions<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions>(IdentitySchemes.Session)
             .Configure<IOptions<IdentityOptions>>((cookie, identity) => cookie.ExpireTimeSpan = identity.Value.SessionLifetime);

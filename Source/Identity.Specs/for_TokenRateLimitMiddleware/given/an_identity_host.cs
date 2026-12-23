@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Chronicle;
+using Cratis.Identity.given;
 using Cratis.Identity.Upstream;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
@@ -24,8 +25,11 @@ public class an_identity_host : Specification
         Builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Identity:Issuer"] = "https://localhost/",
-            ["Identity:GitHub:ClientId"] = "spec-client",
-            ["Identity:GitHub:ClientSecret"] = "spec-not-a-secret",
+            ["Cratis:Arc:TrustForwardedIdentityHeaders"] = "true",
+            ["Cratis:Arc:ForwardedIdentity:Enabled"] = "true",
+            ["Cratis:Arc:ForwardedIdentity:Audience"] = "identity",
+            ["Cratis:Arc:ForwardedIdentity:Keys:0:KeyId"] = "spec",
+            ["Cratis:Arc:ForwardedIdentity:Keys:0:SecretBase64"] = "c3BlYy1vbmx5LWZvcndhcmRlZC1pZGVudGl0eS1rZXktMDAwMDAwMA==",
             ["Identity:TokenRateLimit:PerSourceRequests"] = "2",
             ["Identity:TokenRateLimit:Window"] = "01:00:00"
         });
@@ -38,6 +42,7 @@ public class an_identity_host : Specification
             options.ValidateOnBuild = false;
         });
         Builder.Services.AddSingleton(Substitute.For<IChronicleClient>());
+        Builder.Services.TrustForwardedIdentity();
     }
 
     protected void RegisterIdentity()

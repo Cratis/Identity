@@ -26,8 +26,11 @@ public class a_hosted_studio_configuration : Specification
         {
             ["Identity:Issuer"] = "https://identity.example/",
             ["Identity:SecretStore:Path"] = "/run/identity/keys",
-            ["Identity:GitHub:ClientId"] = "synthetic-client",
-            ["Identity:GitHub:ClientSecret"] = "synthetic-upstream-secret",
+            ["Cratis:Arc:TrustForwardedIdentityHeaders"] = "true",
+            ["Cratis:Arc:ForwardedIdentity:Enabled"] = "true",
+            ["Cratis:Arc:ForwardedIdentity:Audience"] = "identity",
+            ["Cratis:Arc:ForwardedIdentity:Keys:0:KeyId"] = "spec",
+            ["Cratis:Arc:ForwardedIdentity:Keys:0:SecretBase64"] = "c3BlYy1vbmx5LWZvcndhcmRlZC1pZGVudGl0eS1rZXktMDAwMDAwMA==",
             ["Identity:MongoDB:ConnectionString"] = "mongodb://operational.example",
             ["Identity:MongoDB:Database"] = "identity-products",
             ["Identity:Accounts:LookupKey"] = Convert.ToBase64String(new byte[32]),

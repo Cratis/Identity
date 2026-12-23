@@ -26,7 +26,7 @@ public class when_both_sign_in_attempts_lose_optimistic_concurrency(IdentityHost
         await using var scope = host.Services.CreateAsyncScope();
         var provider = scope.ServiceProvider;
         var adapter = provider.GetRequiredService<EventSourcedAccountAdapter>();
-        var connection = new GitHubConnection(GitHubConnection.FixedConnectionId, provider.GetRequiredService<TimeProvider>());
+        var connection = new GitHubVerifier(provider.GetRequiredService<TimeProvider>());
         var user = new GitHubUser(UpstreamUserIds.Next(), "bounded-concurrency", "Before Conflicts");
         var initial = await adapter.SignIn(connection.From(user, FactId.New()), new(null, user.Name, user.Login), TestContext.Current.CancellationToken);
         var store = provider.GetRequiredService<IEventStore>();

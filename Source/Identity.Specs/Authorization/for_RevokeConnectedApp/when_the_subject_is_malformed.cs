@@ -9,7 +9,7 @@ namespace Cratis.Identity.Authorization.for_RevokeConnectedApp;
 
 public class when_the_subject_is_malformed : given.a_connected_app
 {
-    void Establish() => _context.HttpContext.User = new(new ClaimsIdentity([new(ClaimTypes.NameIdentifier, "not-an-account")], "session"));
+    void Establish() => _browser.HttpContext.User = new(new ClaimsIdentity([new(ClaimTypes.NameIdentifier, "not-an-account")], "session"));
     Task Because() => Revoke();
 
     [Fact] void should_refuse_the_request() => _error.ShouldBeOfExactType<AccountOperationRefused>();

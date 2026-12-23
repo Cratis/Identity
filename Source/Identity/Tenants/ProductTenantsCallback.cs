@@ -31,10 +31,19 @@ internal class ProductTenantsCallback(IHttpClientFactory clients, ILogger<Produc
     internal async Task<TenantLookup> SelectableTenants(Account account, ResourceServer resource, TenantsCallbackOptions options, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (account.LinkFor(GitHubConnection.Issuer) is not { } gitHub)
+
+        // A person with no upstream identity cannot be a member of anything, so the product is not asked.
+        if (!account.LinkedUpstreamKeys.Any())
         {
             return new TenantsListed([]);
         }
+
+        var identities = account.LinkedUpstreamKeys
+            .OrderBy(link => link.LinkedAt)
+            .Select(link => new TenantsCallbackIdentity(link.IdpIssuer.Value, link.IdpSub.Value))
+            .Distinct()
+            .ToArray();
+        var gitHub = account.LinkFor(GitHubConnection.Issuer);
 
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(options.Timeout);
@@ -43,7 +52,7 @@ internal class ProductTenantsCallback(IHttpClientFactory clients, ILogger<Produc
             using var client = clients.CreateClient(TenantsCallbackHttpClient.Name);
             using var request = new HttpRequestMessage(HttpMethod.Post, options.Url)
             {
-                Content = JsonContent.Create(new TenantsCallbackRequest(resource.Audience, account.Id.Value, gitHub.IdpSub.Value))
+                Content = JsonContent.Create(new TenantsCallbackRequest(resource.Audience, account.Id.Value, identities, gitHub?.IdpSub.Value))
             };
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
             if (!string.IsNullOrEmpty(options.Secret))

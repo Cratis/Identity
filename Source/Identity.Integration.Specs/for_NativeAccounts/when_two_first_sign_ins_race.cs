@@ -30,7 +30,7 @@ public class when_two_first_sign_ins_race(IdentityHost host) : IAsyncLifetime
         await using var scope = host.Services.CreateAsyncScope();
         var provider = scope.ServiceProvider;
         var adapter = provider.GetRequiredService<EventSourcedAccountAdapter>();
-        var connection = new GitHubConnection(GitHubConnection.FixedConnectionId, provider.GetRequiredService<TimeProvider>());
+        var connection = new GitHubVerifier(provider.GetRequiredService<TimeProvider>());
         var user = new GitHubUser(UpstreamUserIds.Next(), "first-sign-in-race", "Concurrent Sign In");
         var first = connection.From(user, FactId.New());
         var second = connection.From(user, FactId.New());

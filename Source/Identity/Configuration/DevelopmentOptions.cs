@@ -23,6 +23,11 @@ internal class DevelopmentOptions
     public bool Enabled { get; set; }
 
     /// <summary>
+    /// Gets or sets the person signed in locally, where there is no AuthProxy in front of Identity. Without a subject, nobody is signed in.
+    /// </summary>
+    public DevelopmentPersonOptions SignInAs { get; set; } = new();
+
+    /// <summary>
     /// Gets or sets the pre-registered public local clients.
     /// </summary>
     public IList<DevelopmentClientOptions> Clients { get; set; } = [];

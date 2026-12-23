@@ -11,8 +11,6 @@ using Cratis.Identity.Accounts;
 using Cratis.Identity.Protocol;
 using Cratis.Identity.Realm;
 using Cratis.Identity.Tenants;
-using Cratis.Identity.Upstream;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -283,8 +281,7 @@ public class IdentityHost : WebApplicationFactory<Program>, IAsyncLifetime
                 services.AddSingleton(ProjectionProgress);
                 services.AddScoped<ObserverProgress>();
                 services.Replace(ServiceDescriptor.Scoped<IObserverProgress, GatedObserverProgress>());
-                services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, FakeUpstream>(FakeUpstream.Scheme, _ => { });
-                services.Configure<UpstreamLoginOptions>(_ => _.Scheme = FakeUpstream.Scheme);
+                FakeUpstream.ReplaceAuthProxy(services);
                 services.AddHttpClient(TenantsCallbackHttpClient.Name).ConfigurePrimaryHttpMessageHandler(() => TenantsCallback);
                 services.AddOpenIddict().AddServer(server => server
                     .AddEventHandler(RefreshGates.BarrierDescriptor)
@@ -313,7 +310,10 @@ public class IdentityHost : WebApplicationFactory<Program>, IAsyncLifetime
 
         // Ordinary specs redeem many codes from one source; the limiter specs enable it explicitly.
         ["Identity:TokenRateLimit:Enabled"] = "false",
-        ["Identity:GitHub:ClientId"] = "unused-in-specs",
-        ["Identity:GitHub:ClientSecret"] = "unused-in-specs"
+        ["Cratis:Arc:TrustForwardedIdentityHeaders"] = "true",
+        ["Cratis:Arc:ForwardedIdentity:Enabled"] = "true",
+        ["Cratis:Arc:ForwardedIdentity:Audience"] = "identity",
+        ["Cratis:Arc:ForwardedIdentity:Keys:0:KeyId"] = "spec",
+        ["Cratis:Arc:ForwardedIdentity:Keys:0:SecretBase64"] = "c3BlYy1vbmx5LWZvcndhcmRlZC1pZGVudGl0eS1rZXktMDAwMDAwMA=="
     };
 }
