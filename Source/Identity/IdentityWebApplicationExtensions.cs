@@ -28,6 +28,11 @@ public static class IdentityWebApplicationExtensions
     /// <returns>The <see cref="WebApplication"/> for continuation.</returns>
     public static WebApplication UseCratisIdentity(this WebApplication app)
     {
+        if (app.Services.GetService<IOptions<IdentityOptions>>()?.Value.ProxyLogin.PinRequestOriginToIssuer == true)
+        {
+            app.UseMiddleware<IssuerOriginMiddleware>();
+        }
+
         app.UseRouting();
         app.UseMiddleware<TokenRateLimitMiddleware>();
         app.UseMiddleware<IdentityRealmMiddleware>();

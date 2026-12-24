@@ -38,6 +38,15 @@ public class ProxyLoginOptions
     public bool AcceptUnsignedForwardedIdentity { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether every request is taken to arrive at the origin of <c language="text">Identity:Issuer</c>, whatever address a proxy used to reach Identity.
+    /// </summary>
+    /// <remarks>
+    /// Turn it on when Identity is served on a public origin through AuthProxy, which reaches it by its in-cluster address: the endpoints in the metadata
+    /// and the addresses Identity redirects to are then the public ones. Off by default, so a host reached directly at its issuer is unchanged.
+    /// </remarks>
+    public bool PinRequestOriginToIssuer { get; set; }
+
+    /// <summary>
     /// Gets or sets the issuer per provider name, added to <see cref="DefaultProviders"/>. A configured name replaces the default for that name.
     /// </summary>
     public IDictionary<string, string> Providers { get; set; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
