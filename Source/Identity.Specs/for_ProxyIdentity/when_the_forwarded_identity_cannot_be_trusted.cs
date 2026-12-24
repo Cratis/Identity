@@ -15,7 +15,7 @@ public class when_the_forwarded_identity_cannot_be_trusted : given.a_forwarded_i
     [Fact] void should_refuse_a_missing_subject() => Refusal(Forwarded("GitHub", null, _now)).Message.ShouldEqual("invalid_upstream_subject");
     [Fact] void should_refuse_a_blank_subject() => Refusal(Forwarded("GitHub", "  ", _now)).Message.ShouldEqual("invalid_upstream_subject");
     [Fact] void should_refuse_two_different_subjects() => Refusal(Forwarded("GitHub", "42", _now, extra: new Claim(ClaimTypes.NameIdentifier, "43"))).Message.ShouldEqual("invalid_upstream_subject");
-    [Fact] void should_refuse_a_missing_authentication_time() => Refusal(Forwarded("GitHub", "42")).Message.ShouldEqual("missing_authentication_time");
+    [Fact] void should_refuse_an_authentication_time_that_cannot_be_read() => Refusal(Forwarded("GitHub", "42", extra: new Claim("auth_time", "yesterday"))).Message.ShouldEqual("invalid_authentication_time");
     [Fact] void should_refuse_an_authentication_time_in_the_future() => Refusal(Forwarded("GitHub", "42", _now.AddHours(1))).Message.ShouldEqual("invalid_authentication_time");
 
     [Fact]
