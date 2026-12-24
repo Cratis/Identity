@@ -102,11 +102,18 @@ internal static class ProxyIdentity
 
     static DateTimeOffset AuthTime(ClaimsPrincipal forwarded, TimeProvider time)
     {
-        // A sign-in without the time of authentication would let max_age and step-up requests be satisfied by a stale session.
-        if (!long.TryParse(forwarded.FindFirst(AuthenticationTimeClaim)?.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) ||
+        // AuthProxy records the time of authentication only when it challenged for fresh authentication, so an ordinary session carries none. Such a
+        // person has just been signed in by AuthProxy's session, and the time is now; one that carries a time that cannot be read is refused.
+        var claim = forwarded.FindFirst(AuthenticationTimeClaim)?.Value;
+        if (claim is null)
+        {
+            return time.GetUtcNow();
+        }
+
+        if (!long.TryParse(claim, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) ||
             seconds > DateTimeOffset.MaxValue.ToUnixTimeSeconds())
         {
-            throw new AccountOperationRefused("missing_authentication_time");
+            throw new AccountOperationRefused("invalid_authentication_time");
         }
 
         var authTime = DateTimeOffset.FromUnixTimeSeconds(seconds);

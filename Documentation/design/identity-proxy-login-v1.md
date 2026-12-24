@@ -40,3 +40,7 @@ The configuration `Identity:GitHub:*` and the `GitHub` authentication scheme are
 - A session is not reused for another forwarded person.
 - A Google and a Microsoft person get an account and a token the same way a GitHub person does.
 - The host refuses to start without trust in the forwarded identity.
+
+## Time of authentication
+
+AuthProxy records the time of authentication in the forwarded identity only for a session that was challenged for fresh authentication, so an ordinary session carries none. Identity then takes the time of the sign-in as the time of authentication. A `max_age` request is therefore satisfied by any live AuthProxy session unless the deployment makes AuthProxy challenge for fresh authentication, which stamps the time. A time that is present but cannot be read is refused.
