@@ -45,10 +45,16 @@ internal class ResourceAuthorization(ITenantDirectory tenants, ConsentPages cons
         {
             return request.HasPromptValue(PromptValues.None)
                 ? OAuthResults.Error(Errors.ConsentRequired, "The user must approve the request interactively.")
-                : consentPages.Render(context, await ConsentFor(context, account, grant, selectable));
+                : consentPages.Render(context, await ConsentFor(context, account, grant, selectable, signedIn.LinkId));
         }
         return await Approve(context, signedIn, grant, selectable);
     }
+
+    /// <summary>Where AuthProxy ends the session and sends the person back to this same request, which asks them to sign in again and so to choose a provider.</summary>
+    /// <param name="request">The authorization request.</param>
+    /// <returns>The address.</returns>
+    static string SwitchAccountUrl(HttpRequest request) =>
+        "/.cratis/logout?redirect=" + Uri.EscapeDataString($"{request.Scheme}://{request.Host}{request.Path}{request.QueryString}");
 
     async Task<IResult> Approve(HttpContext context, SignedInAccount signedIn, Grant grant, SelectableTenant[] selectable)
     {
@@ -71,7 +77,7 @@ internal class ResourceAuthorization(ITenantDirectory tenants, ConsentPages cons
         var tenant = selectable.FirstOrDefault(_ => string.Equals(_.Id, tenantId, StringComparison.Ordinal));
         if (tenant is null)
         {
-            var consent = await ConsentFor(context, account, grant, selectable);
+            var consent = await ConsentFor(context, account, grant, selectable, signedIn.LinkId);
             return consentPages.Render(context, consent with { Error = "Select one of the listed tenants." });
         }
 
@@ -79,7 +85,7 @@ internal class ResourceAuthorization(ITenantDirectory tenants, ConsentPages cons
         return OAuthResults.Issue(AccessTokenIdentity.Create(account, clientId, grant, tenant, signedIn.AuthTime, signedIn.LinkId));
     }
 
-    async Task<Consent> ConsentFor(HttpContext context, Account account, Grant grant, IEnumerable<SelectableTenant> selectable)
+    async Task<Consent> ConsentFor(HttpContext context, Account account, Grant grant, IEnumerable<SelectableTenant> selectable, Guid? linkId)
     {
         var request = context.GetOpenIddictServerRequest()!;
         var application = await applications.FindByClientIdAsync(request.ClientId!, context.RequestAborted) ?? throw new ClientNotRegistered(request.ClientId!);
@@ -95,6 +101,8 @@ internal class ResourceAuthorization(ITenantDirectory tenants, ConsentPages cons
             selectable,
             account,
             AuthorizationParameters.From(context.Request),
-            ClientIdentityHost: host);
+            ClientIdentityHost: host,
+            SignedInWith: account.LinkedUpstreamKeys.FirstOrDefault(_ => _.LinkId.Value == linkId),
+            SwitchAccountUrl: SwitchAccountUrl(context.Request));
     }
 }

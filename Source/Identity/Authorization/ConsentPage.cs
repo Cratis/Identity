@@ -3,6 +3,7 @@
 
 using System.Text;
 using System.Text.Encodings.Web;
+using Cratis.Identity.Accounts;
 using Cratis.Identity.Clients.MetadataDocuments;
 using Cratis.Identity.Upstream;
 using static OpenIddict.Abstractions.OpenIddictConstants;
@@ -23,6 +24,19 @@ internal static class ConsentPage
         consent.ClientIdentityHost is null ? consent.ClientName : MetadataClientName.Sanitize(consent.ClientName, consent.ClientIdentityHost);
 
     /// <summary>
+    /// Names the provider of an upstream issuer for a person to read.
+    /// </summary>
+    /// <param name="issuer">The issuer.</param>
+    /// <returns>The name, such as GitHub, Google or Microsoft; the host of the issuer for any other.</returns>
+    public static string ProviderName(string issuer) => issuer switch
+    {
+        GitHubConnection.Issuer => "GitHub",
+        "https://accounts.google.com" => "Google",
+        _ when issuer.StartsWith("https://login.microsoftonline.com", StringComparison.Ordinal) => "Microsoft",
+        _ => Uri.TryCreate(issuer, UriKind.Absolute, out var uri) ? uri.Host : issuer
+    };
+
+    /// <summary>
     /// Renders the consent page.
     /// </summary>
     /// <param name="consent">The <see cref="Consent"/> to render.</param>
@@ -36,8 +50,9 @@ internal static class ConsentPage
             .Append("<h1>Authorize ").Append(E(clientName)).Append("?</h1>");
 
         AppendClientIdentity(html, consent, clientName);
-        var gitHub = consent.Account.LinkFor(GitHubConnection.Issuer);
-        html.Append("<p>Signed in as <strong>").Append(E(gitHub?.Login.Value ?? consent.Account.Name.Value)).Append(gitHub is null ? "</strong>.</p>" : "</strong> (GitHub).</p>")
+        var link = consent.SignedInWith;
+        html.Append("<p>Signed in as <strong>").Append(E(LoginName(link, consent.Account))).Append(link is null ? "</strong>.</p>" : "</strong> (" + E(ProviderName(link.IdpIssuer.Value)) + ").</p>")
+            .Append(consent.SwitchAccountUrl is null ? string.Empty : "<p>Not you? <a href=\"" + E(consent.SwitchAccountUrl) + "\">Sign in with another account</a>.</p>")
             .Append("<p class=\"identity-warning\">Only continue if you started this sign-in yourself. The client identifies itself as <code>")
             .Append(E(consent.ClientId)).Append("</code>; Identity cannot prove which program is asking.</p>")
             .Append("<dl><dt>Access will be sent to</dt><dd>").Append(E(DescribeRedirect(consent.RedirectUri))).Append("</dd>")
@@ -128,4 +143,7 @@ internal static class ConsentPage
         html.Append("<input type=\"hidden\" name=\"").Append(E(name)).Append("\" value=\"").Append(E(value)).Append("\">");
 
     static string E(string value) => HtmlEncoder.Default.Encode(value);
+
+    static string LoginName(LinkedUpstreamKey? link, Account account) =>
+        link is not null && !string.IsNullOrWhiteSpace(link.Login.Value) ? link.Login.Value : account.Name.Value;
 }

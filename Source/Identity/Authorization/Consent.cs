@@ -18,6 +18,8 @@ namespace Cratis.Identity.Authorization;
 /// <param name="Parameters">The OAuth parameters of the authorization request, carried through the form.</param>
 /// <param name="Error">An error to show, for example when no tenant was selected.</param>
 /// <param name="ClientIdentityHost">The validated ASCII CIMD hostname, or null for a configured client.</param>
+/// <param name="SignedInWith">The link the person signed in with, or null when it is not known.</param>
+/// <param name="SwitchAccountUrl">Where a person goes to sign in as someone else, or null for none.</param>
 internal record Consent(
     string ClientId,
     string ClientName,
@@ -27,4 +29,6 @@ internal record Consent(
     Account Account,
     IEnumerable<KeyValuePair<string, string>> Parameters,
     string? Error = null,
-    string? ClientIdentityHost = null);
+    string? ClientIdentityHost = null,
+    LinkedUpstreamKey? SignedInWith = null,
+    string? SwitchAccountUrl = null);
