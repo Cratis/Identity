@@ -18,6 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="../Identity/Identity.csproj" />
     <ProjectReference Include="../Identity.AccessControl/Identity.AccessControl.csproj" />
+    <ProjectReference Include="../Identity.AccessControl.Ante/Identity.AccessControl.Ante.csproj" />
     <ProjectReference Include="../Identity.AccessControl.Authoring/Identity.AccessControl.Authoring.csproj" />
   </ItemGroup>
 

@@ -35,6 +35,7 @@
     <ProjectReference Include="../Identity.AccessControl.Contracts/Identity.AccessControl.Contracts.csproj" />
     <ProjectReference Include="../Identity.AccessControl.Authoring/Identity.AccessControl.Authoring.csproj" />
     <ProjectReference Include="../Identity.AccessControl/Identity.AccessControl.csproj" />
+    <ProjectReference Include="../Identity.AccessControl.Ante/Identity.AccessControl.Ante.csproj" />
     <ProjectReference Include="../Identity.AccessControl.BoxOffice/Identity.AccessControl.BoxOffice.csproj" />
     <ProjectReference Include="../Identity.AccessControl.Declaration/Identity.AccessControl.Declaration.csproj" />
   </ItemGroup>
