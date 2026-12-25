@@ -13,10 +13,10 @@ namespace Cratis.Identity.AccessControl.Authoring.Invitations;
 /// <param name="Tenant">The tenant.</param>
 /// <param name="Email">The email address of the person.</param>
 /// <param name="Name">The name of the person; empty when not known.</param>
-/// <param name="Roles">The roles they hold when they accept.</param>
+/// <param name="RolesToHold">The roles they hold when they accept.</param>
 [Command]
 [Authorize(Policy = AccessControlPolicies.Manage)]
-public record InviteMember(AccessControlProductId Product, TenantId Tenant, string Email, string Name, IEnumerable<RoleName> Roles)
+public record InviteMember(AccessControlProductId Product, TenantId Tenant, string Email, string Name, IEnumerable<RoleName> RolesToHold)
 {
     /// <summary>
     /// Handles the command.
@@ -34,7 +34,7 @@ public record InviteMember(AccessControlProductId Product, TenantId Tenant, stri
         }
 
         var who = await caller.Current();
-        var invitation = new MemberInvitation(Email.Trim(), Name.Trim(), [.. Roles.Distinct()]);
+        var invitation = new MemberInvitation(Email.Trim(), Name.Trim(), [.. RolesToHold.Distinct()]);
         if (InvitationRules.Check(ProductAccessReader.Of(access, Product, options.Value), who, Tenant, invitation) is { } refused)
         {
             return refused;
