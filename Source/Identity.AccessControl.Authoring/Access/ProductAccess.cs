@@ -217,6 +217,19 @@ public record ProductAccess(
     }
 
     /// <summary>
+    /// Delists a member from a tenant.
+    /// </summary>
+    /// <param name="event">The event.</param>
+    /// <param name="current">The current state.</param>
+    /// <param name="context">The event context.</param>
+    /// <returns>The next state.</returns>
+    public static ProductAccess Reduce(MemberRemovedFromTenantRecorded @event, ProductAccess? current, EventContext context)
+    {
+        var state = StateOf(current, context);
+        return state with { Members = [.. (state.Members ?? []).Where(held => held.Tenant != @event.Tenant || held.Member != @event.Member)] };
+    }
+
+    /// <summary>
     /// Holds a role for a member.
     /// </summary>
     /// <param name="event">The event.</param>

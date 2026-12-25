@@ -1357,6 +1357,35 @@
     ],
     "title": "MemberRemovedFromGroupReceived"
   },
+  "AccessControlMemberRemovedFromTenantRecorded:1": {
+    "type": "object",
+    "properties": {
+      "tenant": {
+        "type": "string"
+      },
+      "member": {
+        "type": "object",
+        "properties": {
+          "identityProvider": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "identityProvider",
+          "subject"
+        ],
+        "title": "Member"
+      }
+    },
+    "required": [
+      "tenant",
+      "member"
+    ],
+    "title": "MemberRemovedFromTenantRecorded"
+  },
   "AccessControlRoleAssignedToGroup:1": {
     "type": "object",
     "properties": {

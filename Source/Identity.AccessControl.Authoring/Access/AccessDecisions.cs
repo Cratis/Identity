@@ -63,6 +63,39 @@ public static class AccessDecisions
     }
 
     /// <summary>
+    /// Decides removing a member from a tenant: every role and group membership is withdrawn and the member is delisted.
+    /// </summary>
+    /// <param name="access">What is held for the product.</param>
+    /// <param name="caller">Who decides.</param>
+    /// <param name="tenant">The tenant.</param>
+    /// <param name="member">The member.</param>
+    /// <returns>The decision.</returns>
+    public static AccessDecision RemoveMemberFromTenant(ProductAccess access, Caller caller, TenantId tenant, Member member)
+    {
+        if (RefusedForTenant(caller, tenant) is { } refused) return refused;
+        if (!access.IsListed(tenant, member)) return Nothing;
+
+        List<object> decisions = [];
+        decisions.AddRange(access.MemberRoles
+            .Where(held => held.Tenant == tenant && held.Member == member)
+            .Select(held => DecisionEvents.Record(new RoleWithdrawnFromMember(tenant, member, held.Role, caller.Now, caller.Decider))));
+        decisions.AddRange(access.GroupMembers
+            .Where(held => held.Tenant == tenant && held.Member == member)
+            .Select(held => DecisionEvents.Record(new MemberRemovedFromGroup(tenant, held.Group, member, caller.Now, caller.Decider))));
+        decisions.Add(new MemberRemovedFromTenantRecorded(tenant, member));
+
+        var after = access with
+        {
+            MemberRoles = [.. access.MemberRoles.Where(held => held.Tenant != tenant || held.Member != member)],
+            GroupMembers = [.. access.GroupMembers.Where(held => held.Tenant != tenant || held.Member != member)],
+            Members = [.. (access.Members ?? []).Where(held => held.Tenant != tenant || held.Member != member)]
+        };
+        return access.AdministratorsIn(tenant) > 0 && after.AdministratorsIn(tenant) == 0
+            ? Refused("This would leave the tenant without an access administrator.")
+            : AccessDecision.Success(decisions);
+    }
+
+    /// <summary>
     /// Decides recording how a member is shown.
     /// </summary>
     /// <param name="caller">Who decides.</param>
