@@ -70,6 +70,7 @@ jobs:
               - ".editorconfig"
               - ".globalconfig"
               - "Documentation/specs/container-kernel-contract-map.md"
+              - "scripts/smoke-application-image.sh"
               - ".github/workflows/image.yml"
               - ".github/workflows/pull-requests.yml"
             runner-guard:

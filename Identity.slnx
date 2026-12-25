@@ -11,6 +11,7 @@
     <Project Path="Source/Identity.Contracts.Check/Identity.Contracts.Check.csproj" />
     <Project Path="Source/Identity.FenceLog.Mongo/Identity.FenceLog.Mongo.csproj" />
     <Project Path="Source/Identity.FenceLog/Identity.FenceLog.csproj" />
+    <Project Path="Source/Identity.Application/Identity.Application.csproj" />
     <Project Path="Source/Identity.Host/Identity.Host.csproj" />
     <Project Path="Source/Identity.Integration.Specs/Identity.Integration.Specs.csproj" />
     <Project Path="Source/Identity.Server/Identity.Server.csproj" />
