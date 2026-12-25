@@ -20,6 +20,7 @@
   "AccessControlMemberRemovedFromGroup:1",
   "AccessControlMemberRemovedFromGroupDecided:1",
   "AccessControlMemberRemovedFromGroupReceived:1",
+  "AccessControlMemberRemovedFromTenantRecorded:1",
   "AccessControlRoleAssignedToGroup:1",
   "AccessControlRoleAssignedToGroupDecided:1",
   "AccessControlRoleAssignedToGroupReceived:1",

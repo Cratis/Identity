@@ -91,6 +91,8 @@ A decision about a tenant the product does not have is refused. `IKnownTenants` 
 | Command | Input |
 |---|---|
 | `AssignRoleToMember`, `WithdrawRoleFromMember` | `Product`, `Tenant`, `Member`, `Role` |
+| `RemoveMemberFromTenant` | `Product`, `Tenant`, `Member`: withdraws every role and group membership and delists the member. It is an access decision only; the history is kept, nothing is recorded for a person who is not a member, removing the last access administrator is refused, and the person can be invited again later. A product that releases seats does so from the roles being withdrawn. |
+| `InviteMember`, `RevokeInvitation`, `ResendInvitation` | `Product`, `Tenant`, then `Email`, `Name` and `Roles`, or the `Invitation`. They work through the host's `IMemberInvitations`; without one they are refused. An administrator invites only with declared roles the operator does not hold back (`OperatorOnly`, `SystemOwner`), and only into the tenant they are signed in to. |
 | `DefineGroup`, `RenameGroup` | `Product`, `Tenant`, `Group`, `Name` |
 | `RemoveGroup` | `Product`, `Tenant`, `Group` |
 | `AddMemberToGroup`, `RemoveMemberFromGroup` | `Product`, `Tenant`, `Group`, `Member` |
@@ -124,3 +126,13 @@ listed, with an empty name and email.
 A refused command answers with a validation result that says why. The routes are under `/api/access-control/authoring/` when the
 host skips the first two namespace segments for generated routes (`Cratis.Identity`), as the Cratis Identity host and Cratis
 Direct do; the [UI packages](ui-packages.md) are generated for those routes.
+
+## Invite people from the Members page
+
+Access control does not know how an invitation is made or sent. A host with an invitation system registers an `IMemberInvitations` (invite, revoke, resend, list pending) and gets the `InviteMember`, `RevokeInvitation` and `ResendInvitation` commands and the `PendingInvitation` and `InvitationCapability` queries. `InvitationCapability` says whether invitations are available and which roles the caller may invite with, so a screen shows its invite action only when it is. A host that registers nothing has no invitations and nothing changes in the API.
+
+The `AccessControl.Manage` policy governs the commands, so by default the people who may manage the tenant may invite.
+
+## Remove a member
+
+`RemoveMemberFromTenant` removes a person from a tenant completely as far as access control is concerned: each role and group membership is withdrawn as its own recorded decision and the person stops being listed. The decisions appear in the access history. The product learns of it through the withdrawn roles, as for any other withdrawal.
