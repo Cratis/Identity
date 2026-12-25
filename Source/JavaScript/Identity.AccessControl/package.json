@@ -58,6 +58,10 @@
         "./Tenancy": {
             "types": "./dist/Tenancy/index.d.ts",
             "default": "./dist/Tenancy/index.js"
+        },
+        "./Invitations": {
+            "types": "./dist/Invitations/index.d.ts",
+            "default": "./dist/Invitations/index.js"
         }
     },
     "scripts": {
