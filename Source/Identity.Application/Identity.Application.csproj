@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework />
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <RootNamespace>Cratis.Identity.Application</RootNamespace>
+    <AssemblyName>Cratis.Identity.Application</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Cratis.Chronicle.AspNetCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Identity.AccessControl/Identity.AccessControl.csproj" />
+    <ProjectReference Include="../Identity.AccessControl.Ante/Identity.AccessControl.Ante.csproj" />
+    <ProjectReference Include="../Identity.AccessControl.Authoring/Identity.AccessControl.Authoring.csproj" />
+  </ItemGroup>
+
+</Project>
