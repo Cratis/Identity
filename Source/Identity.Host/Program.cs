@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Chronicle;
+using Cratis.Identity.AccessControl.Ante;
 using Cratis.Identity.AccessControl.Authoring;
 using Cratis.Identity.AccessControl.Configuration;
 
@@ -38,6 +39,20 @@ builder.Services.AddAccessControlAuthoring(authoring =>
         authoring.Environments[product.Product] = product.EnvironmentOrDefault();
     }
 });
+
+// Ante lobbies (Identity:AccessControl:Ante:Lobbies): when one is configured, people who accept an invitation become members with
+// its roles, and the shell invites, revokes, sends again and lists invitations through it.
+var anteLobbies = builder.Configuration.GetSection("Identity:AccessControl:Ante:Lobbies").Get<AnteLobby[]>() ?? [];
+if (anteLobbies.Length > 0)
+{
+    builder.Services.AddAccessControlAnte(ante =>
+    {
+        foreach (var lobby in anteLobbies)
+        {
+            ante.Lobbies.Add(lobby);
+        }
+    });
+}
 
 // The operators configured in Identity:AccessControl:Operators decide about every tenant and the machine callers.
 var accessControl = builder.Configuration.GetSection(AccessControlOptions.Section).Get<AccessControlOptions>() ?? new();

@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/Source/">
     <Project Path="Source/Identity.AccessControl.Authoring/Identity.AccessControl.Authoring.csproj" />
+    <Project Path="Source/Identity.AccessControl.Ante/Identity.AccessControl.Ante.csproj" />
     <Project Path="Source/Identity.AccessControl.BoxOffice/Identity.AccessControl.BoxOffice.csproj" />
     <Project Path="Source/Identity.AccessControl.Contracts/Identity.AccessControl.Contracts.csproj" />
     <Project Path="Source/Identity.AccessControl.Declaration/Identity.AccessControl.Declaration.csproj" />

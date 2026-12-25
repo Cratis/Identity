@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework />
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <AssemblyName>Cratis.Identity.AccessControl.Ante</AssemblyName>
+    <RootNamespace>Cratis.Identity.AccessControl.Ante</RootNamespace>
+    <PackageId>Cratis.Identity.AccessControl.Ante</PackageId>
+    <Description>Cratis Identity access control, optional Ante invitations: a person who accepts an invitation is listed as a member with their name, address and roles, and the invitations of a tenant are made, revoked, sent again and listed through Ante. References only the Ante contracts.</Description>
+    <PackageTags>cratis;identity;access-control;ante;invitations</PackageTags>
+    <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IdentityEventCatalogue>Excluded</IdentityEventCatalogue>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Cratis.Ante.Contracts" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Identity.AccessControl.Authoring/Identity.AccessControl.Authoring.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Cratis.Identity.AccessControl.Specs" />
+  </ItemGroup>
+</Project>
