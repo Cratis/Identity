@@ -92,7 +92,7 @@ A decision about a tenant the product does not have is refused. `IKnownTenants` 
 |---|---|
 | `AssignRoleToMember`, `WithdrawRoleFromMember` | `Product`, `Tenant`, `Member`, `Role` |
 | `RemoveMemberFromTenant` | `Product`, `Tenant`, `Member`: withdraws every role and group membership and delists the member. It is an access decision only; the history is kept, nothing is recorded for a person who is not a member, removing the last access administrator is refused, and the person can be invited again later. A product that releases seats does so from the roles being withdrawn. |
-| `InviteMember`, `RevokeInvitation`, `ResendInvitation` | `Product`, `Tenant`, then `Email`, `Name` and `Roles`, or the `Invitation`. They work through the host's `IMemberInvitations`; without one they are refused. An administrator invites only with declared roles the operator does not hold back (`OperatorOnly`, `SystemOwner`), and only into the tenant they are signed in to. |
+| `InviteMember`, `RevokeInvitation`, `ResendInvitation` | `Product`, `Tenant`, then `Email`, `Name` and `RolesToHold`, or the `Invitation`. They work through the host's `IMemberInvitations`; without one they are refused. An administrator invites only with declared roles the operator does not hold back (`OperatorOnly`, `SystemOwner`), and only into the tenant they are signed in to. |
 | `DefineGroup`, `RenameGroup` | `Product`, `Tenant`, `Group`, `Name` |
 | `RemoveGroup` | `Product`, `Tenant`, `Group` |
 | `AddMemberToGroup`, `RemoveMemberFromGroup` | `Product`, `Tenant`, `Group`, `Member` |
