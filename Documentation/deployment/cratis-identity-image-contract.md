@@ -8,7 +8,7 @@ description: Configure the hosted-shared Cratis Identity image, its storage and 
 
 The Cratis Identity server is the hosted-shared Identity server for the products realm. `Source/Identity.Server` builds `Cratis.Identity.Server.dll`; `Identity.Host` remains the development/reference host. This contract gives infrastructure owners the image, configuration and readiness boundary, not deployment manifests or permission to issue production credentials.
 
-The **same image serves staging and production**. Run both with `ASPNETCORE_ENVIRONMENT=Production`, distinct issuer origins, realm keys, accounts and stores. Do not use Development to bypass startup requirements in staging. The single `Identity:Hosting:Preset` is `hosted-shared`; per-application and self-hosted presets are deferred.
+The **same image serves staging and production**. Run both with `ASPNETCORE_ENVIRONMENT=Production`, distinct issuer origins, realm keys, accounts and stores. Do not use Development to bypass startup requirements in staging. The single `Identity:Hosting:Preset` is `hosted-shared`; the self-hosted preset is deferred. An application that only needs access control runs the same image without the issuer (see [Access control without the issuer](#access-control-without-the-issuer)).
 
 ## Image and process
 
@@ -234,3 +234,33 @@ The image is published by every release. Before relying on a release, a maintain
 2. Merges a pull request labelled `patch`, `minor` or `major`, then records the published digest for deployment, which must pin it.
 
 A container smoke is not a full protocol or D13 rehearsal. Browser sign-in, tenant selection, consent, refresh, product verifier behavior and restore/rotation exercises need their owning fixtures and operational procedures. Infrastructure manifests, rollout/rollback policy, per-app/self-hosted presets, bootstrap/upgrade tooling and host UI conformance are separate work.
+
+## Access control without the issuer
+
+Cratis Identity is first of all what an application needs around authentication: who has a place in a tenant, which roles they hold and which tenants they may enter. This is the same image, `cratis/identity`. It answers AuthProxy for the roles and the tenants of the person who signed in, receives what the operator of the product decides over Chronicle, and lists the people who accept an invitation through the application's Ante lobby.
+
+The image holds two hosts and starts the one the configuration asks for: access control when `Identity:AccessControl:Products` names a product and `Identity:Issuer` is not set, and the issuer otherwise, which is how every issuer deployment has always been configured. They are two processes of one image because what Arc and Chronicle serve follows the assemblies a process loads; the entry point starts the access control host and passes it the signal to stop. A host that names products and no issuer is access control only: it issues no tokens, holds no realm keys, keeps no accounts and needs neither MongoDB nor a fence log. Chronicle is its only state.
+
+| Setting | Required value or behavior |
+| --- | --- |
+| `Cratis:Chronicle:ConnectionString` | The Chronicle the application's products are on, with the client credentials of this host. It is a secret. |
+| `Identity:AccessControl:Products:<name>:Product` | The id of the product, a Guid, as its operator knows it. |
+| `Identity:AccessControl:Products:<name>:EventStore` | The product's event store. Decisions about a tenant are recorded in the tenant's namespace. |
+| `Cratis:Arc:TrustForwardedIdentityHeaders` | `true`. The person comes from the identity AuthProxy forwards. |
+| `Cratis:Arc:ForwardedIdentity:Enabled`, `Audience`, `Keys:<index>:KeyId` and `SecretBase64` | `Enabled` is `true` with at least one key: the key AuthProxy signs its calls to this host with. |
+
+The host refuses to start when one is missing or wrong and says which by the name of the setting, never by its value. Optional settings:
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `Identity:AccessControl:Products:<name>:OperatorStores:<index>` | `Direct` | The stores whose outbox publishes the operator's decisions for the product. |
+| `Identity:AccessControl:Products:<name>:Environment` | `Production` | The environment whose declaration of roles counts. |
+| `Identity:AccessControl:Products:<name>:OwnerTenant` | none | The tenant of the organization that owns the solution. |
+| `Identity:AccessControl:Ante:Lobbies:<index>:Product`, `Store`, `LobbyAudience`, `HostAudience` | none | An Ante lobby of a product. |
+| `Identity:AccessControl:Operators:<index>` | none | The subjects who may operate from the shell at `/access/`. Nobody may when none is named. |
+| `Identity:Application:EventStore` | `Identity` | The event store the host keeps its own work in. |
+| `Identity:Application:AcceptUnsignedForwardedIdentity` | `false` | Starts without a forwarded-identity key. Set it only where nothing but AuthProxy can reach the host, such as a sidecar in AuthProxy's pod addressed on loopback. |
+
+Only AuthProxy calls an access control host. Route nothing to it from an ingress except through AuthProxy, and keep it off the internet: the role authority and the tenants endpoint are anonymous routes that decide by the forwarded identity alone. `GET /healthz` and `GET /readyz` answer once it is up. Point AuthProxy at it as described in [Configure AuthProxy](../access-control/authproxy.md). `scripts/smoke-access-control-image.sh <image>` checks that it refuses to start without configuration, answers its health route and does not take an unsigned identity header for a person.
+
+The image was published as `cratis/identity-application` until it was merged into this one. Use `cratis/identity` for both.

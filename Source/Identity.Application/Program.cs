@@ -72,6 +72,9 @@ app.UseAuthentication();
 app.MapCratisIdentityAccessControl();
 app.MapCratisIdentityAccessControlShell();
 app.MapGet("/healthz", () => Results.Text("ok"));
+
+// Nothing is recovered here, so the host is ready when it is up, and one probe path serves every deployment of the image.
+app.MapGet("/readyz", () => Results.Text("Healthy"));
 app.UseCratisArc();
 app.UseCratisChronicle();
 await app.RunAsync();

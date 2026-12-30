@@ -7,6 +7,8 @@
     <AssemblyName>Cratis.Identity.Server</AssemblyName>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- The generated P/Invoke that signals the access control host. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 

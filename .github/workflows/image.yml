@@ -39,12 +39,12 @@ jobs:
           push: false
           tags: cratis-identity:ci
 
-  # The per-application image is built and started: without configuration it must refuse to start and say what is missing, and with
-  # it the health route must answer and a caller that only sends an identity header must not be taken for that person.
-  application:
-    name: Build and smoke per-application image
+  # The image is built and started as access control only: without the rest of its configuration it must refuse to start and say what is
+  # missing, and with it the health route must answer and a caller that only sends an identity header must not be taken for that person.
+  access-control:
+    name: Build and smoke the image as access control
     concurrency:
-      group: cratis-identity-application-image-${{ github.event_name }}-${{ github.ref }}
+      group: cratis-identity-access-control-image-${{ github.event_name }}-${{ github.ref }}
       cancel-in-progress: true
     runs-on: ${{ vars.RUNNER_FORCE || 'cratis-arc' }}
     timeout-minutes: 15
@@ -60,14 +60,14 @@ jobs:
         with:
           context: .
           file: Docker/Dockerfile
-          target: cratis-identity-application
-          build-args: HOST=Identity.Application
+          target: cratis-identity
+          build-args: HOST=Identity.Server
           load: true
           push: false
-          tags: cratis-identity-application:ci
+          tags: cratis-identity-access-control:ci
       - name: Smoke the image
         shell: bash
-        run: ./scripts/smoke-application-image.sh cratis-identity-application:ci
+        run: ./scripts/smoke-access-control-image.sh cratis-identity-access-control:ci
 
   smoke:
     name: Smoke hosted-shared image

@@ -2,16 +2,16 @@
 # Copyright (c) Cratis. All rights reserved.
 # Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-# Starts the per-application Cratis Identity image and checks what it must hold to before anything is deployed with it:
+# Starts the Cratis Identity image as access control only (products configured, no issuer) and checks what it must hold to before anything is deployed with it:
 # it refuses to start without configuration and says what is missing, it answers its health route once configured, and a
 # caller that only sends an identity header is not taken for that person. No Chronicle is needed for any of it.
 #
-#   scripts/smoke-application-image.sh <image>
+#   scripts/smoke-access-control-image.sh <image>
 
 set -euo pipefail
 
-image="${1:?usage: smoke-application-image.sh <image>}"
-name="identity-application-smoke-$$"
+image="${1:?usage: smoke-access-control-image.sh <image>}"
+name="identity-access-control-smoke-$$"
 product="6b1c1a43-4a0e-4c8a-9d55-3a1d2b8e7f10"
 
 cleanup() { docker rm -f "$name" >/dev/null 2>&1 || true; }
@@ -20,7 +20,7 @@ trap cleanup EXIT
 fail() { echo "FAIL  $1" >&2; exit 1; }
 
 set +e
-output="$(docker run --rm -e ASPNETCORE_ENVIRONMENT=Production "$image" 2>&1)"
+output="$(docker run --rm -e ASPNETCORE_ENVIRONMENT=Production -e "Identity__AccessControl__Products__shop__Product=$product" -e Identity__AccessControl__Products__shop__EventStore=Shop "$image" 2>&1)"
 status=$?
 set -e
 [ "$status" -ne 0 ] || fail "the image started without configuration"

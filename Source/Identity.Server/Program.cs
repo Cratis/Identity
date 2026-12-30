@@ -6,6 +6,13 @@ using Cratis.Chronicle;
 using Cratis.Identity.Server;
 using Microsoft.Extensions.Options;
 
+// One image, two hosts: when products are configured and no issuer is, this start is access control, which the image carries as its
+// own host (see AccessControlLauncher).
+if (AccessControlLauncher.IsRequested(AccessControlLauncher.ConfigurationOf(args)))
+{
+    return await AccessControlLauncher.Run(args);
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddCratisArc(options => options.GeneratedApis.SegmentsToSkipForRoute = 2);
