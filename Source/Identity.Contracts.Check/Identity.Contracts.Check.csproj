@@ -13,6 +13,7 @@
     <ProjectReference Include="../Identity/Identity.csproj" />
     <ProjectReference Include="../Identity.FenceLog/Identity.FenceLog.csproj" />
     <ProjectReference Include="../Identity.FenceLog.Mongo/Identity.FenceLog.Mongo.csproj" />
+    <ProjectReference Include="../Identity.Application/Identity.Application.csproj" />
     <ProjectReference Include="../Identity.Host/Identity.Host.csproj" />
     <ProjectReference Include="../Identity.Server/Identity.Server.csproj" />
     <InternalsVisibleTo Include="Cratis.Identity.Specs" />

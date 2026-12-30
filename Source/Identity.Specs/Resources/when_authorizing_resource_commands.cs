@@ -56,7 +56,6 @@ public class when_authorizing_resource_commands : Specification
         where T : class
     {
         await using var scenario = new CommandScenario<T>();
-        scenario.Services.Configure<Cratis.Arc.ArcOptions>(options => options.Artifacts.Include(typeof(T).Assembly));
         scenario.Services.Configure<IdentityOptions>(options => options.SecurityOwners = ["owner-subject"]);
         scenario.Services.AddIdentityAuthorization();
         scenario.Services.AddSingleton<IAuthorizationAttributeEvaluator, AspNetAuthorizationAttributeEvaluator>();
