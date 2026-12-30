@@ -24,7 +24,8 @@ public static class DecisionEvents
         typeof(RoleAssignedToGroupDecided),
         typeof(RoleWithdrawnFromGroupDecided),
         typeof(RoleAssignedToSystemDecided),
-        typeof(RoleWithdrawnFromSystemDecided)
+        typeof(RoleWithdrawnFromSystemDecided),
+        typeof(ProductOwnerSetDecided)
     ];
 
     /// <summary>
@@ -46,6 +47,7 @@ public static class DecisionEvents
         RoleWithdrawnFromGroup e => new RoleWithdrawnFromGroupDecided(e),
         RoleAssignedToSystem e => new RoleAssignedToSystemDecided(e),
         RoleWithdrawnFromSystem e => new RoleWithdrawnFromSystemDecided(e),
+        ProductOwnerSet e => new ProductOwnerSetDecided(e),
         _ => throw new ArgumentException($"'{decision.GetType().Name}' is not an access control decision.", nameof(decision))
     };
 
@@ -67,6 +69,7 @@ public static class DecisionEvents
         RoleWithdrawnFromGroupDecided e => e.Decision,
         RoleAssignedToSystemDecided e => e.Decision,
         RoleWithdrawnFromSystemDecided e => e.Decision,
+        ProductOwnerSetDecided e => e.Decision,
         RoleAssignedToMember => recorded,
         RoleWithdrawnFromMember => recorded,
         GroupDefined => recorded,
@@ -78,6 +81,7 @@ public static class DecisionEvents
         RoleWithdrawnFromGroup => recorded,
         RoleAssignedToSystem => recorded,
         RoleWithdrawnFromSystem => recorded,
+        ProductOwnerSet => recorded,
         _ => null
     };
 }

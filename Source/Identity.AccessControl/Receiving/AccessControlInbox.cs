@@ -54,7 +54,8 @@ public class AccessControlInbox(IChronicleClient client, ILogger<AccessControlIn
         typeof(RoleAssignedToGroup),
         typeof(RoleWithdrawnFromGroup),
         typeof(RoleAssignedToSystem),
-        typeof(RoleWithdrawnFromSystem)
+        typeof(RoleWithdrawnFromSystem),
+        typeof(ProductOwnerSet)
     ];
 
     /// <summary>
@@ -97,7 +98,7 @@ public class AccessControlInbox(IChronicleClient client, ILogger<AccessControlIn
     /// Gets the tenant a decision is about.
     /// </summary>
     /// <param name="decision">The decision.</param>
-    /// <returns>The tenant, or <see langword="null"/> for a decision about machine callers.</returns>
+    /// <returns>The tenant, or <see langword="null"/> for a decision about machine callers or about the product.</returns>
     public static TenantId? TenantOf(object decision) => decision switch
     {
         RoleAssignedToMember e => e.Tenant,

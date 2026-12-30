@@ -56,6 +56,17 @@ public class AccessControlRecords(IChronicleClient client, IOptionsMonitor<Acces
     }
 
     /// <inheritdoc/>
+    public async Task<ProductOwnership> Ownership(AccessControlProductOptions product, CancellationToken cancellationToken = default)
+    {
+        var store = await Store(product, EventStoreNamespaceName.Default, cancellationToken);
+        var decided = (await Decisions(store, store.EventLog, product, ReceivedDecisions.AboutProduct))
+            .Select(ReceivedDecisions.PublicOf)
+            .OfType<ProductOwnerSet>()
+            .Aggregate((ProductOwnerSet?)null, (newest, next) => newest is null || next.DecidedAt >= newest.DecidedAt ? next : newest);
+        return decided is null ? new(product.Owner() ?? TenantId.NotSet, product.OwnerMembersMayEnterAnyTenant) : ProductOwnership.Of(decided);
+    }
+
+    /// <inheritdoc/>
     public async Task<IReadOnlyList<DeclaredRole>> DeclaredRoles(AccessControlProductOptions product, CancellationToken cancellationToken = default)
     {
         var now = time.GetUtcNow();

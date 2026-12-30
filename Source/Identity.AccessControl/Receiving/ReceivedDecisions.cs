@@ -35,6 +35,14 @@ public static class ReceivedDecisions
     ];
 
     /// <summary>
+    /// Gets the events about the product itself: who owns it.
+    /// </summary>
+    public static IReadOnlyList<Type> AboutProduct { get; } =
+    [
+        typeof(ProductOwnerSetReceived)
+    ];
+
+    /// <summary>
     /// Gets the event a public decision is recorded as.
     /// </summary>
     /// <param name="decision">The public decision.</param>
@@ -53,6 +61,7 @@ public static class ReceivedDecisions
         RoleWithdrawnFromGroup e => new RoleWithdrawnFromGroupReceived(e),
         RoleAssignedToSystem e => new RoleAssignedToSystemReceived(e),
         RoleWithdrawnFromSystem e => new RoleWithdrawnFromSystemReceived(e),
+        ProductOwnerSet e => new ProductOwnerSetReceived(e),
         _ => throw new ArgumentException($"'{decision.GetType().Name}' is not an access control decision.", nameof(decision))
     };
 
@@ -74,6 +83,7 @@ public static class ReceivedDecisions
         RoleWithdrawnFromGroupReceived e => e.Decision,
         RoleAssignedToSystemReceived e => e.Decision,
         RoleWithdrawnFromSystemReceived e => e.Decision,
+        ProductOwnerSetReceived e => e.Decision,
         _ => null
     };
 }

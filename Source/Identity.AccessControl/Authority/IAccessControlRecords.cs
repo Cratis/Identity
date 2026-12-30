@@ -37,6 +37,14 @@ public interface IAccessControlRecords
     Task<MachineAccess> Machines(AccessControlProductOptions product, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Reads which tenant owns a product: what the operator decided, or what the product is configured with when it has not decided.
+    /// </summary>
+    /// <param name="product">The product.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/>.</param>
+    /// <returns>The ownership.</returns>
+    Task<ProductOwnership> Ownership(AccessControlProductOptions product, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Reads the roles the product declares: the latest declaration of its configured environment in its outbox.
     /// </summary>
     /// <param name="product">The product.</param>

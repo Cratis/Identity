@@ -39,7 +39,7 @@ carried roles), the effective roles, `DeclaredRoles`, `DeclaredOperations` and `
 
 ## The owner tenant
 
-A product can have a tenant that belongs to the organization that owns the solution. Name it in
+A product can have a tenant that belongs to the organization that owns the solution. The operator decides it with the `SetProductOwner` command (the owner tenant, and whether its people may enter every tenant), which the product receives like any other decision and which replaces what is configured. Without that decision, name it in
 `AccessControlAuthoringOptions.OwnerTenants` (product id to tenant), the same tenant the product's Identity host has as its
 `OwnerTenant`. A role the product declares as a system owner role is assigned only in that tenant, to people only: a decision
 that assigns it in any other tenant, to a group of another tenant, or to machine callers is refused, whoever decides. For a product

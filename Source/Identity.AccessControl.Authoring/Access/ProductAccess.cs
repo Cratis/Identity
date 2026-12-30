@@ -29,6 +29,7 @@ namespace Cratis.Identity.AccessControl.Authoring.Access;
 /// <param name="GroupRoles">The roles the groups hold.</param>
 /// <param name="SystemRoles">The roles machine callers hold.</param>
 /// <param name="Members">The members the operator recorded as belonging to a tenant, whether or not they hold a role.</param>
+/// <param name="Ownership">What the operator decided about which tenant owns the product; <see langword="null"/> while it has not decided and the product is configured.</param>
 public record ProductAccess(
     AccessControlProductId Product,
     string Environment,
@@ -38,7 +39,8 @@ public record ProductAccess(
     IEnumerable<GroupMember> GroupMembers,
     IEnumerable<GroupRole> GroupRoles,
     IEnumerable<SystemRole> SystemRoles,
-    IEnumerable<KnownMember>? Members = null)
+    IEnumerable<KnownMember>? Members = null,
+    ProductOwnership? Ownership = null)
 {
     /// <summary>
     /// The environment whose declaration counts when none is configured.
@@ -83,6 +85,13 @@ public record ProductAccess(
     /// <param name="product">The product.</param>
     /// <returns>The empty access.</returns>
     public static ProductAccess Empty(AccessControlProductId product) => new(product, DefaultEnvironment, [], [], [], [], [], [], []);
+
+    /// <summary>
+    /// Gets the access with the tenant that owns the product: what the operator decided, or the configured one when it has not decided.
+    /// </summary>
+    /// <param name="configured">The owner tenant the product is configured with.</param>
+    /// <returns>The access.</returns>
+    public ProductAccess WithOwner(TenantId? configured) => this with { OwnerTenant = Ownership is { } decided ? decided.Owner : configured };
 
     /// <summary>
     /// Gets the access of a product with the declaration of an environment counting.
@@ -320,6 +329,16 @@ public record ProductAccess(
         StateOf(current, context).Apply(@event.Decision);
 
     /// <summary>
+    /// Holds the decision of which tenant owns the product.
+    /// </summary>
+    /// <param name="event">The event.</param>
+    /// <param name="current">The current state.</param>
+    /// <param name="context">The event context.</param>
+    /// <returns>The next state.</returns>
+    public static ProductAccess Reduce(ProductOwnerSetDecided @event, ProductAccess? current, EventContext context) =>
+        StateOf(current, context).Apply(@event.Decision);
+
+    /// <summary>
     /// Holds a role for machine callers.
     /// </summary>
     /// <param name="event">The event.</param>
@@ -361,6 +380,7 @@ public record ProductAccess(
         MemberRemovedFromGroup e => this with { GroupMembers = [.. GroupMembers.Where(held => held != new GroupMember(e.Tenant, e.Group, e.Member))] },
         RoleAssignedToGroup e => this with { GroupRoles = Held(GroupRoles, new GroupRole(e.Tenant, e.Group, e.Role)) },
         RoleWithdrawnFromGroup e => this with { GroupRoles = [.. GroupRoles.Where(held => held != new GroupRole(e.Tenant, e.Group, e.Role))] },
+        ProductOwnerSet e => this with { Ownership = ProductOwnership.Of(e), OwnerTenant = ProductOwnership.Of(e).Owner },
         RoleAssignedToSystem e => this with { SystemRoles = Held(SystemRoles, new SystemRole(ClientOf(e.Client), e.Role)) },
         RoleWithdrawnFromSystem e => this with { SystemRoles = [.. SystemRoles.Where(held => held != new SystemRole(ClientOf(e.Client), e.Role))] },
         _ => throw new ArgumentException($"'{decision.GetType().Name}' is not an access control decision.", nameof(decision))

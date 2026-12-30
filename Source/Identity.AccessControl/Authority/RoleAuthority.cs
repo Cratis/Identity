@@ -29,7 +29,7 @@ public class RoleAuthority(IAccessControlRecords records)
     {
         var declared = await records.DeclaredRoles(product, cancellationToken);
         var systemOwner = declared.Where(role => role.SystemOwner).Select(role => role.Name).ToHashSet();
-        var owner = product.Owner();
+        var owner = (await records.Ownership(product, cancellationToken)).Owner;
         var held = new List<RoleName>();
         if (!string.IsNullOrEmpty(caller.Tenant.Value))
         {

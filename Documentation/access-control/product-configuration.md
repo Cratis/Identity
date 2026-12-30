@@ -34,8 +34,8 @@ event store, and answers AuthProxy with the product's [effective roles](README.m
 | `OperatorStores` | The operator stores whose outbox publishes decisions for the product. Default `["Direct"]`. |
 | `Environment` | The environment whose declaration counts. Default `Production`. See [Environments](#environments). |
 | `Audience` | Optional: the Identity resource the product's tokens are for. |
-| `OwnerTenant` | Optional: the tenant of the organization that owns the solution. Fixed at startup. The system owner roles a person holds in it go with them into every tenant they enter, together with the roles they hold there; every other role stays in the owner tenant. See [The owner tenant](#the-owner-tenant). |
-| `OwnerMembersMayEnterAnyTenant` | Whether people who hold a system owner role in the owner tenant may enter every other tenant without an invitation. Default `false`. |
+| `OwnerTenant` | Optional: the tenant of the organization that owns the solution. Fixed at startup, and replaced by what the operator decides with `SetProductOwner` (see [The owner tenant](#the-owner-tenant)). The system owner roles a person holds in it go with them into every tenant they enter, together with the roles they hold there; every other role stays in the owner tenant. See [The owner tenant](#the-owner-tenant). |
+| `OwnerMembersMayEnterAnyTenant` | Whether people who hold a system owner role in the owner tenant may enter every other tenant without an invitation. Default `false`. Replaced the same way. |
 | `Identity:AccessControl:Operators` | Subjects that operate from the [standalone shell](ui-packages.md#the-standalone-shell). Empty by default. |
 
 The background work subscribes the product's store to each operator store's outbox, for the decisions addressed to the product,
@@ -45,7 +45,7 @@ positions live in Chronicle, so a restart loses nothing.
 ## The owner tenant
 
 A solution that serves its customers from one deployment has one tenant that belongs to the organization running it. Name it in
-`OwnerTenant` and Cratis Identity treats the people of that tenant as the solution's own:
+`OwnerTenant` and Cratis Identity treats the people of that tenant as the solution's own. The operator can decide it instead, with no start-up setting: `SetProductOwner` records which tenant owns the product and whether its people may enter every tenant, publishes it to the product like any other decision, and the product's host answers by it from the next request. What the operator decided replaces the configured values; until it has decided, the configuration stands. Cratis Direct sets it on the product's Access tab.
 
 - **System owner roles carry.** A role the product [declares as a system owner role](declare-roles.md) is for the owner's own
   people. It is surfaced and assigned only in the owner tenant, and a person who holds it there, directly or through a group,

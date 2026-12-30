@@ -25,6 +25,7 @@ public class when_listing_the_tenants_of_a_person : Specification
     {
         var product = Examples.Product.Value.ToString("D");
         _records = Substitute.For<IAccessControlRecords>();
+        _records.Ownership(Arg.Any<AccessControlProductOptions>(), Arg.Any<CancellationToken>()).Returns(call => new ProductOwnership(call.Arg<AccessControlProductOptions>().Owner() ?? TenantId.NotSet, call.Arg<AccessControlProductOptions>().OwnerMembersMayEnterAnyTenant));
         _records.Tenants(Arg.Any<AccessControlProductOptions>(), Arg.Any<CancellationToken>()).Returns([Examples.Acme, Examples.Globex]);
         _records.DeclaredRoles(Arg.Any<AccessControlProductOptions>(), Arg.Any<CancellationToken>()).Returns(Examples.DeclaredWithSupport);
         _records.Tenant(Arg.Any<AccessControlProductOptions>(), Examples.Acme, Arg.Any<CancellationToken>()).Returns(TenantAccess.Of(

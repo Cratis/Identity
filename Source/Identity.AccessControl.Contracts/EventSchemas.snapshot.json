@@ -1386,6 +1386,159 @@
     ],
     "title": "MemberRemovedFromTenantRecorded"
   },
+  "AccessControlProductOwnerSet:1": {
+    "type": "object",
+    "properties": {
+      "ownerTenant": {
+        "type": "string"
+      },
+      "ownerMembersMayEnterAnyTenant": {
+        "type": "boolean"
+      },
+      "decidedAt": {
+        "type": "string",
+        "format": "date-time-offset"
+      },
+      "decidedBy": {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "onBehalfOf": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "subject",
+          "name",
+          "onBehalfOf"
+        ],
+        "title": "Decider"
+      }
+    },
+    "required": [
+      "ownerTenant",
+      "ownerMembersMayEnterAnyTenant",
+      "decidedAt",
+      "decidedBy"
+    ],
+    "title": "ProductOwnerSet"
+  },
+  "AccessControlProductOwnerSetDecided:1": {
+    "type": "object",
+    "properties": {
+      "decision": {
+        "type": "object",
+        "properties": {
+          "ownerTenant": {
+            "type": "string"
+          },
+          "ownerMembersMayEnterAnyTenant": {
+            "type": "boolean"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time-offset"
+          },
+          "decidedBy": {
+            "type": "object",
+            "properties": {
+              "subject": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "onBehalfOf": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "subject",
+              "name",
+              "onBehalfOf"
+            ],
+            "title": "Decider"
+          }
+        },
+        "required": [
+          "ownerTenant",
+          "ownerMembersMayEnterAnyTenant",
+          "decidedAt",
+          "decidedBy"
+        ],
+        "title": "ProductOwnerSet"
+      }
+    },
+    "required": [
+      "decision"
+    ],
+    "title": "ProductOwnerSetDecided"
+  },
+  "AccessControlProductOwnerSetReceived:1": {
+    "type": "object",
+    "properties": {
+      "decision": {
+        "type": "object",
+        "properties": {
+          "ownerTenant": {
+            "type": "string"
+          },
+          "ownerMembersMayEnterAnyTenant": {
+            "type": "boolean"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time-offset"
+          },
+          "decidedBy": {
+            "type": "object",
+            "properties": {
+              "subject": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "onBehalfOf": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "subject",
+              "name",
+              "onBehalfOf"
+            ],
+            "title": "Decider"
+          }
+        },
+        "required": [
+          "ownerTenant",
+          "ownerMembersMayEnterAnyTenant",
+          "decidedAt",
+          "decidedBy"
+        ],
+        "title": "ProductOwnerSet"
+      }
+    },
+    "required": [
+      "decision"
+    ],
+    "title": "ProductOwnerSetReceived"
+  },
   "AccessControlRoleAssignedToGroup:1": {
     "type": "object",
     "properties": {
