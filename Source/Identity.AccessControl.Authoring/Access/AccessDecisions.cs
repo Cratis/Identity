@@ -298,6 +298,25 @@ public static class AccessDecisions
     }
 
     /// <summary>
+    /// Decides which tenant owns the product, and whether the people of that tenant may enter every tenant. Only the operator decides it.
+    /// Deciding what is decided records nothing.
+    /// </summary>
+    /// <param name="access">What is held for the product.</param>
+    /// <param name="caller">Who decides.</param>
+    /// <param name="owner">The owner tenant; empty for none.</param>
+    /// <param name="mayEnterAnyTenant">Whether the people who hold a system owner role in the owner tenant may enter every tenant.</param>
+    /// <returns>The decision.</returns>
+    public static AccessDecision SetProductOwner(ProductAccess access, Caller caller, TenantId owner, bool mayEnterAnyTenant)
+    {
+        owner = string.IsNullOrWhiteSpace(owner?.Value) ? TenantId.NotSet : owner;
+        if (!caller.IsOperator) return Refused("Only the operator decides which tenant owns the product.");
+        if (owner == TenantId.NotSet && mayEnterAnyTenant) return Refused("Name the owner tenant whose people may enter every tenant.");
+        var decided = new ProductOwnership(owner, mayEnterAnyTenant);
+        if (access.Ownership == decided) return Nothing;
+        return Record(new ProductOwnerSet(owner, mayEnterAnyTenant, caller.Now, caller.Decider));
+    }
+
+    /// <summary>
     /// Gets whether a caller may read access in a tenant: the operator always, anyone else only in the tenant of the request.
     /// </summary>
     /// <param name="caller">Who reads.</param>

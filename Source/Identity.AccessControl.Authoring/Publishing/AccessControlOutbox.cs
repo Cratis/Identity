@@ -133,6 +133,15 @@ public class AccessControlOutbox(IChronicleClient client, IOptions<ChronicleClie
     /// <returns>An awaitable task.</returns>
     public Task SystemWithdrawn(RoleWithdrawnFromSystemDecided @event, EventContext context, ReactorDelivery delivery) => Publish(@event.Decision, context, delivery);
 
+    /// <summary>
+    /// Publishes the decision of which tenant owns the product.
+    /// </summary>
+    /// <param name="event">The event.</param>
+    /// <param name="context">The context of the event.</param>
+    /// <param name="delivery">The delivery being handled.</param>
+    /// <returns>An awaitable task.</returns>
+    public Task OwnerSet(ProductOwnerSetDecided @event, EventContext context, ReactorDelivery delivery) => Publish(@event.Decision, context, delivery);
+
     async Task Publish(object decision, EventContext context, ReactorDelivery delivery)
     {
         if (context.EventStore != chronicle.Value.EventStore)

@@ -35,7 +35,8 @@ public class TenantsAuthority(IAccessControlRecords records)
     public async Task<IReadOnlyList<SelectableTenant>> TenantsFor(AccessControlProductOptions product, Member member, CancellationToken cancellationToken = default)
     {
         var tenants = await records.Tenants(product, cancellationToken);
-        if (product.Owner() is { } owner && product.OwnerMembersMayEnterAnyTenant && await HoldsSystemOwnerRole(product, owner, member, cancellationToken))
+        var ownership = await records.Ownership(product, cancellationToken);
+        if (ownership.Owner is { } owner && ownership.MembersMayEnterAnyTenant && await HoldsSystemOwnerRole(product, owner, member, cancellationToken))
         {
             return [.. tenants.Select(Choice)];
         }

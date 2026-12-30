@@ -17,6 +17,7 @@ public class when_answering_for_a_machine_client : Specification
     {
         var product = Examples.Product.Value.ToString("D");
         _records = Substitute.For<IAccessControlRecords>();
+        _records.Ownership(Arg.Any<AccessControlProductOptions>(), Arg.Any<CancellationToken>()).Returns(call => new ProductOwnership(call.Arg<AccessControlProductOptions>().Owner() ?? TenantId.NotSet, call.Arg<AccessControlProductOptions>().OwnerMembersMayEnterAnyTenant));
         _records.Tenant(_product, Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(TenantAccess.Empty(product));
         _records.Machines(_product, Arg.Any<CancellationToken>()).Returns(MachineAccess.Of(product,
         [

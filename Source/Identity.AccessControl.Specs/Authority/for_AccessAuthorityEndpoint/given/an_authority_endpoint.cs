@@ -28,6 +28,7 @@ public class an_authority_endpoint : Specification
     {
         _product = new() { Product = Examples.Product.Value, EventStore = "Product" };
         _records = Substitute.For<IAccessControlRecords>();
+        _records.Ownership(Arg.Any<AccessControlProductOptions>(), Arg.Any<CancellationToken>()).Returns(call => new ProductOwnership(call.Arg<AccessControlProductOptions>().Owner() ?? TenantId.NotSet, call.Arg<AccessControlProductOptions>().OwnerMembersMayEnterAnyTenant));
         _records.Tenant(_product, Examples.Acme, Arg.Any<CancellationToken>()).Returns(TenantAccess.Of(
             Examples.Product.Value.ToString("D"),
             [

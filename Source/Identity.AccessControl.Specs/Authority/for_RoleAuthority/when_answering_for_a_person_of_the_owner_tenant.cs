@@ -21,6 +21,7 @@ public class when_answering_for_a_person_of_the_owner_tenant : Specification
     {
         var product = Examples.Product.Value.ToString("D");
         _records = Substitute.For<IAccessControlRecords>();
+        _records.Ownership(Arg.Any<AccessControlProductOptions>(), Arg.Any<CancellationToken>()).Returns(call => new ProductOwnership(call.Arg<AccessControlProductOptions>().Owner() ?? TenantId.NotSet, call.Arg<AccessControlProductOptions>().OwnerMembersMayEnterAnyTenant));
 
         // Ada is a system owner person: Support, and Maintainer for her own work, in the owner tenant, Acme.
         _records.Tenant(Arg.Any<AccessControlProductOptions>(), Examples.Acme, Arg.Any<CancellationToken>()).Returns(TenantAccess.Of(
