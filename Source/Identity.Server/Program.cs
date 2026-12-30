@@ -3,39 +3,98 @@
 
 using Cratis.Arc;
 using Cratis.Chronicle;
+using Cratis.Identity.AccessControl.Configuration;
 using Cratis.Identity.Server;
 using Microsoft.Extensions.Options;
 
+// Cratis Identity: everything around authentication that an application needs, which is access control (who has a place in a tenant,
+// which roles they hold, which tenants they may enter) answered to AuthProxy, and, when an issuer is configured, the OAuth issuer that
+// lets assistants sign in. Access control is on when products are configured; the issuer is on when Identity:Issuer is set, and also
+// when no product is, which is how the hosted-shared deployment has always been configured.
 var builder = WebApplication.CreateBuilder(args);
+var accessControl = AccessControlHosting.IsConfigured(builder.Configuration);
+var issuer = AccessControlHosting.HostsIssuer(builder.Configuration);
+
+if (accessControl)
+{
+    var failures = PerApplicationConfiguration.Validate(builder.Configuration, builder.Environment.IsDevelopment());
+    if (failures.Count > 0)
+    {
+        await Console.Error.WriteLineAsync("Cratis Identity access control configuration is incomplete:");
+        foreach (var failure in failures)
+        {
+            await Console.Error.WriteLineAsync($"- {failure}");
+        }
+
+        return 1;
+    }
+}
 
 builder.AddCratisArc(options => options.GeneratedApis.SegmentsToSkipForRoute = 2);
-builder.AddCratisChronicle(options => builder.Configuration.GetSection("Cratis:Chronicle").Bind(options));
+if (issuer)
+{
+    builder.AddCratisChronicle(options => builder.Configuration.GetSection("Cratis:Chronicle").Bind(options));
 
-// Arc's startup decision reads resolve the event store from the client options, not the ASP.NET Core options.
-builder.Services.Configure<ChronicleClientOptions>(builder.Configuration.GetSection("Cratis:Chronicle"));
-try
-{
-    builder.AddCratisIdentity();
-}
-catch (OptionsValidationException exception)
-{
-    await Console.Error.WriteLineAsync("Cratis Identity hosted-shared configuration is incomplete:");
-    foreach (var failure in exception.Failures)
+    // Arc's startup decision reads resolve the event store from the client options, not the ASP.NET Core options.
+    builder.Services.Configure<ChronicleClientOptions>(builder.Configuration.GetSection("Cratis:Chronicle"));
+    try
     {
-        await Console.Error.WriteLineAsync($"- {failure}");
+        builder.AddCratisIdentity();
+    }
+    catch (OptionsValidationException exception)
+    {
+        await Console.Error.WriteLineAsync("Cratis Identity hosted-shared configuration is incomplete:");
+        foreach (var failure in exception.Failures)
+        {
+            await Console.Error.WriteLineAsync($"- {failure}");
+        }
+
+        return 1;
     }
 
-    return 1;
+    HostedSharedHosting.AddProxyHeaders(builder);
+}
+else
+{
+    var eventStore = PerApplicationConfiguration.EventStoreOf(builder.Configuration);
+    builder.Services.Configure<ChronicleClientOptions>(options => options.EventStore = eventStore);
+    builder.AddCratisChronicle(options =>
+    {
+        options.EventStore = eventStore;
+        options.ConnectionString = builder.Configuration[PerApplicationConfiguration.ChronicleConnectionString] ?? "chronicle://localhost:35000";
+    });
 }
 
-HostedSharedHosting.AddProxyHeaders(builder);
+if (accessControl)
+{
+    AccessControlHosting.Add(builder);
+}
 
 var app = builder.Build();
-app.UseForwardedHeaders();
-app.UseCratisIdentity();
-app.MapCratisIdentity(options => options.MapSignOut = true);
-app.MapGet("/healthz", () => Results.Text("ok"));
-HostedSharedHosting.MapReadiness(app);
+if (issuer)
+{
+    app.UseForwardedHeaders();
+    app.UseCratisIdentity();
+    app.MapCratisIdentity(options => options.MapSignOut = true);
+    if (accessControl)
+    {
+        AccessControlHosting.Map(app);
+    }
+
+    app.MapGet("/healthz", () => Results.Text("ok"));
+    HostedSharedHosting.MapReadiness(app);
+}
+else
+{
+    app.UseRouting();
+    app.UseAuthentication();
+    AccessControlHosting.Map(app);
+    app.MapGet("/healthz", () => Results.Text("ok"));
+
+    // Nothing is recovered here, so the host is ready when it is up.
+    app.MapGet("/readyz", () => Results.Text("Healthy"));
+}
+
 app.UseCratisArc();
 app.UseCratisChronicle();
 await app.RunAsync();
