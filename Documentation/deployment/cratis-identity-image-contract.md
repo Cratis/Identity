@@ -239,7 +239,7 @@ A container smoke is not a full protocol or D13 rehearsal. Browser sign-in, tena
 
 Cratis Identity is first of all what an application needs around authentication: who has a place in a tenant, which roles they hold and which tenants they may enter. This is the same image, `cratis/identity`. It answers AuthProxy for the roles and the tenants of the person who signed in, receives what the operator of the product decides over Chronicle, and lists the people who accept an invitation through the application's Ante lobby.
 
-The image holds two hosts and starts the one the configuration asks for: access control when `Identity:AccessControl:Products` names a product and `Identity:Issuer` is not set, and the issuer otherwise, which is how every issuer deployment has always been configured. They are two processes of one image because what Arc and Chronicle serve follows the assemblies a process loads; the entry point starts the access control host and passes it the signal to stop. A host that names products and no issuer is access control only: it issues no tokens, holds no realm keys, keeps no accounts and needs neither MongoDB nor a fence log. Chronicle is its only state.
+The image is one host. It hosts access control when `Identity:AccessControl:Products` names a product, and the issuer when `Identity:Issuer` is set, or when no product is named, which is how every issuer deployment has always been configured. A host that names products and no issuer is access control only: it issues no tokens, holds no realm keys, keeps no accounts and needs neither MongoDB nor a fence log. Chronicle is its only state. An issuer that names no product answers for none.
 
 | Setting | Required value or behavior |
 | --- | --- |
