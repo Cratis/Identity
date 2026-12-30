@@ -47,6 +47,10 @@
             "types": "./dist/Systems/index.d.ts",
             "default": "./dist/Systems/index.js"
         },
+        "./Ownership": {
+            "types": "./dist/Ownership/index.d.ts",
+            "default": "./dist/Ownership/index.js"
+        },
         "./Declarations": {
             "types": "./dist/Declarations/index.d.ts",
             "default": "./dist/Declarations/index.js"

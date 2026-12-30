@@ -5,7 +5,7 @@
  * The texts the access control pages show.
  */
 export const labels = {
-    tabs: { members: 'Members', groups: 'Groups', roles: 'Roles', systems: 'Systems', history: 'History', undeclared: 'Undeclared' },
+    tabs: { members: 'Members', groups: 'Groups', roles: 'Roles', systems: 'Systems', ownership: 'Ownership', history: 'History', undeclared: 'Undeclared' },
     common: {
         loading: 'Loading…',
         failed: 'This could not be loaded.',
@@ -57,6 +57,15 @@ export const labels = {
         client: 'Client id',
         everyCaller: 'Every machine caller',
         empty: 'No machine caller holds a role.'
+    },
+    ownership: {
+        title: 'Ownership',
+        description: 'The tenant of the organization that owns the product. The people who hold a system owner role in it hold that role in every tenant.',
+        ownerTenant: 'Owner tenant',
+        mayEnterAnyTenant: 'The people of the owner tenant may enter every tenant',
+        save: 'Save',
+        decided: 'Decided here. It replaces what the product is configured with.',
+        configured: 'Not decided here. The product is configured with this.'
     },
     history: {
         title: 'History',

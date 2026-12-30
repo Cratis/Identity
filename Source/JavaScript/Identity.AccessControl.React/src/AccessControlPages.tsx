@@ -9,6 +9,7 @@ import { HistoryPage } from './History/HistoryPage.js';
 import { labels } from './labels.js';
 import { MembersPage } from './Members/MembersPage.js';
 import { NotConnected } from './NotConnected.js';
+import { OwnershipPage } from './Ownership/OwnershipPage.js';
 import { RolesPage } from './Roles/RolesPage.js';
 import { SystemsPage } from './Systems/SystemsPage.js';
 import { UndeclaredPage } from './Undeclared/UndeclaredPage.js';
@@ -16,7 +17,7 @@ import { UndeclaredPage } from './Undeclared/UndeclaredPage.js';
 /**
  * The pages access control has.
  */
-export type AccessControlPage = 'members' | 'groups' | 'roles' | 'systems' | 'history' | 'undeclared';
+export type AccessControlPage = 'members' | 'groups' | 'roles' | 'systems' | 'ownership' | 'history' | 'undeclared';
 
 /**
  * Props for {@link AccessControlTabs}.
@@ -63,7 +64,7 @@ export interface AccessControlPagesProps extends AccessControlProps {
     pages?: readonly AccessControlPage[];
 }
 
-const allPages: readonly AccessControlPage[] = ['members', 'groups', 'roles', 'systems', 'history', 'undeclared'];
+const allPages: readonly AccessControlPage[] = ['members', 'groups', 'roles', 'systems', 'ownership', 'history', 'undeclared'];
 
 /**
  * Every access control page of a tenant of a product, as tabs. Render it inside a `CratisComponentsProvider` and an Arc
@@ -83,6 +84,7 @@ export const AccessControlPages = ({ product, tenant, pages = allPages }: Access
                     case 'groups': return <GroupsPage {...props} />;
                     case 'roles': return <RolesPage {...props} />;
                     case 'systems': return <SystemsPage {...props} />;
+                    case 'ownership': return <OwnershipPage {...props} />;
                     case 'history': return <HistoryPage {...props} />;
                     case 'undeclared': return <UndeclaredPage {...props} />;
                     default: return <MembersPage {...props} />;
