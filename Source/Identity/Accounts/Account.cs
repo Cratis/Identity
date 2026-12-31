@@ -40,14 +40,14 @@ internal record Account(AccountSubject Id, PersonalName Name, Email? Email, Acco
     public Login? DisplayLogin() => Earliest(LinkedUpstreamKeys)?.Login;
 
     /// <summary>Reads only the current authenticated account; the owner is never query input.</summary>
-    /// <param name="context">The trusted session.</param>
+    /// <param name="session">The trusted session.</param>
     /// <param name="accounts">The active-account projection reader.</param>
     /// <returns>The caller's account, if present.</returns>
     /// <exception cref="AccountOperationRefused">No authenticated account is available.</exception>
     [Authorize]
-    public static async Task<Account?> Mine(IHttpContextAccessor context, IAccountReader accounts)
+    public static async Task<Account?> Mine(RequestSession session, IAccountReader accounts)
     {
-        var user = await SessionPrincipal.Authenticate(context.HttpContext) ?? throw new AccountOperationRefused("authenticated_account_required");
+        var user = await session.Authenticate() ?? throw new AccountOperationRefused("authenticated_account_required");
 
         if (SessionPrincipal.Subject(user) is not { } subject)
         {

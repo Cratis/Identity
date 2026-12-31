@@ -30,7 +30,7 @@ public class when_a_session_identifies_conflicting_accounts : Specification
 
         var context = new HttpContextAccessor { HttpContext = BrowserSessionRequest.Create(principal) };
         var accounts = Substitute.For<IAccountReader>();
-        var account = await Account.Mine(context, accounts);
+        var account = await Account.Mine(new RequestSession(context), accounts);
 
         account.ShouldBeNull();
         await accounts.DidNotReceive().FindActive(Arg.Any<AccountSubject>(), Arg.Any<CancellationToken>());

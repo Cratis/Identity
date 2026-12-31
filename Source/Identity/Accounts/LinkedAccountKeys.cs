@@ -20,15 +20,15 @@ namespace Cratis.Identity.Accounts;
 internal record LinkedAccountKeys(LinkId LinkId, ConnectionId ConnectionId, UpstreamIssuer IdpIssuer, Login? DisplayIdentifier, DateTimeOffset? LinkedAt, string State = "confirmed")
 {
     /// <summary>Gets only active keys belonging to the authenticated account, never a supplied target subject.</summary>
-    /// <param name="context">The authenticated request.</param>
+    /// <param name="session">The authenticated request.</param>
     /// <param name="readModels">The separate pending-proposal read model.</param>
     /// <param name="accounts">The canonical account reader.</param>
     /// <returns>The current account's linked keys.</returns>
     /// <exception cref="AccountOperationRefused">The authenticated account is unavailable.</exception>
     [Authorize]
-    public static async Task<IEnumerable<LinkedAccountKeys>> ForCurrentAccount(IHttpContextAccessor context, IReadModels readModels, AccountReader accounts)
+    public static async Task<IEnumerable<LinkedAccountKeys>> ForCurrentAccount(RequestSession session, IReadModels readModels, AccountReader accounts)
     {
-        var principal = await SessionPrincipal.Authenticate(context.HttpContext) ?? throw new AccountOperationRefused("authenticated_account_required");
+        var principal = await session.Authenticate() ?? throw new AccountOperationRefused("authenticated_account_required");
 
         if (SessionPrincipal.Subject(principal) is not { } account)
         {

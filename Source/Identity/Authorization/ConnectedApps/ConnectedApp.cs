@@ -17,19 +17,19 @@ namespace Cratis.Identity.Authorization.ConnectedApps;
 internal record ConnectedApp(string AuthorizationId, string ClientId, string DisplayName, IReadOnlyList<string> Scopes, DateTimeOffset GrantedAt)
 {
     /// <summary>Lists at most 1000 active grants for the authenticated account, newest first.</summary>
-    /// <param name="http">The realm-bound request.</param>
+    /// <param name="session">The realm-bound request.</param>
     /// <param name="reader">The operational grant reader.</param>
     /// <returns>Display-only connected apps; never credential authority.</returns>
     [Authorize]
-    public static async Task<IEnumerable<ConnectedApp>> ForCurrentAccount(IHttpContextAccessor http, ConnectedAppReader reader)
+    public static async Task<IEnumerable<ConnectedApp>> ForCurrentAccount(RequestSession session, ConnectedAppReader reader)
     {
-        var principal = await SessionPrincipal.Authenticate(http.HttpContext);
+        var principal = await session.Authenticate();
         AccountOperationRefused.Require(principal is not null, "authentication_required");
         if (SessionPrincipal.Subject(principal!) is not { } account)
         {
             return [];
         }
 
-        return await reader.Read(account.Value, http.HttpContext!.RequestAborted);
+        return await reader.Read(account.Value, session.Aborted);
     }
 }
