@@ -48,8 +48,14 @@ public static class AccessControlServiceCollectionExtensions
         }
 
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton<AccessControlInbox>();
-        services.TryAddSingleton<IAccessControlRecords, AccessControlRecords>();
+        services.TryAddSingleton<ProductChronicle>();
+        services.TryAddSingleton(provider => new AccessControlInbox(
+            provider.GetRequiredService<ProductChronicle>().Client,
+            provider.GetRequiredService<ILogger<AccessControlInbox>>()));
+        services.TryAddSingleton<IAccessControlRecords>(provider => new AccessControlRecords(
+            provider.GetRequiredService<ProductChronicle>().Client,
+            provider.GetRequiredService<IOptionsMonitor<AccessControlOptions>>(),
+            provider.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<RoleAuthority>();
         services.TryAddSingleton<TenantsAuthority>();
         services.AddHostedService<AccessControlWorker>();
