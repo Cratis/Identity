@@ -24,7 +24,7 @@ public class when_choosing_the_client_of_the_products : Specification
         _defaultChronicle = new ProductChronicle(_own, _defaultHost);
     }
 
-    [Fact] void should_use_the_client_of_the_host_when_it_names_the_properties_in_camel_case() => new ProductChronicle(_own, _camelCaseHost).Client.ShouldEqual(_own);
-    [Fact] void should_use_a_client_of_its_own_when_the_host_names_them_another_way() => _defaultChronicle.Client.ShouldNotEqual(_own);
+    [Fact] void should_not_trust_the_policy_registered_in_the_container() => new ProductChronicle(_own, _camelCaseHost).Client.ShouldNotEqual(_own);
+    [Fact] void should_use_a_client_of_its_own() => _defaultChronicle.Client.ShouldNotEqual(_own);
     [Fact] void should_keep_that_client_for_every_use() => ReferenceEquals(_defaultChronicle.Client, _defaultChronicle.Client).ShouldBeTrue();
 }

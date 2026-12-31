@@ -14,8 +14,9 @@ namespace Cratis.Identity.AccessControl.Receiving;
 /// A product names the properties of its events the way it chose, and the products of Cratis choose camelCase. Chronicle refuses
 /// an event type whose schema differs from the registered one at the same generation, so a host whose own client names them
 /// another way (the default) cannot register the events of access control in the store of a product, nor read what the product
-/// recorded. Such a host reads and writes the stores of the products with a client of its own that names them in camelCase.
-/// The event store of the host itself keeps the naming it was created with.
+/// recorded. The naming a client applies is private to it, and the policy registered in the container need not be the one the
+/// client was built with, so the stores of the products are always read and written with a client of its own that names them in
+/// camelCase. The event store of the host itself keeps the naming it was created with.
 /// </remarks>
 /// <param name="own">The Chronicle client of the host.</param>
 /// <param name="services">The service provider of the host.</param>
@@ -28,13 +29,8 @@ public sealed class ProductChronicle(IChronicleClient own, IServiceProvider serv
     /// </summary>
     public IChronicleClient Client => _client.Value;
 
-    static IChronicleClient For(IChronicleClient own, IServiceProvider services)
+    static ChronicleClient For(IChronicleClient own, IServiceProvider services)
     {
-        if (services.GetService(typeof(INamingPolicy)) is CamelCaseNamingPolicy)
-        {
-            return own;
-        }
-
         return new ChronicleClient(
             own.Options,
             services.GetService(typeof(IClientArtifactsProvider)) as IClientArtifactsProvider,
