@@ -33,7 +33,7 @@ if (accessControl)
 builder.AddCratisArc(options => options.GeneratedApis.SegmentsToSkipForRoute = 2);
 if (issuer)
 {
-    builder.AddCratisChronicle(options => builder.Configuration.GetSection("Cratis:Chronicle").Bind(options));
+    builder.AddCratisChronicle(options => builder.Configuration.GetSection("Cratis:Chronicle").Bind(options), configure: NamedLikeTheProducts(builder.Configuration));
 
     // Arc's startup decision reads resolve the event store from the client options, not the ASP.NET Core options.
     builder.Services.Configure<ChronicleClientOptions>(builder.Configuration.GetSection("Cratis:Chronicle"));
@@ -58,11 +58,13 @@ else
 {
     var eventStore = PerApplicationConfiguration.EventStoreOf(builder.Configuration);
     builder.Services.Configure<ChronicleClientOptions>(options => options.EventStore = eventStore);
-    builder.AddCratisChronicle(options =>
-    {
-        options.EventStore = eventStore;
-        options.ConnectionString = builder.Configuration[PerApplicationConfiguration.ChronicleConnectionString] ?? "chronicle://localhost:35000";
-    });
+    builder.AddCratisChronicle(
+        options =>
+        {
+            options.EventStore = eventStore;
+            options.ConnectionString = builder.Configuration[PerApplicationConfiguration.ChronicleConnectionString] ?? "chronicle://localhost:35000";
+        },
+        configure: NamedLikeTheProducts(builder.Configuration));
 }
 
 // Always registered, as the reference host does: what access control serves answers for no product until one is configured, and
@@ -94,3 +96,14 @@ app.UseCratisArc();
 app.UseCratisChronicle();
 await app.RunAsync();
 return 0;
+
+// The products of Cratis name the properties of their events in camelCase, and so does Chronicle's guidance. A host whose event
+// stores already hold events under Chronicle's default naming keeps it until the stores are migrated, because Chronicle refuses an
+// event type registered again with a schema that differs.
+static Action<IChronicleBuilder> NamedLikeTheProducts(IConfiguration configuration) => chronicle =>
+{
+    if (string.Equals(configuration["Identity:Application:EventNaming"], "camelCase", StringComparison.OrdinalIgnoreCase))
+    {
+        chronicle.WithCamelCaseNamingPolicy();
+    }
+};
