@@ -36,6 +36,7 @@ event store, and answers AuthProxy with the product's [effective roles](README.m
 | `Audience` | Optional: the Identity resource the product's tokens are for. |
 | `OwnerTenant` | Optional: the tenant of the organization that owns the solution. Fixed at startup, and replaced by what the operator decides with `SetProductOwner` (see [The owner tenant](#the-owner-tenant)). The system owner roles a person holds in it go with them into every tenant they enter, together with the roles they hold there; every other role stays in the owner tenant. See [The owner tenant](#the-owner-tenant). |
 | `OwnerMembersMayEnterAnyTenant` | Whether people who hold a system owner role in the owner tenant may enter every other tenant without an invitation. Default `false`. Replaced the same way. |
+| `InitialAccess` | Places in tenants the product is given when it is deployed, each with `Tenant`, `IdentityProvider`, `Subject` and `Role`, for example `InitialAccess:0:Tenant=cratis`. Each is recorded once in the product's event store as if the operator had decided it, so the product has its first administrators without any code of its own that deals with access. An incomplete entry is ignored. Default none. |
 | `Identity:AccessControl:Operators` | Subjects that operate from the [standalone shell](ui-packages.md#the-standalone-shell). Empty by default. |
 
 The background work subscribes the product's store to each operator store's outbox, for the decisions addressed to the product,
