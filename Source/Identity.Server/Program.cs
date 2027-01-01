@@ -4,6 +4,7 @@
 using Cratis.Arc;
 using Cratis.Chronicle;
 using Cratis.Identity.AccessControl.Configuration;
+using Cratis.Identity.AccessControl.Receiving;
 using Cratis.Identity.Server;
 using Microsoft.Extensions.Options;
 
@@ -65,6 +66,12 @@ else
             options.ConnectionString = builder.Configuration[PerApplicationConfiguration.ChronicleConnectionString] ?? "chronicle://localhost:35000";
         },
         configure: NamedLikeTheProducts(builder.Configuration));
+}
+
+// When the host moves to another event store to change how its events are named, it copies the events of the old store once.
+if (!string.IsNullOrWhiteSpace(builder.Configuration[EventStoreMigration.SourceKey]))
+{
+    builder.Services.AddHostedService<EventStoreMigration>();
 }
 
 // Always registered, as the reference host does: what access control serves answers for no product until one is configured, and
