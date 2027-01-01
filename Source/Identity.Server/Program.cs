@@ -97,12 +97,12 @@ app.UseCratisChronicle();
 await app.RunAsync();
 return 0;
 
-// The products of Cratis name the properties of their events in camelCase, and so does Chronicle's guidance. A host whose event
-// stores already hold events under Chronicle's default naming keeps it until the stores are migrated, because Chronicle refuses an
-// event type registered again with a schema that differs.
+// The products of Cratis name the properties of their events and read models in camelCase, and so does Chronicle's guidance. A host
+// whose event stores already hold events under Chronicle's default naming keeps it until the stores are migrated, because Chronicle
+// refuses an event type registered again with a schema that differs.
 static Action<IChronicleBuilder> NamedLikeTheProducts(IConfiguration configuration) => chronicle =>
 {
-    if (string.Equals(configuration["Identity:Application:EventNaming"], "camelCase", StringComparison.OrdinalIgnoreCase))
+    if (string.Equals(configuration["Identity:Application:NamingPolicy"], "camelCase", StringComparison.OrdinalIgnoreCase))
     {
         chronicle.WithCamelCaseNamingPolicy();
     }
