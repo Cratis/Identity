@@ -15,11 +15,13 @@ namespace Cratis.Identity.AccessControl.Receiving;
 /// the next round tries again; the other products are not held up.
 /// </remarks>
 /// <param name="inbox">Records the operator's decisions.</param>
+/// <param name="initialAccess">Records the places in tenants a product is given at deployment.</param>
 /// <param name="options">The access control options.</param>
 /// <param name="time">The clock.</param>
 /// <param name="logger">The logger.</param>
 public partial class AccessControlWorker(
     AccessControlInbox inbox,
+    InitialAccess initialAccess,
     IOptionsMonitor<AccessControlOptions> options,
     TimeProvider time,
     ILogger<AccessControlWorker> logger) : BackgroundService
@@ -43,6 +45,7 @@ public partial class AccessControlWorker(
             try
             {
                 await inbox.Connect(product).WaitAsync(cancellationToken);
+                await initialAccess.Record(product).WaitAsync(cancellationToken);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {

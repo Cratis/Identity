@@ -49,6 +49,7 @@ public static class AccessControlServiceCollectionExtensions
 
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ProductChronicle>();
+        services.TryAddSingleton<InitialAccess>();
         services.TryAddSingleton(provider => new AccessControlInbox(
             provider.GetRequiredService<ProductChronicle>().Client,
             provider.GetRequiredService<ILogger<AccessControlInbox>>()));

@@ -63,6 +63,13 @@ public class AccessControlProductOptions
     public bool OwnerMembersMayEnterAnyTenant { get; set; }
 
     /// <summary>
+    /// Gets or sets the places in tenants the product is given when it is deployed. They are recorded once in the event store of
+    /// the product, as if the operator had decided them, so a product has its first administrators without anything of its own
+    /// that deals with access. An entry that is not complete is ignored.
+    /// </summary>
+    public IList<InitialAccessOptions> InitialAccess { get; set; } = [];
+
+    /// <summary>
     /// Gets the owner tenant.
     /// </summary>
     /// <returns>The owner tenant, or <see langword="null"/> when the product has none.</returns>
