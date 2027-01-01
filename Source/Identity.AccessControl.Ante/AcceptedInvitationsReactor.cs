@@ -42,7 +42,7 @@ public partial class AcceptedInvitationsReactor(
 {
     readonly HashSet<string> _observed = [];
     readonly Lock _lock = new();
-    readonly Lazy<IChronicleClient> _lobbyClient = new(() => new LobbyChronicle(client, services, [typeof(InvitationToJoinTenantAccepted), typeof(InvitationToCreateTenantAccepted)]).Client);
+    readonly Lazy<IChronicleClient> _lobbyClient = new(() => new ForeignStoreChronicle(client, services, [typeof(InvitationToJoinTenantAccepted), typeof(InvitationToCreateTenantAccepted)]).Client);
 
     /// <summary>
     /// Gets the identity of the reactor on a store.

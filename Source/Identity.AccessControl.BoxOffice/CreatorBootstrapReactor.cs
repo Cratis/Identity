@@ -25,12 +25,14 @@ namespace Cratis.Identity.AccessControl.BoxOffice;
 /// The reactor is not replayable. A registration that is not addressed to a product is skipped.
 /// </remarks>
 /// <param name="client">The Chronicle client.</param>
+/// <param name="services">The service provider, which the client of the stores is made from.</param>
 /// <param name="chronicle">The Chronicle client options, which name the operator's store.</param>
 /// <param name="options">The Box Office tenant source options.</param>
 /// <param name="authoring">The authoring options: which environment's declaration says what the creator's role carries.</param>
 /// <param name="logger">The logger.</param>
 public partial class CreatorBootstrapReactor(
     IChronicleClient client,
+    IServiceProvider services,
     IOptions<ChronicleClientOptions> chronicle,
     IOptions<AccessControlBoxOfficeOptions> options,
     IOptions<AccessControlAuthoringOptions> authoring,
@@ -38,6 +40,7 @@ public partial class CreatorBootstrapReactor(
 {
     readonly HashSet<string> _observed = [];
     readonly Lock _lock = new();
+    readonly Lazy<IChronicleClient> _storeClient = new(() => new ForeignStoreChronicle(client, services, [typeof(TenantRegistered)]).Client);
 
     /// <summary>
     /// Gets the identity of the reactor on a store.
@@ -64,7 +67,7 @@ public partial class CreatorBootstrapReactor(
                 continue;
             }
 
-            var eventStore = await client.GetEventStore(store, EventStoreNamespaceName.Default, RegistrationMode.EventTypesOnly);
+            var eventStore = await _storeClient.Value.GetEventStore(store, EventStoreNamespaceName.Default, RegistrationMode.EventTypesOnly);
             await eventStore.Reactors.Register(ReactorFor(store), reactor => reactor
                 .OnEventSequence(EventSequenceId.Outbox)
                 .NotReplayable()

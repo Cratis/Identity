@@ -20,11 +20,13 @@ namespace Cratis.Identity.AccessControl.BoxOffice;
 /// within that time.
 /// </remarks>
 /// <param name="client">The Chronicle client.</param>
+/// <param name="services">The service provider, which the client of the stores is made from.</param>
 /// <param name="options">The Box Office tenant source options.</param>
 /// <param name="time">The clock.</param>
-public sealed class BoxOfficeKnownTenants(IChronicleClient client, IOptions<AccessControlBoxOfficeOptions> options, TimeProvider time) : IKnownTenants, IDisposable
+public sealed class BoxOfficeKnownTenants(IChronicleClient client, IServiceProvider services, IOptions<AccessControlBoxOfficeOptions> options, TimeProvider time) : IKnownTenants, IDisposable
 {
     readonly SemaphoreSlim _reading = new(1, 1);
+    readonly Lazy<IChronicleClient> _storeClient = new(() => new ForeignStoreChronicle(client, services, BoxOfficeTenants.Events).Client);
     (DateTimeOffset ReadAt, IReadOnlyDictionary<Guid, IReadOnlySet<TenantId>> Tenants)? _cache;
 
     /// <inheritdoc/>
@@ -54,7 +56,7 @@ public sealed class BoxOfficeKnownTenants(IChronicleClient client, IOptions<Acce
             var events = new List<(object Event, EventContext Context)>();
             foreach (var store in options.Value.StoresOrDefault())
             {
-                var eventStore = await client.GetEventStore(store, EventStoreNamespaceName.Default, RegistrationMode.EventTypesOnly).WaitAsync(cancellationToken);
+                var eventStore = await _storeClient.Value.GetEventStore(store, EventStoreNamespaceName.Default, RegistrationMode.EventTypesOnly).WaitAsync(cancellationToken);
                 var appended = await eventStore.GetEventSequence(EventSequenceId.Outbox).GetFromSequenceNumber(
                     EventSequenceNumber.First,
                     filterEventTypes: [.. BoxOfficeTenants.Events.Select(eventStore.EventTypes.GetEventTypeFor)]);
