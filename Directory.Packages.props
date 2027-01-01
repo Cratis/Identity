@@ -11,6 +11,8 @@
     <!-- OpenIddict -->
     <PackageVersion Include="OpenIddict.AspNetCore" Version="7.9.0" />
     <PackageVersion Include="OpenIddict.MongoDb" Version="7.9.0" />
+    <!-- Transitive, and pinned to what the applications run: Fundamentals decides how a concept is written into an event's schema, and Chronicle refuses a schema that differs at the same generation, so a 7.39 host beside a 7.41 application cannot register the events they share. -->
+    <PackageVersion Include="Cratis.Fundamentals" Version="7.41.0" />
     <!-- Keep the Chronicle family on one version. 19.212.18 and later reconnect without flooding the kernel after a lost session. -->
     <PackageVersion Include="Cratis.Chronicle" Version="19.280.3" />
     <PackageVersion Include="Cratis.Chronicle.AspNetCore" Version="19.280.3" />
