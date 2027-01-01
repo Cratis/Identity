@@ -27,12 +27,14 @@ namespace Cratis.Identity.AccessControl.Ante;
 /// reactor is not replayable, so history is not decided again. A role the product does not declare is left out.
 /// </remarks>
 /// <param name="client">The Chronicle client.</param>
+/// <param name="services">The service provider, which the client of the lobbies is made from.</param>
 /// <param name="chronicle">The Chronicle client options, which name the host's store.</param>
 /// <param name="options">The Ante options.</param>
 /// <param name="authoring">The authoring options.</param>
 /// <param name="logger">The logger.</param>
 public partial class AcceptedInvitationsReactor(
     IChronicleClient client,
+    IServiceProvider services,
     IOptions<ChronicleClientOptions> chronicle,
     IOptions<AccessControlAnteOptions> options,
     IOptions<AccessControlAuthoringOptions> authoring,
@@ -40,6 +42,7 @@ public partial class AcceptedInvitationsReactor(
 {
     readonly HashSet<string> _observed = [];
     readonly Lock _lock = new();
+    readonly Lazy<IChronicleClient> _lobbyClient = new(() => new LobbyChronicle(client, services, [typeof(InvitationToJoinTenantAccepted), typeof(InvitationToCreateTenantAccepted)]).Client);
 
     /// <summary>
     /// Gets the identity of the reactor on a store.
@@ -66,7 +69,7 @@ public partial class AcceptedInvitationsReactor(
                 continue;
             }
 
-            var eventStore = await client.GetEventStore(store, EventStoreNamespaceName.Default, RegistrationMode.EventTypesOnly);
+            var eventStore = await _lobbyClient.Value.GetEventStore(store, EventStoreNamespaceName.Default, RegistrationMode.EventTypesOnly);
             await eventStore.Reactors.Register(ReactorFor(store), reactor => reactor
                 .OnEventSequence(EventSequenceId.Outbox)
                 .NotReplayable()
