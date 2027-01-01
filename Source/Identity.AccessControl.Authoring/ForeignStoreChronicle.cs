@@ -2,31 +2,34 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Chronicle;
+using Cratis.Chronicle.Events.Migrations;
 using Cratis.Chronicle.Identities;
 using Cratis.Execution;
 using Cratis.Serialization;
 using Microsoft.Extensions.Logging;
 
-namespace Cratis.Identity.AccessControl.Ante;
+namespace Cratis.Identity.AccessControl.Authoring;
 
 /// <summary>
-/// Gives the lobbies of Ante a Chronicle client that registers only the event types access control reads from them.
+/// Gives access control a Chronicle client for an event store that another component owns (a lobby of Ante, the store of Box
+/// Office), which registers only the event types access control reads from it.
 /// </summary>
 /// <remarks>
-/// The event store of a lobby belongs to Ante, which names the properties of its events in camelCase. Chronicle refuses an event type
-/// whose schema differs from the registered one at the same generation, so a client that names them another way (the default), or that
-/// registers every event type the host discovers, cannot connect to it. This one names them in camelCase and registers only the
-/// event types given.
+/// Such a store belongs to its owner, which names the properties of its events in camelCase. Chronicle refuses an event type whose
+/// schema differs from the registered one at the same generation, so a client that names them another way (the default), or that
+/// registers every event type the host discovers, cannot connect to it and a difference in an event access control does not read
+/// would keep it from connecting. This one names them in camelCase and registers the given event types with their migrators, and
+/// nothing else.
 /// </remarks>
 /// <param name="own">The Chronicle client of the host.</param>
 /// <param name="services">The service provider of the host.</param>
 /// <param name="eventTypes">The event types to register.</param>
-public sealed class LobbyChronicle(IChronicleClient own, IServiceProvider services, IReadOnlyList<Type> eventTypes)
+public sealed class ForeignStoreChronicle(IChronicleClient own, IServiceProvider services, IReadOnlyList<Type> eventTypes)
 {
     readonly Lazy<IChronicleClient> _client = new(() => Build(own, services, eventTypes), LazyThreadSafetyMode.ExecutionAndPublication);
 
     /// <summary>
-    /// Gets the Chronicle client to use for the event stores of the lobbies.
+    /// Gets the Chronicle client to use for the event store.
     /// </summary>
     public IChronicleClient Client => _client.Value;
 
@@ -71,8 +74,13 @@ public sealed class LobbyChronicle(IChronicleClient own, IServiceProvider servic
 
         public IEnumerable<Type> RemoveConstraintEventTypes => [];
 
-        public IEnumerable<Type> EventTypeMigrators => [];
+        public IEnumerable<Type> EventTypeMigrators => inner.EventTypeMigrators.Where(Migrates).ToArray();
 
         public IEnumerable<Type> EventSeeders => [];
+
+        bool Migrates(Type migrator) => migrator.GetInterfaces().Any(@interface =>
+            @interface.IsGenericType &&
+            @interface.GetGenericTypeDefinition() == typeof(IEventTypeMigrationFor<>) &&
+            eventTypes.Contains(@interface.GetGenericArguments()[0]));
     }
 }
