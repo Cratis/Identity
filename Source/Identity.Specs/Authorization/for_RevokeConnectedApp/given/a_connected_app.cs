@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.Identity.Accounts;
 using Cratis.Identity.Authorization.ConnectedApps;
 using Cratis.Identity.Revocation;
 using Cratis.Identity.RevocationSpecs;
@@ -29,5 +30,5 @@ public class a_connected_app : for_ConnectedApp.given.connected_grants
         _revocation = new(_authorizations, new GrantRevocation(_tokens, _authorizations, _fences, new(_fences, _log)));
     }
 
-    protected async Task Revoke(string id = "grant") => _error = await Catch.Exception(() => new RevokeConnectedApp(id).Handle(_browser, _revocation));
+    protected async Task Revoke(string id = "grant") => _error = await Catch.Exception(() => new RevokeConnectedApp(id).Handle(new RequestSession(_browser), _revocation));
 }

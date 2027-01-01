@@ -24,6 +24,7 @@ descriptor|Cratis.Identity.Accounts.Lookup.IUpstreamKeyResolver|Scoped|Cratis.Id
 descriptor|Cratis.Identity.Accounts.Lookup.IUpstreamLookupKeys|Singleton|Cratis.Identity.Accounts.Lookup.ConfiguredUpstreamLookupKeys
 descriptor|Cratis.Identity.Accounts.Lookup.UpstreamKeyDigester|Singleton|Cratis.Identity.Accounts.Lookup.UpstreamKeyDigester
 descriptor|Cratis.Identity.Accounts.Lookup.UpstreamLookups|Scoped|Cratis.Identity.Accounts.Lookup.UpstreamLookups
+descriptor|Cratis.Identity.Accounts.RequestSession|Scoped|Cratis.Identity.Accounts.RequestSession
 descriptor|Cratis.Identity.Authorization.AuthorizationEndpoint|Scoped|Cratis.Identity.Authorization.AuthorizationEndpoint
 descriptor|Cratis.Identity.Authorization.CaptureAuthenticatingLink|Scoped|Cratis.Identity.Authorization.CaptureAuthenticatingLink
 descriptor|Cratis.Identity.Authorization.ConsentPages|Scoped|Cratis.Identity.Authorization.ConsentPages

@@ -21,6 +21,7 @@ internal static class AccountServiceCollectionExtensions
         services.AddSingleton<VerifiedKeyGate>();
         services.AddScoped<UpstreamLookups>();
         services.AddScoped<IUpstreamKeyResolver, UpstreamKeyResolver>();
+        services.AddScoped<RequestSession>();
         services.AddScoped<AccountReader>();
         services.AddScoped<IAccountReader>(provider => provider.GetRequiredService<AccountReader>());
         services.AddScoped<EventSourcedAccountAdapter>();

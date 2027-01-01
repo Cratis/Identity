@@ -28,8 +28,8 @@ public class when_using_the_github_session : Identity.given.a_github_session
     async Task Because()
     {
         var accounts = new AccountReader(_readModels);
-        _current = await Account.Mine(_http, accounts);
-        _keys = (await LinkedAccountKeys.ForCurrentAccount(_http, _readModels, accounts)).ToArray();
+        _current = await Account.Mine(new RequestSession(_http), accounts);
+        _keys = (await LinkedAccountKeys.ForCurrentAccount(new RequestSession(_http), _readModels, accounts)).ToArray();
         var clock = new AccountClock { Now = SessionPrincipal.AuthTime(_context.Principal!)!.Value };
         _session = AccountSession.Require(_context.Principal!, clock);
         clock.Now = clock.Now.AddSeconds(301);

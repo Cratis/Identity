@@ -14,16 +14,16 @@ namespace Cratis.Identity.Authorization.ConnectedApps;
 internal record RevokeConnectedApp(string AuthorizationId)
 {
     /// <summary>Commits and confirms the grant fence before reporting success.</summary>
-    /// <param name="http">The realm-bound request.</param>
+    /// <param name="session">The realm-bound request.</param>
     /// <param name="revocation">The ownership-checked revocation service.</param>
     /// <returns>The completed revocation.</returns>
-    public async Task Handle(IHttpContextAccessor http, ConnectedAppRevocation revocation)
+    public async Task Handle(RequestSession session, ConnectedAppRevocation revocation)
     {
-        var principal = await SessionPrincipal.Authenticate(http.HttpContext);
+        var principal = await session.Authenticate();
         AccountOperationRefused.Require(principal is not null, "authentication_required");
         var account = SessionPrincipal.Subject(principal!);
         AccountOperationRefused.Require(account is not null, "connected_app_not_available");
         AccountOperationRefused.Require(!string.IsNullOrWhiteSpace(AuthorizationId), "connected_app_not_available");
-        await revocation.Revoke(AuthorizationId, account!.Value, http.HttpContext!.RequestAborted);
+        await revocation.Revoke(AuthorizationId, account!.Value, session.Aborted);
     }
 }

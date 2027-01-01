@@ -3,9 +3,9 @@
 
 using System.Reflection;
 using Cratis.Arc.Queries.ModelBound;
+using Cratis.Identity.Accounts;
 using Cratis.Identity.Authorization.ConnectedApps;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 
 namespace Cratis.Identity.Authorization.for_ConnectedApp;
 
@@ -17,5 +17,5 @@ public class when_inspecting_the_query_boundary : Specification
 
     [Fact] void should_be_a_discoverable_read_model() => typeof(ConnectedApp).GetCustomAttribute<ReadModelAttribute>().ShouldNotBeNull();
     [Fact] void should_require_authorization() => _method.GetCustomAttribute<AuthorizeAttribute>().ShouldNotBeNull();
-    [Fact] void should_accept_only_server_dependencies() => _method.GetParameters().Select(parameter => parameter.ParameterType).ShouldEqual([typeof(IHttpContextAccessor), typeof(ConnectedAppReader)]);
+    [Fact] void should_accept_only_server_dependencies() => _method.GetParameters().Select(parameter => parameter.ParameterType).ShouldEqual([typeof(RequestSession), typeof(ConnectedAppReader)]);
 }
