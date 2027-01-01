@@ -16,7 +16,8 @@ namespace Cratis.Identity.AccessControl.Receiving;
 /// another way (the default) cannot register the events of access control in the store of a product, nor read what the product
 /// recorded. The naming a client applies is private to it, and the policy registered in the container need not be the one the
 /// client was built with, so the stores of the products are always read and written with a client of its own that names them in
-/// camelCase. The event store of the host itself keeps the naming it was created with.
+/// camelCase. The event store of the host itself keeps the naming it was created with. It registers only the events of access control
+/// (<see cref="AccessControlArtifacts"/>), never the others the host discovers.
 /// </remarks>
 /// <param name="own">The Chronicle client of the host.</param>
 /// <param name="services">The service provider of the host.</param>
@@ -33,7 +34,7 @@ public sealed class ProductChronicle(IChronicleClient own, IServiceProvider serv
     {
         return new ChronicleClient(
             own.Options,
-            services.GetService(typeof(IClientArtifactsProvider)) as IClientArtifactsProvider,
+            new AccessControlArtifacts(services.GetService(typeof(IClientArtifactsProvider)) as IClientArtifactsProvider ?? DefaultClientArtifactsProvider.Default),
             services,
             services.GetService(typeof(IIdentityProvider)) as IIdentityProvider,
             services.GetService(typeof(ICorrelationIdAccessor)) as ICorrelationIdAccessor,
