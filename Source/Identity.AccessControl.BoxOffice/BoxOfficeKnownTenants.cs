@@ -4,6 +4,7 @@
 using Cratis.Chronicle;
 using Cratis.Chronicle.Events;
 using Cratis.Chronicle.EventSequences;
+using Cratis.Identity.AccessControl.Authoring;
 using Cratis.Identity.AccessControl.Authoring.Tenancy;
 using Cratis.Identity.AccessControl.Contracts;
 using Microsoft.Extensions.Options;
