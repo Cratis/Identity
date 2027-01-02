@@ -17,7 +17,7 @@ namespace Cratis.Identity.AccessControl.Receiving;
 /// </summary>
 /// <remarks>
 /// Chronicle refuses an event type registered again with a schema that differs, so a store that was created with one naming cannot
-/// be given another. The host reads the events of the old store the way that store names them, which turns them into the events the
+/// be given another. The host reads the events of the old store the way that store names them (<see cref="SourceNamingKey"/>), which turns them into the events the
 /// host is made of, and imports them into the new store, which names them the way the host is configured to. Nothing is converted
 /// by hand, and the old store is never written to. The import keeps when each event occurred, who caused it and which event source
 /// it is for, and it is one unit: either every event arrives or none does. A store that already holds events is never imported into,
@@ -39,6 +39,12 @@ public sealed class EventStoreMigration(
     /// The configuration key of the event store to copy the events of.
     /// </summary>
     public const string SourceKey = "Identity:Application:MigrateFromEventStore";
+
+    /// <summary>
+    /// The configuration key of how the event store to copy the events of names the properties of its events: camelCase, or
+    /// anything else for Chronicle's default naming, which is what a store created before the naming was set holds.
+    /// </summary>
+    public const string SourceNamingKey = "Identity:Application:MigrateFromNamingPolicy";
 
     const int PageAttempts = 30;
 
@@ -66,6 +72,14 @@ public sealed class EventStoreMigration(
             Tags = context.Tags.Select(tag => tag.Value)
         };
     }
+
+    /// <summary>
+    /// Chooses the naming policy to read the old store with.
+    /// </summary>
+    /// <param name="configured">The configured naming of the old store, if any.</param>
+    /// <returns>The <see cref="INamingPolicy"/> that names the properties the way the old store does.</returns>
+    public static INamingPolicy SourceNaming(string? configured) =>
+        string.Equals(configured, "camelCase", StringComparison.OrdinalIgnoreCase) ? new CamelCaseNamingPolicy() : new DefaultNamingPolicy();
 
     /// <summary>
     /// Gets whether a store is empty, which is the only store the events are imported into.
@@ -135,5 +149,5 @@ public sealed class EventStoreMigration(
         services.GetService(typeof(ICorrelationIdAccessor)) as ICorrelationIdAccessor,
         services.GetService(typeof(IEventStoreNamespaceResolver)) as IEventStoreNamespaceResolver,
         services.GetService(typeof(ILoggerFactory)) as ILoggerFactory,
-        new DefaultNamingPolicy());
+        SourceNaming(configuration[SourceNamingKey]));
 }
